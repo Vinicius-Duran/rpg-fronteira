@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="1_dq2lc"]
+[ext_resource type="Script" path="res://atores/jogador.gd" id="2_ku7oo"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i3iyc"]
+albedo_color = Color(0.55, 0.55, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rw2bc"]
+material = SubResource("StandardMaterial3D_i3iyc")
+size = Vector3(20, 0.2, 20)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_244jk"]
+size = Vector3(20, 0.2, 20)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k1doc"]
+albedo_color = Color(0.35, 0.3, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_v7nu0"]
+material = SubResource("StandardMaterial3D_k1doc")
+size = Vector3(20, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7kfbt"]
+size = Vector3(20, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qyara"]
+material = SubResource("StandardMaterial3D_k1doc")
+size = Vector3(20, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jor1e"]
+size = Vector3(20, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wn6f2"]
+material = SubResource("StandardMaterial3D_k1doc")
+size = Vector3(0.4, 4, 20)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ggk42"]
+size = Vector3(0.4, 4, 20)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hmk0m"]
+material = SubResource("StandardMaterial3D_k1doc")
+size = Vector3(0.4, 4, 20)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3uq1n"]
+size = Vector3(0.4, 4, 20)
+
+[node name="Arena" type="Node3D" unique_id=882996763]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1975647506]
+transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Chao" type="StaticBody3D" parent="." unique_id=1937381924]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Chao" unique_id=969326432]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_rw2bc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Chao" unique_id=659297534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_244jk")
+
+[node name="ParedeNorte" type="StaticBody3D" parent="." unique_id=1396798590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -10)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ParedeNorte" unique_id=1962988652]
+mesh = SubResource("BoxMesh_v7nu0")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ParedeNorte" unique_id=1690308248]
+shape = SubResource("BoxShape3D_7kfbt")
+
+[node name="ParedeSul" type="StaticBody3D" parent="." unique_id=1730351059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 10)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ParedeSul" unique_id=1816174493]
+mesh = SubResource("BoxMesh_qyara")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ParedeSul" unique_id=984051518]
+shape = SubResource("BoxShape3D_jor1e")
+
+[node name="ParedeLeste" type="StaticBody3D" parent="." unique_id=664602129]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ParedeLeste" unique_id=2100397737]
+mesh = SubResource("BoxMesh_wn6f2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ParedeLeste" unique_id=1420487862]
+shape = SubResource("BoxShape3D_ggk42")
+
+[node name="ParedeOeste" type="StaticBody3D" parent="." unique_id=1473079094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ParedeOeste" unique_id=1664037498]
+mesh = SubResource("BoxMesh_hmk0m")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ParedeOeste" unique_id=1007596650]
+shape = SubResource("BoxShape3D_3uq1n")
+
+[node name="Jogador" type="CharacterBody3D" parent="." unique_id=329306287 instance=ExtResource("1_dq2lc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+script = ExtResource("2_ku7oo")
