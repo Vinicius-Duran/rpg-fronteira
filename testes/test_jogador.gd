@@ -58,3 +58,26 @@ func test_cair_uma_vez() -> bool:
 	var resultado := contagem[0] == 1 and jogador.vida == 0
 	await _destruir(jogador)
 	return resultado
+
+func test_visual_vira_na_direcao_do_movimento() -> bool:
+	var jogador := await _preparar()
+	Input.action_press("frente")
+	await _avancar(0.1)
+	Input.action_release("frente")
+	var vira_para_frente := jogador._visual.basis.z.dot(Vector3.FORWARD) > 0.99
+	await _destruir(jogador)
+	return vira_para_frente
+
+func test_velocidade_horizontal_constante_com_camera_inclinada() -> bool:
+	var jogador := await _preparar()
+	jogador._pivot.rotation.x = Jogador.INCLINACAO_MAXIMA
+	Input.action_press("frente")
+	await _avancar(0.1)
+	var andando := is_equal_approx(Vector2(jogador.velocity.x, jogador.velocity.z).length(), Jogador.VELOCIDADE_ANDAR)
+	Input.action_press("correr")
+	await _avancar(0.1)
+	var correndo := is_equal_approx(Vector2(jogador.velocity.x, jogador.velocity.z).length(), Jogador.VELOCIDADE_CORRER)
+	Input.action_release("frente")
+	Input.action_release("correr")
+	await _destruir(jogador)
+	return andando and correndo

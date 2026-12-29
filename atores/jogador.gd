@@ -69,12 +69,12 @@ func _mover(delta: float) -> void:
 		velocity.z = 0.0
 		_tocar_animacao("Idle", true)
 		return
-	var direcao := (_pivot.transform.basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
+	var direcao := (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
 	var velocidade := VELOCIDADE_CORRER if correndo else VELOCIDADE_ANDAR
 	velocity.x = direcao.x * velocidade
 	velocity.z = direcao.z * velocidade
-	_visual.basis = Basis.looking_at(direcao)
+	_visual.basis = Basis.looking_at(direcao, Vector3.UP, true)
 	_tocar_animacao("Running_A" if correndo else "Walking_A", true)
 
 func _processar_esquiva(delta: float) -> void:
@@ -92,7 +92,7 @@ func esquivar(direcao: Vector3) -> bool:
 	if not folego.gastar(CUSTO_ESQUIVA):
 		return false
 	var plano := Vector3(direcao.x, 0.0, direcao.z)
-	_direcao_esquiva = plano.normalized() if plano.length() > 0.0 else -_visual.basis.z
+	_direcao_esquiva = plano.normalized() if plano.length() > 0.0 else _visual.basis.z
 	estado = "esquivando"
 	invulneravel = true
 	_tempo_estado = 0.0
@@ -113,8 +113,8 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 		_tocar_animacao("Hit_A")
 
 func _animacao_esquiva(direcao: Vector3) -> String:
-	var frente := -_visual.basis.z
-	var lado := _visual.basis.x
+	var frente := _visual.basis.z
+	var lado := -_visual.basis.x
 	if absf(direcao.dot(frente)) >= absf(direcao.dot(lado)):
 		return "Dodge_Forward" if direcao.dot(frente) >= 0.0 else "Dodge_Backward"
 	return "Dodge_Right" if direcao.dot(lado) >= 0.0 else "Dodge_Left"
