@@ -19,7 +19,7 @@
 - Modelos, animações e sons gratuitos, de preferência CC0, listados em `CREDITOS.md` com origem e licença. Nada extraído de jogos ou animes.
 - Nada de online, cavernas, profissões, reputação, roubo ou ataque a moradores.
 - Trabalho na branch `feat/parte-1`, nunca na `main`.
-- Teste: `godot --headless --path . -s testes/rodar.gd`. `godot` aqui é o caminho do `Godot_v4.8-stable_win64_console.exe`. Depois de criar arquivo com `class_name`, rode antes `godot --headless --path . --import`.
+- Teste: `godot --headless --path . -s testes/rodar.gd`. `godot` aqui é `.ferramentas/godot/Godot_v4.8-stable_win64_console.exe`. Depois de criar arquivo com `class_name`, rode antes `godot --headless --path . --import`.
 
 ## Review Focus
 
@@ -80,7 +80,7 @@ testes/      rodar.gd e test_*.gd
 - `Combate.dano(base: int, nivel: int, mult: float) -> int` (estática)
 - `Recurso.new(maximo: float, por_segundo: float)`: `atual`, `gastar(q) -> bool`, `repor(q)`, `avancar(delta)`. Serve para fôlego (100, 25) e energia (100, 5)
 
-- [ ] **Step 1:** `git init`, commit inicial na `main` só com `docs/` e `.gitignore` (`.godot/`, `build/`), depois `git switch -c feat/parte-1`. Ative LFS para as cinco extensões.
+- [ ] **Step 1:** O repositório, a branch `feat/parte-1` e o `.gitignore` já existem. Criar `.gitattributes` com Git LFS para as cinco extensões.
 - [ ] **Step 2:** Criar `project.godot` (nome "Fronteira", 1920x1080, renderizador Forward+) e as ações de entrada da tabela de teclas da spec, chamadas `frente, tras, esquerda, direita, correr, leve, pesado, esquiva, mira, hab1..hab4, suprema, pocao, interagir, arvore, inventario, pausa`.
 - [ ] **Step 3:** Escrever `testes/rodar.gd`:
 
