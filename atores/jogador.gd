@@ -254,10 +254,8 @@ func _tentar_acertar(mult: float, interrompe: bool) -> void:
 	_alvo_acertado = true
 	var duracao := DURACAO_CONGELAMENTO_PESADO if interrompe else DURACAO_CONGELAMENTO
 	congelar(duracao)
-	if alvo.has_method("congelar"):
-		alvo.congelar(duracao)
-	if alvo.has_method("flash"):
-		alvo.flash()
+	alvo.congelar(duracao)
+	alvo.flash()
 	_tremor = 1.0
 	_mostrar_numero_dano(alvo.global_position, dano)
 
@@ -274,14 +272,22 @@ func _travar_mira() -> void:
 	if alvo != null and is_instance_valid(alvo):
 		alvo = null
 		return
+	# Plano, "Valores iniciais": "Mira trava até 15 m, no inimigo mais perto do centro da tela" —
+	# não o mais próximo do jogador. Projeta cada monstro vivo na tela e compara a distância ao
+	# centro da viewport, descartando quem está atrás da câmera.
+	var centro := get_viewport().get_visible_rect().get_center()
 	var melhor: Monstro = null
-	var menor_distancia := ALCANCE_MIRA
+	var menor_distancia_tela := INF
 	for monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto":
 			continue
-		var distancia := global_position.distance_to(monstro.global_position)
-		if distancia <= menor_distancia:
-			menor_distancia = distancia
+		if global_position.distance_to(monstro.global_position) > ALCANCE_MIRA:
+			continue
+		if _camera.is_position_behind(monstro.global_position):
+			continue
+		var distancia_tela := _camera.unproject_position(monstro.global_position).distance_to(centro)
+		if distancia_tela < menor_distancia_tela:
+			menor_distancia_tela = distancia_tela
 			melhor = monstro
 	alvo = melhor
 

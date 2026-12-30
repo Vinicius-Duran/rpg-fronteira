@@ -124,3 +124,50 @@ func test_morto_nao_ataca() -> bool:
 	var resultado := estava_preparando and goblin.estado == "morto" and jogador.vida == vida_jogador and contagem[0] == 1
 	await _destruir(cena["arena"])
 	return resultado
+
+# Guardas de regressão do ciclo 1 (code review do ciclo 0): clarão e congelamento do goblin eram
+# chamados por `has_method`, que escondia os dois métodos ausentes; e a mira travava no monstro
+# mais próximo do jogador, não no mais perto do centro da tela.
+
+func test_goblin_congela_no_impacto() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.paralisar(99.0) # isola o golpe do revide do goblin, como nos testes acima
+	jogador.alvo = goblin
+	jogador.atacar("leve")
+	# O golpe acerta por volta de 0,233 s (dentro da janela 0,22 a 0,28); checar logo depois,
+	# ainda dentro dos 0,06 s de congelamento — esperar até 0,3 s deixaria o congelamento já ter
+	# expirado antes da leitura.
+	await _avancar(0.25)
+	var resultado := goblin._tempo_congelado > 0.0
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_goblin_pisca_no_impacto() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.paralisar(99.0)
+	jogador.alvo = goblin
+	jogador.atacar("leve")
+	await _avancar(0.3)
+	var resultado := goblin._tempo_flash > 0.0
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_travar_mira_prioriza_centro_da_tela() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin_lateral: Monstro = cena["goblin"] # a arena o posiciona 1,5 m ao lado, fora do centro
+	var goblin_centro: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
+	_arvore().root.add_child(goblin_centro)
+	# Bem adiante, no eixo da câmera, mais longe do jogador que o goblin lateral — se a mira ainda
+	# escolhesse o mais próximo do jogador, pegaria o lateral, não este.
+	goblin_centro.global_position = jogador._camera.global_position - jogador._camera.global_transform.basis.z * 10.0
+	await _arvore().process_frame
+	jogador._travar_mira()
+	var resultado := jogador.alvo == goblin_centro and goblin_lateral.global_position.distance_to(jogador.global_position) < goblin_centro.global_position.distance_to(jogador.global_position)
+	goblin_centro.queue_free()
+	await _destruir(cena["arena"])
+	return resultado

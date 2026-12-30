@@ -4,11 +4,17 @@ extends CharacterBody3D
 signal morreu(monstro: Monstro)
 
 const CAMINHO_DADOS := "res://dados/monstros.json"
+const CAMINHO_TEXTURA_ROGUE := "res://modelos/personagens/Rogue_rogue_texture.png"
 const PERCEPCAO := 12.0
 const DESISTENCIA := 20.0
 const ARCO_ATAQUE := deg_to_rad(90.0)
 const DURACAO_FERIDO := 0.3
+const DURACAO_FLASH := 0.1
 const COR_PELE := Color(0.35, 0.55, 0.25)
+# Rogue.glb traz cinco armas no mesmo esqueleto (showcase do pacote); só a faca condiz com a
+# animação de golpe usada (1H_Melee_Attack_Slice_Horizontal, uma só mão). As demais ficam ocultas
+# (ver ferramentas/_inspecionar_rogue.gd, apagado após o uso, e "Decisões tomadas").
+const MESHES_ARMA_OCULTAS := ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]
 
 @export var id: String = "goblin"
 
@@ -21,12 +27,17 @@ var _origem: Vector3
 var _tempo_estado: float = 0.0
 var _tempo_paralisia: float = 0.0
 var _tempo_desaceleracao: float = 0.0
+var _tempo_congelado: float = 0.0
+var _tempo_flash: float = 0.0
+var _material_flash: StandardMaterial3D
+var _malhas_visuais: Array[MeshInstance3D] = []
 var _jogador: Node3D
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 @onready var _nav: NavigationAgent3D = $NavigationAgent3D
 @onready var _visual: Node3D = $Rogue
 @onready var _anim: AnimationPlayer = $Rogue/AnimationPlayer
+@onready var _colisao: CollisionShape3D = $CollisionShape3D
 
 static func _carregar_dados() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_DADOS))
@@ -37,11 +48,19 @@ func _ready() -> void:
 	_dados = _carregar_dados()[id]
 	vida = int(_dados["vida"])
 	_jogador = get_tree().get_first_node_in_group("jogador")
+	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
+		_malhas_visuais.append(malha)
 	_colorir_de_verde()
 	_adicionar_orelhas()
+	_ocultar_armas_extras()
+	_preparar_flash()
 	_tocar_animacao("Idle", true)
 
 func _physics_process(delta: float) -> void:
+	if _tempo_congelado > 0.0:
+		_tempo_congelado = maxf(_tempo_congelado - delta, 0.0)
+		move_and_slide()
+		return
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
@@ -75,6 +94,21 @@ func _physics_process(delta: float) -> void:
 			velocity.z = 0.0
 	move_and_slide()
 
+func _process(delta: float) -> void:
+	if _tempo_flash <= 0.0:
+		return
+	_tempo_flash = maxf(_tempo_flash - delta, 0.0)
+	if _tempo_flash == 0.0:
+		for malha in _malhas_visuais:
+			malha.material_overlay = null
+		return
+	_material_flash.albedo_color.a = _tempo_flash / DURACAO_FLASH
+	for malha in _malhas_visuais:
+		malha.material_overlay = _material_flash
+
+func flash() -> void:
+	_tempo_flash = DURACAO_FLASH
+
 func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
@@ -82,6 +116,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if vida == 0:
 		estado = "morto"
 		velocity = Vector3.ZERO
+		_colisao.disabled = true
 		_tocar_animacao("Death_A")
 		morreu.emit(self)
 		return
@@ -92,6 +127,9 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 
 func paralisar(segundos: float) -> void:
 	_tempo_paralisia = maxf(_tempo_paralisia, segundos)
+
+func congelar(segundos: float) -> void:
+	_tempo_congelado = maxf(_tempo_congelado, segundos)
 
 func desacelerar(fator: float, segundos: float) -> void:
 	fator_velocidade = fator
@@ -109,6 +147,7 @@ func puxar(ponto: Vector3) -> void:
 func _processar_parado() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
+	_tocar_animacao("Idle", true)
 	if _jogador and global_position.distance_to(_jogador.global_position) <= PERCEPCAO:
 		estado = "perseguindo"
 
@@ -145,6 +184,7 @@ func _processar_perseguindo() -> void:
 func _processar_preparando(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
+	_tocar_animacao("Block", true)
 	_tempo_estado += delta
 	if _tempo_estado >= float(_dados["preparacao"]):
 		if _jogador and global_position.distance_to(_jogador.global_position) <= float(_dados["alcance"]) and _no_cone(_jogador.global_position):
@@ -195,12 +235,41 @@ func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 		clipe.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 
 func _colorir_de_verde() -> void:
-	var verde := StandardMaterial3D.new()
-	verde.albedo_color = COR_PELE
-	for nome in ["Rogue_Body", "Rogue_Head", "Rogue_ArmLeft", "Rogue_ArmRight"]:
+	# Rogue_rogue_texture.png é uma paleta: 8 colunas x 4 linhas de amostras, cada uma com um
+	# degradê vertical de sombra/luz. Medido com ferramentas/_inspecionar_rogue.gd (apagado após o
+	# uso): só a célula (coluna 0, linha 0) é pele exposta (o rosto, em Rogue_Head); cabelo,
+	# sobrancelha e fivela da cabeça ficam em outras colunas da mesma textura, e o resto do corpo
+	# (Rogue_Body/ArmLeft/ArmRight) é só roupa — nenhuma pele aparece ali. Por isso só a célula da
+	# pele é recolorida, numa textura duplicada; roupa, cabelo e rosto mantêm a textura original.
+	var malha := _visual.find_child("Rogue_Head", true, false) as MeshInstance3D
+	if malha == null or malha.mesh == null:
+		return
+	var imagem := Image.new()
+	if imagem.load_png_from_buffer(FileAccess.get_file_as_bytes(CAMINHO_TEXTURA_ROGUE)) != OK:
+		return
+	var largura_celula := imagem.get_width() / 8
+	var altura_celula := imagem.get_height() / 4
+	for y in range(altura_celula):
+		for x in range(largura_celula):
+			var original := imagem.get_pixel(x, y)
+			imagem.set_pixel(x, y, Color.from_hsv(COR_PELE.h, COR_PELE.s, original.v, original.a))
+	var original_material := malha.mesh.surface_get_material(0)
+	var material: StandardMaterial3D = original_material.duplicate() if original_material is StandardMaterial3D else StandardMaterial3D.new()
+	material.albedo_texture = ImageTexture.create_from_image(imagem)
+	malha.material_override = material
+
+func _ocultar_armas_extras() -> void:
+	for nome in MESHES_ARMA_OCULTAS:
 		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
 		if malha:
-			malha.material_override = verde
+			malha.visible = false
+
+func _preparar_flash() -> void:
+	_material_flash = StandardMaterial3D.new()
+	_material_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material_flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_material_flash.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
 
 func _adicionar_orelhas() -> void:
 	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
