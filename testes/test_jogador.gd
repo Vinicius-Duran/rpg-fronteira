@@ -174,3 +174,16 @@ func test_dano_pisca_a_tela_e_cura_nao() -> bool:
 	var apagado: float = hud._aviso_dano.get_shader_parameter("forca")
 	await _destruir(jogador)
 	return piscou > 0.5 and apagado == 0.0
+
+func test_esquiva_so_no_chao() -> bool:
+	var jogador := await _preparar()
+	(_arvore().get_first_node_in_group("monstros") as Monstro).paralisar(10.0)
+	await _avancar(0.1)
+	jogador.pular()
+	await _avancar(0.2)
+	var no_ar := jogador.esquivar(Vector3.FORWARD)
+	var folego_intacto := jogador.folego.atual == jogador.folego.maximo
+	await _avancar(1.0)
+	var resultado := not no_ar and folego_intacto and jogador.esquivar(Vector3.FORWARD)
+	await _destruir(jogador)
+	return resultado

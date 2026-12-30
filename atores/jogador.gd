@@ -246,7 +246,7 @@ func _processar_esquiva(delta: float) -> void:
 		estado = "livre"
 
 func esquivar(direcao: Vector3) -> bool:
-	if estado != "livre":
+	if estado != "livre" or _no_ar:
 		return false
 	if not folego.gastar(CUSTO_ESQUIVA):
 		return false

@@ -58,6 +58,7 @@ func _chamar_tres_goblins(_goblin_morto: Monstro) -> void:
 ## aproximar demais, tenta o ângulo oposto (lado da arena livre da parede); se ainda ficar perto
 ## (canto, com duas paredes), empurra na direção do centro, que está sempre livre.
 func _posicao_spawn(origem: Vector3, angulo: float) -> Vector3:
+	origem.y = 0.0 # o herói pode ter matado o primeiro goblin no ar
 	var posicao := _spawn_no_angulo(origem, angulo)
 	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
 		return posicao
@@ -75,7 +76,6 @@ func _spawn_no_angulo(origem: Vector3, angulo: float) -> Vector3:
 func _clampar(posicao: Vector3) -> Vector3:
 	posicao.x = clampf(posicao.x, -LIMITE_ARENA, LIMITE_ARENA)
 	posicao.z = clampf(posicao.z, -LIMITE_ARENA, LIMITE_ARENA)
-	posicao.y = 0.0 # o herói pode ter matado o primeiro goblin no ar
 	return posicao
 
 func _unhandled_input(event: InputEvent) -> void:
