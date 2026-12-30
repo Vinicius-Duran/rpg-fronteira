@@ -9,6 +9,38 @@
 		"alcance": 1.8,
 		"preparacao": 0.5,
 		"intervalo": 1.5,
+		"interrompivel": true,
+		"orelhas": true,
+		"textura_base": "res://modelos/personagens/Rogue_rogue_texture.png",
+		"malhas_pele": ["Rogue_Head", "Rogue_LegLeft", "Rogue_LegRight"],
+		"malhas_ocultas": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]
+	},
+	"coelho": {
+		"nome": "Coelho Vorpal",
+		"vida": 30,
+		"dano": 8,
+		"xp": 10,
+		"ouro": 3,
+		"velocidade": 5.0,
+		"alcance": 3.0,
+		"preparacao": 0.5,
+		"intervalo": 1.8,
 		"interrompivel": true
+	},
+	"bruto": {
+		"nome": "Bruto",
+		"vida": 160,
+		"dano": 28,
+		"xp": 45,
+		"ouro": 15,
+		"velocidade": 2.8,
+		"alcance": 2.4,
+		"preparacao": 0.9,
+		"intervalo": 2.2,
+		"interrompivel": false,
+		"orelhas": false,
+		"textura_base": "res://modelos/personagens/Barbarian_barbarian_texture.png",
+		"malhas_pele": ["Barbarian_Head"],
+		"malhas_ocultas": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "2H_Axe", "Mug", "Barbarian_Hat", "Barbarian_Cape"]
 	}
 }

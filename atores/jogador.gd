@@ -382,6 +382,12 @@ func no_arco_frontal(alvo_global: Vector3, arco_rad: float) -> bool:
 func direcao_frente() -> Vector3:
 	return -_visual.basis.z
 
+## Pública para quem precisa saber se algo está dentro do campo de visão real da câmera (ex.:
+## Grupo, Tarefa 9, decidindo se pode reaparecer sem o jogador estar olhando) — ao contrário de
+## `no_arco_frontal`, que usa a direção do personagem, não a da câmera (livre por mouse look).
+func camera_ve(ponto_global: Vector3) -> bool:
+	return _camera.is_position_in_frustum(ponto_global)
+
 ## Pública para habilidades ancorarem efeito visual na mesma mão que segura a espada (ex.: a fita
 ## da Respiração da Água), para que o efeito acompanhe o golpe de verdade em vez de ficar fixo no
 ## mundo.

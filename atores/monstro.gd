@@ -4,21 +4,20 @@ extends CharacterBody3D
 signal morreu(monstro: Monstro)
 
 const CAMINHO_DADOS := "res://dados/monstros.json"
-const CAMINHO_TEXTURA_ROGUE := "res://modelos/personagens/Rogue_rogue_texture.png"
 const PERCEPCAO := 12.0
 const DESISTENCIA := 20.0
 const ARCO_ATAQUE := deg_to_rad(90.0)
 const DURACAO_FERIDO := 0.3
 const DURACAO_FLASH := 0.1
 const COR_PELE := Color(0.35, 0.55, 0.25)
-# Rogue.glb traz cinco armas no mesmo esqueleto (showcase do pacote); só a faca condiz com a
-# animação de golpe usada (1H_Melee_Attack_Slice_Horizontal, uma só mão). As demais ficam ocultas
-# (ver ferramentas/_inspecionar_rogue.gd, apagado após o uso, e "Decisões tomadas").
-const MESHES_ARMA_OCULTAS := ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]
-# Meshes que amostram a célula de pele (coluna 0, linha 0) da paleta — ver _colorir_de_verde().
-const MESHES_PELE := ["Rogue_Head", "Rogue_LegLeft", "Rogue_LegRight"]
+# "No máximo dois atacam juntos; os demais cercam" (Tarefa 9) — contagem global, não por grupo: um
+# bruto e um goblin avulsos também disputam a mesma vaga.
+const MAX_ATACANTES_SIMULTANEOS := 2
 
 @export var id: String = "goblin"
+# Nome do nó com o modelo 3D, dentro da cena (ver _visual/_anim). "Rogue" cobre o goblin; Bruto usa
+# "Barbarian" (Tarefa 9) — Coelho tem script próprio e nunca passa por este export.
+@export var nome_no_visual: String = "Rogue"
 
 var vida: int
 var estado: String = "parado"
@@ -38,8 +37,10 @@ var _jogador: Node3D
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 @onready var _nav: NavigationAgent3D = $NavigationAgent3D
-@onready var _visual: Node3D = $Rogue
-@onready var _anim: AnimationPlayer = $Rogue/AnimationPlayer
+# get_node_or_null (não $): Coelho monta o próprio visual em código e nunca tem um nó chamado
+# "Rogue"/"Barbarian" — ver Coelho._ready(), que não chama super() e preenche estes dois sozinho.
+@onready var _visual: Node3D = get_node_or_null(nome_no_visual)
+@onready var _anim: AnimationPlayer = _visual.get_node_or_null("AnimationPlayer") if _visual else null
 @onready var _colisao: CollisionShape3D = $CollisionShape3D
 
 static func _carregar_dados() -> Dictionary:
@@ -51,12 +52,14 @@ func _ready() -> void:
 	_dados = _carregar_dados()[id]
 	vida = int(_dados["vida"])
 	_jogador = get_tree().get_first_node_in_group("jogador")
-	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
-		_malhas_visuais.append(malha)
-	_colorir_de_verde()
-	_adicionar_orelhas()
-	_ocultar_armas_extras()
-	_aplicar_shader_desenho()
+	if _visual:
+		for malha in _visual.find_children("*", "MeshInstance3D", true, false):
+			_malhas_visuais.append(malha)
+		_colorir_de_verde()
+		if bool(_dados.get("orelhas", false)):
+			_adicionar_orelhas()
+		_ocultar_armas_extras()
+		_aplicar_shader_desenho()
 	_preparar_flash()
 	_tocar_animacao("Idle", true)
 
@@ -167,6 +170,13 @@ func _processar_parado() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_tocar_animacao("Idle", true)
+	# Tarefa 9, achado do autor: sem este corte, um monstro que acabou de desistir (a mais de
+	# DESISTENCIA da própria origem) e ainda tem o jogador perto (PERCEPCAO é medida dele até o
+	# jogador, não até a origem) voltava a perseguir no quadro seguinte, caía de novo em "desistiu"
+	# por não ter se movido, e oscilava "parado"/"perseguindo" a cada quadro, parado no lugar. Só
+	# nota o jogador de novo quem já está dentro do próprio raio de desistência.
+	if global_position.distance_to(_origem) > DESISTENCIA:
+		return
 	if _jogador and global_position.distance_to(_jogador.global_position) <= PERCEPCAO:
 		estado = "perseguindo"
 
@@ -183,6 +193,14 @@ func _processar_perseguindo() -> void:
 	var distancia := global_position.distance_to(_jogador.global_position)
 	_olhar_para(_jogador.global_position)
 	if distancia <= float(_dados["alcance"]):
+		if not _vaga_de_ataque_livre():
+			# "No máximo dois atacam juntos; os demais cercam, sem ficar parados em fila nem
+			# empilhados" — cada um já chegou de um ângulo diferente (ver Grupo, formação em
+			# círculo); segurar aqui, na borda do próprio alcance, já basta para não amontoar.
+			velocity.x = 0.0
+			velocity.z = 0.0
+			_tocar_animacao("Idle", true)
+			return
 		estado = "preparando"
 		_tempo_estado = 0.0
 		velocity.x = 0.0
@@ -230,6 +248,16 @@ func _processar_ferido(delta: float) -> void:
 		estado = "perseguindo"
 		_tempo_estado = 0.0
 
+## Contagem viva (não reservada): a vaga libera sozinha quando quem ocupava morre, é interrompido
+## ou termina o próprio intervalo — qualquer saída de "preparando"/"atacando" já conta menos no
+## quadro seguinte, sem precisar avisar ninguém.
+func _vaga_de_ataque_livre() -> bool:
+	var ocupados := 0
+	for monstro in get_tree().get_nodes_in_group("monstros"):
+		if monstro != self and monstro.estado in ["preparando", "atacando"]:
+			ocupados += 1
+	return ocupados < MAX_ATACANTES_SIMULTANEOS
+
 func _no_cone(alvo_global: Vector3) -> bool:
 	var direcao := alvo_global - global_position
 	direcao.y = 0.0
@@ -259,18 +287,20 @@ func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 	if clipe:
 		clipe.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 
+## "textura_base"/"malhas_pele" vêm de dados/monstros.json (Tarefa 9: Bruto reaproveita este mesmo
+## método com a paleta do Barbarian.glb, sem precisar de script próprio). Cada textura é uma
+## paleta: 8 colunas x 4 linhas de amostras, cada uma com um degradê vertical de sombra/luz —
+## medido com um script de inspeção descartável (apagado após o uso; ver "Decisões tomadas"). A
+## célula (coluna 0, linha 0) é pele exposta nas duas texturas conferidas até aqui (Rogue e
+## Barbarian). Só a célula da pele é recolorida, numa textura duplicada; o resto mantém a original.
+## load() + get_image() usa o recurso importado (.ctex), que existe no jogo exportado; o PNG bruto
+## (FileAccess) só existe no projeto em edição e sumia do .pck (ver code review ciclo 2 da Tarefa 3).
 func _colorir_de_verde() -> void:
-	# Rogue_rogue_texture.png é uma paleta: 8 colunas x 4 linhas de amostras, cada uma com um
-	# degradê vertical de sombra/luz. Medido com ferramentas/_inspecionar_rogue.gd (apagado após o
-	# uso): a célula (coluna 0, linha 0) é pele exposta, e é usada por Rogue_Head (o rosto) **e**
-	# por Rogue_LegLeft/Rogue_LegRight (a faixa entre o topo da bota e a calça) — por isso as três
-	# estão em MESHES_PELE. Cabelo, sobrancelha e fivela da cabeça ficam em outras colunas da mesma
-	# textura, e o resto do corpo (Rogue_Body/ArmLeft/ArmRight) é só roupa — nenhuma pele aparece
-	# ali. Por isso só a célula da pele é recolorida, numa textura duplicada; roupa, cabelo e as
-	# demais células (bota, calça) mantêm a textura original.
-	# load() + get_image() usa o recurso importado (.ctex), que existe no jogo exportado; o PNG
-	# bruto (FileAccess) só existe no projeto em edição e sumia do .pck (ver code review ciclo 2).
-	var textura_original := load(CAMINHO_TEXTURA_ROGUE) as Texture2D
+	var caminho_textura: String = _dados.get("textura_base", "")
+	var malhas_pele: Array = _dados.get("malhas_pele", [])
+	if caminho_textura == "" or malhas_pele.is_empty():
+		return
+	var textura_original := load(caminho_textura) as Texture2D
 	if textura_original == null:
 		return
 	var imagem := textura_original.get_image()
@@ -285,21 +315,27 @@ func _colorir_de_verde() -> void:
 			var original := imagem.get_pixel(x, y)
 			imagem.set_pixel(x, y, Color.from_hsv(COR_PELE.h, COR_PELE.s, original.v, original.a))
 	var textura := ImageTexture.create_from_image(imagem)
-	for nome in MESHES_PELE:
+	for nome in malhas_pele:
 		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
 		Aparencia.aplicar(malha, textura)
 
+## "malhas_ocultas" (dados/monstros.json): cada KayKit/Barbarian.glb traz várias armas no mesmo
+## esqueleto (showcase do pacote); só a que condiz com a animação de golpe usada
+## (1H_Melee_Attack_Slice_Horizontal, uma só mão) fica visível — as demais (crossbow, machado de
+## duas mãos, caneca, escudo, chapéu, capa do Bruto) são ocultadas aqui.
 func _ocultar_armas_extras() -> void:
-	for nome in MESHES_ARMA_OCULTAS:
+	for nome in _dados.get("malhas_ocultas", []):
 		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
 		if malha:
 			malha.visible = false
 
 func _aplicar_shader_desenho() -> void:
-	# A pele (MESHES_PELE) já recebeu o shader com a textura recolorida em _colorir_de_verde();
-	# as armas ocultas (MESHES_ARMA_OCULTAS) ficam invisíveis, sem necessidade do shader.
+	# A pele (malhas_pele) já recebeu o shader com a textura recolorida em _colorir_de_verde(); as
+	# armas ocultas (malhas_ocultas) ficam invisíveis, sem necessidade do shader.
+	var malhas_pele: Array = _dados.get("malhas_pele", [])
+	var malhas_ocultas: Array = _dados.get("malhas_ocultas", [])
 	for malha in _malhas_visuais:
-		if malha.name in MESHES_PELE or malha.name in MESHES_ARMA_OCULTAS:
+		if malha.name in malhas_pele or malha.name in malhas_ocultas:
 			continue
 		Aparencia.aplicar(malha)
 

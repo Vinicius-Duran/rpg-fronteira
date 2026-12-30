@@ -1,0 +1,84 @@
+class_name Grupo
+extends Node3D
+## Um conjunto de monstros que nasce, morre e reaparece junto (Tarefa 9). Sem .tscn próprio: basta
+## um Node3D na cena do mundo com este script e `ids`/`nome_grupo` preenchidos no editor — monta os
+## próprios filhos em `_ready()`, numa formação circular ao redor da posição onde foi colocado.
+
+signal vencido(nome_grupo: String)
+
+const CENAS := {
+	"goblin": preload("res://atores/monstro.tscn"),
+	"coelho": preload("res://atores/coelho.tscn"),
+	"bruto": preload("res://atores/bruto.tscn"),
+}
+const RAIO_FORMACAO := 3.0
+const DISTANCIA_REAPARECER := 40.0
+const TEMPO_REAPARECER := 180.0
+# Mundo.local_de() só existe a partir da Tarefa 10 (ver jogador.gd, LOCAL_PROVISORIO) — até lá,
+# todo feito registrado por um Grupo usa este local fixo.
+const LOCAL_PROVISORIO := "arena"
+
+@export var ids: Array[String] = []
+@export var nome_grupo: String = ""
+
+var _vivos: Array[Monstro] = []
+var _transformacoes: Array[Transform3D] = []
+var _jogador: Node3D
+var _tempo_desde_morte: float = -1.0
+var _venceu_uma_vez: bool = false
+
+func _ready() -> void:
+	_jogador = get_tree().get_first_node_in_group("jogador")
+	for i in ids.size():
+		var angulo := TAU * i / float(ids.size())
+		_transformacoes.append(Transform3D(Basis(), Vector3(sin(angulo), 0.0, cos(angulo)) * RAIO_FORMACAO))
+	for i in ids.size():
+		_spawnar(i)
+
+func _spawnar(indice: int) -> void:
+	var monstro: Monstro = CENAS[ids[indice]].instantiate()
+	monstro.transform = _transformacoes[indice]
+	add_child(monstro)
+	_vivos.append(monstro)
+	monstro.morreu.connect(_ao_morrer)
+
+## "Se quem ataca morre ou desiste, a vaga precisa ser liberada" é automático (Monstro conta vivos
+## em preparando/atacando a cada quadro — ver Monstro._vaga_de_ataque_livre); aqui só cuida do
+## grupo como um todo: quando o último cai, começa a contagem para reaparecer.
+func _ao_morrer(monstro: Monstro) -> void:
+	_vivos.erase(monstro)
+	if not _vivos.is_empty():
+		return
+	_tempo_desde_morte = 0.0
+	if _venceu_uma_vez:
+		return
+	_venceu_uma_vez = true
+	if Jogo.partida:
+		Jogo.partida.feitos.registrar("venceu_grupo", nome_grupo, LOCAL_PROVISORIO, Jogo.partida.relogio.dia)
+	vencido.emit(nome_grupo)
+
+func _process(delta: float) -> void:
+	if _tempo_desde_morte < 0.0:
+		return
+	_tempo_desde_morte += delta
+	if _tempo_desde_morte < TEMPO_REAPARECER or not _pode_reaparecer():
+		return
+	_reaparecer()
+
+## "Reaparece 180 s após a última morte se o jogador estiver a mais de 40 m e fora da vista" — as
+## duas condições são independentes: perto mas de costas, ou longe mas olhando, ainda impedem.
+func _pode_reaparecer() -> bool:
+	if _jogador == null or not is_instance_valid(_jogador):
+		return true
+	if global_position.distance_to(_jogador.global_position) <= DISTANCIA_REAPARECER:
+		return false
+	return not _jogador.camera_ve(global_position)
+
+func _reaparecer() -> void:
+	_tempo_desde_morte = -1.0
+	for filho in get_children():
+		if filho is Monstro:
+			filho.queue_free()
+	_vivos.clear()
+	for i in ids.size():
+		_spawnar(i)

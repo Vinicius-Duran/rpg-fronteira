@@ -4,6 +4,8 @@ extends Node3D
 ## polígono retangular já basta — não precisa da ferramenta de bake do editor.
 
 const CENA_GOBLIN := preload("res://atores/monstro.tscn")
+const CENA_COELHO := preload("res://atores/coelho.tscn")
+const CENA_BRUTO := preload("res://atores/bruto.tscn")
 const LIMITE_ARENA := 9.0
 const DISTANCIA_MINIMA_SPAWN := 4.0
 
@@ -24,11 +26,29 @@ func _ready() -> void:
 	# Só quando a arena é a cena de verdade em jogo (run/main_scene, ou o jogo exportado) — nunca
 	# quando um teste instancia a cena na mão (ver testes/test_golpes.gd, test_jogador.gd,
 	# test_habilidades.gd): um goblin extra perseguindo o jogador sem ninguém chamar `paralisar()`
-	# contaminaria as medições de dano, energia e tempo deles.
+	# contaminaria as medições de dano, energia e tempo deles — e um teste de `test_arena.gd` que
+	# conta "tudo que não é o goblin inicial" quebraria ao achar também estes extras.
 	if get_tree().current_scene == self:
 		var goblin_inicial := get_tree().get_first_node_in_group("monstros") as Monstro
 		if goblin_inicial:
 			goblin_inicial.morreu.connect(_chamar_tres_goblins)
+		_criar_adversarios_avulsos()
+
+## Tarefa 9: para o autor poder enfrentar cada tipo e um grupo de 4 sem mexer no começo (1 goblin,
+## depois 3) nem no F5 — Coelho, Bruto e um Grupo de 4 goblins nascem longe o bastante (> PERCEPCAO)
+## do spawn do jogador para não perseguir ninguém sem ser procurado primeiro.
+func _criar_adversarios_avulsos() -> void:
+	var coelho: Monstro = CENA_COELHO.instantiate()
+	coelho.position = Vector3(-8.0, 0.0, -8.0)
+	add_child(coelho)
+	var bruto: Monstro = CENA_BRUTO.instantiate()
+	bruto.position = Vector3(8.0, 0.0, -8.0)
+	add_child(bruto)
+	var grupo := Grupo.new()
+	grupo.ids = ["goblin", "goblin", "goblin", "goblin"]
+	grupo.nome_grupo = "Bando da Arena"
+	grupo.position = Vector3(0.0, 0.0, -8.0)
+	add_child(grupo)
 
 ## "Arena com 1 goblin, depois 3" (Step 4) — leitura adotada: começa com o Goblin de `arena.tscn`
 ## (1,5 m do jogador); vencido ele, entram os três. Nunca colados no jogador (ver code review do
