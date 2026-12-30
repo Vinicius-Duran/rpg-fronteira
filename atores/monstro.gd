@@ -15,6 +15,8 @@ const COR_PELE := Color(0.35, 0.55, 0.25)
 # animação de golpe usada (1H_Melee_Attack_Slice_Horizontal, uma só mão). As demais ficam ocultas
 # (ver ferramentas/_inspecionar_rogue.gd, apagado após o uso, e "Decisões tomadas").
 const MESHES_ARMA_OCULTAS := ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]
+# Meshes que amostram a célula de pele (coluna 0, linha 0) da paleta — ver _colorir_de_verde().
+const MESHES_PELE := ["Rogue_Head", "Rogue_LegLeft", "Rogue_LegRight"]
 
 @export var id: String = "goblin"
 
@@ -117,6 +119,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		estado = "morto"
 		velocity = Vector3.ZERO
 		_colisao.disabled = true
+		set_physics_process(false) # sem isso, a gravidade acumula sem colisão e o corpo afunda
 		_tocar_animacao("Death_A")
 		morreu.emit(self)
 		return
@@ -237,13 +240,12 @@ func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 func _colorir_de_verde() -> void:
 	# Rogue_rogue_texture.png é uma paleta: 8 colunas x 4 linhas de amostras, cada uma com um
 	# degradê vertical de sombra/luz. Medido com ferramentas/_inspecionar_rogue.gd (apagado após o
-	# uso): só a célula (coluna 0, linha 0) é pele exposta (o rosto, em Rogue_Head); cabelo,
-	# sobrancelha e fivela da cabeça ficam em outras colunas da mesma textura, e o resto do corpo
-	# (Rogue_Body/ArmLeft/ArmRight) é só roupa — nenhuma pele aparece ali. Por isso só a célula da
-	# pele é recolorida, numa textura duplicada; roupa, cabelo e rosto mantêm a textura original.
-	var malha := _visual.find_child("Rogue_Head", true, false) as MeshInstance3D
-	if malha == null or malha.mesh == null:
-		return
+	# uso): a célula (coluna 0, linha 0) é pele exposta, e é usada por Rogue_Head (o rosto) **e**
+	# por Rogue_LegLeft/Rogue_LegRight (a faixa entre o topo da bota e a calça) — por isso as três
+	# estão em MESHES_PELE. Cabelo, sobrancelha e fivela da cabeça ficam em outras colunas da mesma
+	# textura, e o resto do corpo (Rogue_Body/ArmLeft/ArmRight) é só roupa — nenhuma pele aparece
+	# ali. Por isso só a célula da pele é recolorida, numa textura duplicada; roupa, cabelo e as
+	# demais células (bota, calça) mantêm a textura original.
 	var imagem := Image.new()
 	if imagem.load_png_from_buffer(FileAccess.get_file_as_bytes(CAMINHO_TEXTURA_ROGUE)) != OK:
 		return
@@ -253,10 +255,15 @@ func _colorir_de_verde() -> void:
 		for x in range(largura_celula):
 			var original := imagem.get_pixel(x, y)
 			imagem.set_pixel(x, y, Color.from_hsv(COR_PELE.h, COR_PELE.s, original.v, original.a))
-	var original_material := malha.mesh.surface_get_material(0)
-	var material: StandardMaterial3D = original_material.duplicate() if original_material is StandardMaterial3D else StandardMaterial3D.new()
-	material.albedo_texture = ImageTexture.create_from_image(imagem)
-	malha.material_override = material
+	var textura := ImageTexture.create_from_image(imagem)
+	for nome in MESHES_PELE:
+		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
+		if malha == null or malha.mesh == null:
+			continue
+		var original_material := malha.mesh.surface_get_material(0)
+		var material: StandardMaterial3D = original_material.duplicate() if original_material is StandardMaterial3D else StandardMaterial3D.new()
+		material.albedo_texture = textura
+		malha.material_override = material
 
 func _ocultar_armas_extras() -> void:
 	for nome in MESHES_ARMA_OCULTAS:

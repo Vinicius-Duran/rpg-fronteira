@@ -171,3 +171,19 @@ func test_travar_mira_prioriza_centro_da_tela() -> bool:
 	goblin_centro.queue_free()
 	await _destruir(cena["arena"])
 	return resultado
+
+# Guarda de regressão do ciclo 2 (code review do ciclo 1): ao desligar só a colisão na morte, o
+# goblin perdia o apoio no chão e a gravidade seguia acumulando em _physics_process, afundando o
+# corpo pelo piso para sempre.
+
+func test_goblin_morto_fica_na_altura_do_chao() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	await _avancar(0.1) # garante que o goblin já assentou no chão antes de medir
+	var y_morte := goblin.global_position.y
+	goblin.receber_golpe(9999, jogador, false)
+	await _avancar(1.0)
+	var resultado := absf(goblin.global_position.y - y_morte) < 0.05
+	await _destruir(cena["arena"])
+	return resultado
