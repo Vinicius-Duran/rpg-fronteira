@@ -14,9 +14,6 @@ const CENAS := {
 const RAIO_FORMACAO := 3.0
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0
-# Mundo.local_de() só existe a partir da Tarefa 10 (ver jogador.gd, LOCAL_PROVISORIO) — até lá,
-# todo feito registrado por um Grupo usa este local fixo.
-const LOCAL_PROVISORIO := "arena"
 
 @export var ids: Array[String] = []
 @export var nome_grupo: String = ""
@@ -60,8 +57,13 @@ func _ao_morrer(monstro: Monstro) -> void:
 	# que peça `quantidade > 1` de "venceu_grupo" (ver Missoes.pronta) nunca completaria se o grupo
 	# só contasse na primeira vez, e o grupo foi desenhado para ser vencido de novo após reaparecer.
 	if Jogo.partida:
-		Jogo.partida.feitos.registrar("venceu_grupo", nome_grupo, LOCAL_PROVISORIO, Jogo.partida.relogio.dia)
+		Jogo.partida.feitos.registrar("venceu_grupo", nome_grupo, _local_atual(), Jogo.partida.relogio.dia)
 	vencido.emit(nome_grupo)
+
+## A arena não tem nó "mundo" — por isso o grupo continua funcionando lá com "arena" de sempre.
+func _local_atual() -> String:
+	var mundo := get_tree().get_first_node_in_group("mundo")
+	return mundo.local_de(global_position) if mundo else "arena"
 
 func _process(delta: float) -> void:
 	if _tempo_desde_morte < 0.0:

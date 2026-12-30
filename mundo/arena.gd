@@ -56,6 +56,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			# F5 recomeça a arena (Tarefa 4, Step 4). Tecla fixa, fora do mapa de ações do jogo: é
 			# um atalho de teste desta arena de demonstração, não uma ação formal.
 			get_tree().reload_current_scene()
+		KEY_F4:
+			# Volta para o mundo contínuo (Tarefa 10). Mundo._enter_tree() guardou a partida de
+			# verdade em variáveis estáticas antes de trocar para cá — aqui não há nada para
+			# restaurar: a arena só precisa existir como destino do F5/treino, como sempre.
+			get_tree().change_scene_to_file("res://mundo/mundo.tscn")
 
 func _invocar_avulso(cena: PackedScene) -> void:
 	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
@@ -79,7 +84,7 @@ func _invocar_grupo_de_teste() -> void:
 
 func _criar_rotulo_teclas() -> void:
 	var rotulo := Label.new()
-	rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F5 recomeça"
+	rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça"
 	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
 	rotulo.add_theme_font_size_override("font_size", 14)
 	var camada := CanvasLayer.new()

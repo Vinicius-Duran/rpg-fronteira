@@ -34,9 +34,11 @@ const BONUS_ENERGIA_LEVE_ACERTADO := 4.0
 
 const CAMINHO_MONSTROS := "res://dados/monstros.json"
 const CAMINHO_ITENS := "res://dados/itens.json"
-# Mundo.local_de() só existe a partir da Tarefa 10 (ver plano, "Estrutura de arquivos"); até lá, a
-# única cena jogável é esta arena de testes, então todo feito registrado aqui usa este local fixo.
-const LOCAL_PROVISORIO := "arena"
+# Além disso a neblina do mundo já esconde (ver mundo/ceu.gd::DISTANCIA_NEBLINA): sem este limite,
+# camera_ve() considerava "visto" qualquer ponto dentro do cone da câmera, mesmo a centenas de
+# metros numa trilha reta — o que travava o reaparecimento de um Grupo para sempre (Grupo._pode_
+# reaparecer usa camera_ve para não reaparecer monstro debaixo do nariz do jogador).
+const DISTANCIA_MAXIMA_VISAO := 50.0
 
 # Tempos dos golpes, medidos na animação original (ver plano, "Valores iniciais"). "inicio" é
 # onde a reprodução começa a tocar (o leve 3 pula os primeiros 0,25 s); "janela_de"/"janela_ate"
@@ -386,6 +388,8 @@ func direcao_frente() -> Vector3:
 ## Grupo, Tarefa 9, decidindo se pode reaparecer sem o jogador estar olhando) — ao contrário de
 ## `no_arco_frontal`, que usa a direção do personagem, não a da câmera (livre por mouse look).
 func camera_ve(ponto_global: Vector3) -> bool:
+	if global_position.distance_to(ponto_global) > DISTANCIA_MAXIMA_VISAO:
+		return false
 	return _camera.is_position_in_frustum(ponto_global)
 
 ## Pública para habilidades ancorarem efeito visual na mesma mão que segura a espada (ex.: a fita
@@ -469,6 +473,14 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 		estado = "ferido"
 		_tocar_animacao("Hit_Chest")
 
+## Pública: Mundo.levar_para_pousada() chama isto na derrota e ao carregar uma partida salva —
+## cura cheio e tira do estado "caido", emitindo vida_mudou (senão a barra do HUD não atualiza).
+func curar_completamente() -> void:
+	vida = vida_maxima
+	estado = "livre"
+	_tocar_animacao("Sword_Idle", true)
+	vida_mudou.emit(vida, vida_maxima)
+
 func _tocar_animacao(nome: StringName, loop: bool = false, velocidade: float = 1.0) -> void:
 	if _anim.current_animation == nome and is_equal_approx(_anim.speed_scale, velocidade):
 		return
@@ -501,8 +513,14 @@ func _sincronizar_com_partida() -> void:
 func registrar_abate(monstro: Monstro) -> void:
 	var partida := Jogo.partida
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_MONSTROS))[monstro.id]
-	partida.feitos.registrar("matou", monstro.id, LOCAL_PROVISORIO, partida.relogio.dia)
+	partida.feitos.registrar("matou", monstro.id, local_atual(), partida.relogio.dia)
 	ganhar_recompensa(int(dados.xp), int(dados.ouro))
+
+## Pública: qualquer feito registrado por jogador.gd ou grupo.gd usa isto em vez de um local fixo —
+## a arena não tem nó "mundo", e por isso continua funcionando com o mesmo "arena" de sempre.
+func local_atual() -> String:
+	var mundo := get_tree().get_first_node_in_group("mundo")
+	return mundo.local_de(global_position) if mundo else "arena"
 
 ## Pública: ponto único para "ganhar xp e ouro, sincronizar e salvar se subiu de nível" — usado
 ## pelo abate (acima) e, mais tarde, pela entrega de missão (issue 12) chamar em vez de duplicar

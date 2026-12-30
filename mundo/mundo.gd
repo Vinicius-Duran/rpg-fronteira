@@ -1,0 +1,322 @@
+class_name Mundo
+extends Node3D
+
+## Mundo contínuo: Firstia, a floresta (borda/fundo/clareira) e o ciclo dia/noite.
+## Decide o espaço de save ao abrir, guarda/restaura a partida ao alternar com a arena (F4),
+## calcula em que região um ponto está e leva o herói de volta à pousada na derrota.
+
+signal local_mudou(local: String)
+
+const Z_PORTAO := 40.0
+const Z_FUNDO := 155.0
+const Z_CLAREIRA := 295.0
+const Z_FIM := 350.0
+
+const PONTO_PORTAO := Vector3(0.0, 0.0, Z_PORTAO)
+const PONTO_CLAREIRA := Vector3(0.0, 0.0, (Z_CLAREIRA + Z_FIM) / 2.0)
+
+const LIMITE_QUEDA := -20.0
+
+# Guardados entre a troca para a arena (F4) e a volta, no mesmo processo.
+static var _partida_guardada: Partida = null
+static var _espaco_guardado: int = -1
+
+var local_atual: String = ""
+var _ultima_posicao_segura: Vector3 = Vector3.ZERO
+
+@onready var _jogador: Jogador = %Jogador
+@onready var _firstia: Node3D = $Firstia
+@onready var _floresta: Node3D = $Floresta
+@onready var _navegacao: NavigationRegion3D = $Navegacao
+
+
+func _enter_tree() -> void:
+	if get_tree().current_scene != self:
+		return
+	if _partida_guardada != null:
+		Jogo.partida = _partida_guardada
+		Jogo.espaco = _espaco_guardado
+		_partida_guardada = null
+		_espaco_guardado = -1
+		return
+	if Jogo.partida != null:
+		return
+	_decidir_espaco_inicial()
+
+
+func _decidir_espaco_inicial() -> void:
+	if not FileAccess.file_exists(Jogo.CAMINHO_SALVO % Jogo.ESPACO_MINIMO):
+		Jogo.nova(Jogo.ESPACO_MINIMO)
+		return
+	if Jogo.carregar(Jogo.ESPACO_MINIMO):
+		return
+	# Espaço mínimo existe mas está ilegível: nunca sobrescreve, usa o próximo espaço vazio.
+	for espaco in range(Jogo.ESPACO_MINIMO + 1, Jogo.ESPACO_MAXIMO + 1):
+		if not FileAccess.file_exists(Jogo.CAMINHO_SALVO % espaco):
+			Jogo.nova(espaco)
+			return
+	Jogo.nova(Jogo.ESPACO_MAXIMO)
+
+
+func _ready() -> void:
+	add_to_group("mundo")
+	_montar_navegacao()
+	_construir_muralha()
+	_construir_colisores_de_limite()
+	_popular_vegetacao()
+	if _jogador:
+		_jogador.caiu.connect(levar_para_pousada)
+		_jogador.global_position = _ponto_pousada().global_position
+		_ultima_posicao_segura = _jogador.global_position
+		local_atual = local_de(_jogador.global_position)
+	if get_tree().current_scene == self:
+		_criar_rotulo_teclas()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().current_scene != self:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
+		_partida_guardada = Jogo.partida
+		_espaco_guardado = Jogo.espaco
+		Jogo.partida = null
+		get_tree().change_scene_to_file("res://mundo/arena.tscn")
+
+
+func _physics_process(_delta: float) -> void:
+	if _jogador == null:
+		return
+	# A queda é checada antes do chão, e não como "elif" dele: Mundo roda antes do Jogador em
+	# cada quadro de física (pai antes do filho), então is_on_floor() aqui ainda é o resultado do
+	# quadro anterior. Se a queda virasse "elif", um teleporte manual para debaixo do mapa herdava
+	# esse is_on_floor() atrasado por um quadro inteiro, salvava a posição já caída como "segura" e
+	# o resgate teleportava o jogador para o próprio buraco.
+	if _jogador.global_position.y < LIMITE_QUEDA:
+		_jogador.global_position = _ultima_posicao_segura
+		_jogador.velocity = Vector3.ZERO
+	elif _jogador.is_on_floor():
+		_ultima_posicao_segura = _jogador.global_position
+	var novo_local := local_de(_jogador.global_position)
+	if novo_local != local_atual:
+		local_atual = novo_local
+		local_mudou.emit(novo_local)
+		if novo_local == "firstia":
+			Jogo.salvar()
+
+
+func local_de(ponto: Vector3) -> String:
+	if ponto.z < Z_PORTAO:
+		return "firstia"
+	if ponto.z < Z_FUNDO:
+		return "borda"
+	if ponto.z < Z_CLAREIRA:
+		return "fundo"
+	return "clareira"
+
+
+func levar_para_pousada() -> void:
+	if _jogador == null:
+		return
+	if Jogo.partida:
+		Jogo.partida.inventario.penalidade_derrota()
+	_jogador.curar_completamente()
+	_jogador.global_position = _ponto_pousada().global_position
+	_jogador.velocity = Vector3.ZERO
+	_ultima_posicao_segura = _jogador.global_position
+
+
+func _ponto_pousada() -> Marker3D:
+	return _firstia.get_node("PontoPousada")
+
+
+func _criar_rotulo_teclas() -> void:
+	var camada := CanvasLayer.new()
+	var rotulo := Label.new()
+	rotulo.text = "WASD move · mouse mira câmera · espaço pula · shift corre\nclique esquiva/pesado · E interage · F4 arena de treino"
+	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
+	rotulo.add_theme_font_size_override("font_size", 12)
+	rotulo.position = Vector2(12, 12)
+	camada.add_child(rotulo)
+	add_child(camada)
+
+
+# --- Navegação (monstros nunca entram em Firstia; navmesh termina no portão) ---
+
+func _montar_navegacao() -> void:
+	var malha := NavigationMesh.new()
+	var vertices := PackedVector3Array([
+		Vector3(-8.0, 0.0, Z_PORTAO), Vector3(8.0, 0.0, Z_PORTAO),
+		Vector3(8.0, 0.0, Z_FUNDO), Vector3(-8.0, 0.0, Z_FUNDO),
+		Vector3(13.0, 0.0, Z_FUNDO + 5.0), Vector3(-13.0, 0.0, Z_FUNDO + 5.0),
+		Vector3(13.0, 0.0, Z_CLAREIRA), Vector3(-13.0, 0.0, Z_CLAREIRA),
+		Vector3(35.0, 0.0, Z_CLAREIRA + 5.0), Vector3(-35.0, 0.0, Z_CLAREIRA + 5.0),
+		Vector3(35.0, 0.0, Z_FIM), Vector3(-35.0, 0.0, Z_FIM),
+	])
+	malha.vertices = vertices
+	malha.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	malha.add_polygon(PackedInt32Array([3, 2, 4, 5]))
+	malha.add_polygon(PackedInt32Array([5, 4, 6, 7]))
+	malha.add_polygon(PackedInt32Array([7, 6, 8, 9]))
+	malha.add_polygon(PackedInt32Array([9, 8, 10, 11]))
+	_navegacao.navigation_mesh = malha
+
+
+# --- Muralha e portão de Firstia (visual KayKit + colisão invisível à parte) ---
+
+const ESCALA_MURALHA := 4.0
+const COMPRIMENTO_SEGMENTO := 2.0 * ESCALA_MURALHA
+const ALTURA_MURALHA_COLISAO := 6.0
+const LARGURA_PORTAO := 6.0
+
+const CIDADE_MIN_X := -32.0
+const CIDADE_MAX_X := 32.0
+const CIDADE_MIN_Z := -24.0
+
+const CENA_MURO := preload("res://modelos/construcoes/wall_straight.gltf")
+const CENA_PORTAO := preload("res://modelos/construcoes/wall_straight_gate.gltf")
+const CENA_QUINA := preload("res://modelos/construcoes/wall_corner_A_outside.gltf")
+
+# Colisores invisíveis: muralha de Firstia + limites laterais da floresta, pensados para
+# barrar o pulo de 2 m do herói e um futuro pulo duplo (ver atores/jogador.gd).
+const SEGMENTOS_COLISAO := [
+	[Vector2(-32.0, -24.0), Vector2(32.0, -24.0)],
+	[Vector2(32.0, -24.0), Vector2(32.0, 40.0)],
+	[Vector2(-32.0, -24.0), Vector2(-32.0, 40.0)],
+	[Vector2(-32.0, 40.0), Vector2(-3.0, 40.0)],
+	[Vector2(3.0, 40.0), Vector2(32.0, 40.0)],
+	[Vector2(-8.0, 40.0), Vector2(-8.0, 155.0)],
+	[Vector2(8.0, 40.0), Vector2(8.0, 155.0)],
+	[Vector2(-8.0, 155.0), Vector2(-13.0, 160.0)],
+	[Vector2(8.0, 155.0), Vector2(13.0, 160.0)],
+	[Vector2(-13.0, 160.0), Vector2(-13.0, 295.0)],
+	[Vector2(13.0, 160.0), Vector2(13.0, 295.0)],
+	[Vector2(-13.0, 295.0), Vector2(-35.0, 300.0)],
+	[Vector2(13.0, 295.0), Vector2(35.0, 300.0)],
+	[Vector2(-35.0, 300.0), Vector2(-35.0, 350.0)],
+	[Vector2(35.0, 300.0), Vector2(35.0, 350.0)],
+	[Vector2(-35.0, 350.0), Vector2(35.0, 350.0)],
+]
+
+
+func _construir_colisores_de_limite() -> void:
+	for segmento in SEGMENTOS_COLISAO:
+		_muro_invisivel(segmento[0], segmento[1])
+
+
+func _muro_invisivel(a: Vector2, b: Vector2, altura: float = ALTURA_MURALHA_COLISAO) -> void:
+	var corpo := StaticBody3D.new()
+	var colisao := CollisionShape3D.new()
+	var forma := BoxShape3D.new()
+	var comprimento: float = maxf(a.distance_to(b), 1.0)
+	var espessura := 1.0
+	if absf(a.x - b.x) >= absf(a.y - b.y):
+		forma.size = Vector3(comprimento, altura, espessura)
+	else:
+		forma.size = Vector3(espessura, altura, comprimento)
+	colisao.shape = forma
+	corpo.add_child(colisao)
+	var centro := (a + b) / 2.0
+	corpo.position = Vector3(centro.x, altura / 2.0, centro.y)
+	add_child(corpo)
+
+
+func _construir_muralha() -> void:
+	_linha_de_muro(Vector2(CIDADE_MIN_X, CIDADE_MIN_Z), Vector2(CIDADE_MAX_X, CIDADE_MIN_Z), 8)
+	_linha_de_muro(Vector2(CIDADE_MAX_X, CIDADE_MIN_Z), Vector2(CIDADE_MAX_X, Z_PORTAO), 8)
+	_linha_de_muro(Vector2(CIDADE_MIN_X, CIDADE_MIN_Z), Vector2(CIDADE_MIN_X, Z_PORTAO), 8)
+	_linha_de_muro(Vector2(CIDADE_MIN_X, Z_PORTAO), Vector2(-4.0, Z_PORTAO), 4)
+	_linha_de_muro(Vector2(4.0, Z_PORTAO), Vector2(CIDADE_MAX_X, Z_PORTAO), 4)
+	_instanciar_muro(CENA_PORTAO, Vector3(0.0, 0.0, Z_PORTAO), 0.0)
+	for canto in [
+		[Vector2(CIDADE_MIN_X, CIDADE_MIN_Z), 0.0],
+		[Vector2(CIDADE_MAX_X, CIDADE_MIN_Z), PI / 2.0],
+		[Vector2(CIDADE_MAX_X, Z_PORTAO), PI],
+		[Vector2(CIDADE_MIN_X, Z_PORTAO), -PI / 2.0],
+	]:
+		_instanciar_muro(CENA_QUINA, Vector3(canto[0].x, 0.0, canto[0].y), canto[1])
+
+
+func _linha_de_muro(a: Vector2, b: Vector2, quantidade: int) -> void:
+	var ao_longo_de_x := absf(b.x - a.x) >= absf(b.y - a.y)
+	var rotacao := 0.0 if ao_longo_de_x else PI / 2.0
+	for i in quantidade:
+		var t := (float(i) + 0.5) / float(quantidade)
+		var centro := a.lerp(b, t)
+		_instanciar_muro(CENA_MURO, Vector3(centro.x, 0.0, centro.y), rotacao)
+
+
+func _instanciar_muro(cena: PackedScene, posicao: Vector3, rotacao_y: float) -> void:
+	var peca := cena.instantiate()
+	peca.scale = Vector3.ONE * ESCALA_MURALHA
+	peca.rotation.y = rotacao_y
+	peca.position = posicao
+	_firstia.add_child(peca)
+
+
+# --- Vegetação (árvores, pedras e plantas em MultiMeshInstance3D, sem colisão) ---
+
+const ESCALA_NATUREZA := 1.6
+
+# ponytail: densidade/área fixas aqui; se precisar de mais variedade, mover para dados/.
+const ESPECIES := {
+	"CommonTree_1": 14, "CommonTree_3": 12, "CommonTree_5": 10,
+	"Pine_2": 10, "Pine_4": 8, "TwistedTree_2": 6, "DeadTree_3": 4,
+	"Rock_Medium_1": 8, "Rock_Medium_2": 6, "Rock_Medium_3": 6,
+	"Bush_Common": 16, "Fern_1": 14, "Grass_Common_Tall": 20,
+	"Flower_3_Group": 10, "Clover_1": 10, "Pebble_Round_1": 8,
+}
+
+var _rng := RandomNumberGenerator.new()
+
+
+func _popular_vegetacao() -> void:
+	_rng.seed = 11
+	for especie in ESPECIES:
+		var quantidade: int = ESPECIES[especie]
+		var cena: PackedScene = load("res://modelos/natureza/%s.gltf" % especie)
+		var modelo := cena.instantiate()
+		var malha: Mesh = _primeira_malha(modelo)
+		modelo.queue_free()
+		if malha == null:
+			continue
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = malha
+		multi.instance_count = quantidade
+		for i in quantidade:
+			var ponto := _ponto_de_vegetacao()
+			var t := Transform3D(Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU), ponto)
+			t = t.scaled_local(Vector3.ONE * ESCALA_NATUREZA)
+			multi.set_instance_transform(i, t)
+		var instancia := MultiMeshInstance3D.new()
+		instancia.multimesh = multi
+		_floresta.add_child(instancia)
+
+
+func _primeira_malha(no: Node) -> Mesh:
+	if no is MeshInstance3D:
+		return (no as MeshInstance3D).mesh
+	for filho in no.get_children():
+		var achado := _primeira_malha(filho)
+		if achado:
+			return achado
+	return null
+
+
+func _ponto_de_vegetacao() -> Vector3:
+	# Faixa a partir da borda da trilha até o limite de colisão, nas três regiões da floresta.
+	var z := _rng.randf_range(Z_PORTAO + 3.0, Z_FIM - 5.0)
+	var largura_livre: float
+	var limite: float
+	if z < Z_FUNDO:
+		largura_livre = 8.0
+		limite = 12.0
+	elif z < Z_CLAREIRA:
+		largura_livre = 13.0
+		limite = 20.0
+	else:
+		largura_livre = 20.0
+		limite = 35.0
+	var lado := 1.0 if _rng.randf() < 0.5 else -1.0
+	var x := lado * _rng.randf_range(largura_livre, limite)
+	return Vector3(x, 0.0, z)

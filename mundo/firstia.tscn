@@ -1,0 +1,76 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://modelos/construcoes/building_tavern_yellow.gltf" id="1_tavern"]
+[ext_resource type="PackedScene" path="res://modelos/construcoes/building_market_yellow.gltf" id="2_market"]
+[ext_resource type="PackedScene" path="res://modelos/construcoes/building_blacksmith_yellow.gltf" id="3_blacksmith"]
+[ext_resource type="PackedScene" path="res://modelos/construcoes/building_well_yellow.gltf" id="4_well"]
+[ext_resource type="PackedScene" path="res://modelos/construcoes/building_home_A_yellow.gltf" id="5_homeA"]
+[ext_resource type="PackedScene" path="res://modelos/construcoes/building_home_B_yellow.gltf" id="6_homeB"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chao"]
+albedo_color = Color(0.62, 0.58, 0.46, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_chao"]
+material = SubResource("StandardMaterial3D_chao")
+size = Vector3(64, 0.4, 64)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chao"]
+size = Vector3(64, 0.4, 64)
+
+[sub_resource type="BoxMesh" id="BoxMesh_telhado"]
+size = Vector3(1.4, 0.2, 1.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_telhado"]
+size = Vector3(1.4, 0.3, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_quadro"]
+albedo_color = Color(0.45, 0.32, 0.18, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_quadro"]
+material = SubResource("StandardMaterial3D_quadro")
+size = Vector3(1.2, 1.0, 0.12)
+
+[node name="Firstia" type="Node3D"]
+
+[node name="Chao" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 8)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Chao"]
+mesh = SubResource("BoxMesh_chao")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Chao"]
+shape = SubResource("BoxShape3D_chao")
+
+[node name="PontoPousada" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 25)
+
+[node name="Tavern" parent="." instance=ExtResource("1_tavern")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, -14, 0, 20)
+
+[node name="Market" parent="." instance=ExtResource("2_market")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 14, 0, 20)
+
+[node name="Blacksmith" parent="." instance=ExtResource("3_blacksmith")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 14, 0, 0)
+
+[node name="Well" parent="." instance=ExtResource("4_well")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 10)
+
+[node name="HomeA" parent="." instance=ExtResource("5_homeA")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, -14, 0, -8)
+
+[node name="HomeB" parent="." instance=ExtResource("6_homeB")]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 14, 0, -8)
+
+[node name="QuadroDeMissoes" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.6, 10)
+mesh = SubResource("BoxMesh_quadro")
+
+[node name="TelhadoBlacksmith" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1.8, 2)
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="TelhadoBlacksmith"]
+mesh = SubResource("BoxMesh_telhado")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TelhadoBlacksmith"]
+shape = SubResource("BoxShape3D_telhado")

@@ -206,7 +206,9 @@ func test_grupo_nao_reaparece_na_vista() -> bool:
 	var grupo := Grupo.new()
 	grupo.ids = ["goblin", "goblin"]
 	grupo.nome_grupo = "teste_vista"
-	grupo.position = Vector3(0.0, 0.0, -1000.0) # bem longe (> 40 m), mas na frente da câmera
+	# > 40 m (DISTANCIA_REAPARECER) mas < 50 m (jogador.gd::DISTANCIA_MAXIMA_VISAO, Tarefa 10): a
+	# câmera ainda precisa "ver" este ponto para o teste isolar a condição de visão.
+	grupo.position = Vector3(0.0, 0.0, -42.0)
 	_arvore().root.add_child(grupo)
 	await _arvore().process_frame
 	for monstro in grupo._vivos.duplicate():
@@ -366,7 +368,8 @@ func test_grupo_nao_reaparece_se_a_formacao_estiver_na_vista() -> bool:
 	var grupo := Grupo.new()
 	grupo.ids = ["goblin"]
 	grupo.nome_grupo = "teste_formacao"
-	grupo.position = Vector3(0.0, 0.0, -1000.0) # formação na frente da câmera
+	# Mesma faixa (> 40 m e < 50 m) da nota acima, por igual razão.
+	grupo.position = Vector3(0.0, 0.0, -42.0)
 	_arvore().root.add_child(grupo)
 	await _arvore().process_frame
 	var goblin: Monstro = grupo._vivos[0]
