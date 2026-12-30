@@ -56,6 +56,7 @@ func _ready() -> void:
 	_colorir_de_verde()
 	_adicionar_orelhas()
 	_ocultar_armas_extras()
+	_aplicar_shader_desenho()
 	_preparar_flash()
 	_tocar_animacao("Idle", true)
 
@@ -121,6 +122,12 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		estado = "morto"
 		velocity = Vector3.ZERO
 		_colisao.disabled = true
+		# Morrer ainda congelado por um golpe anterior não pode deixar Death_A pausada para
+		# sempre: a partir daqui _physics_process nunca mais roda (física desligada logo abaixo),
+		# então ninguém mais restauraria o speed_scale.
+		if _tempo_congelado > 0.0:
+			_tempo_congelado = 0.0
+			_anim.speed_scale = _velocidade_anim_salva
 		set_physics_process(false) # sem isso, a gravidade acumula sem colisão e o corpo afunda
 		_tocar_animacao("Death_A")
 		morreu.emit(self)
@@ -276,18 +283,21 @@ func _colorir_de_verde() -> void:
 	var textura := ImageTexture.create_from_image(imagem)
 	for nome in MESHES_PELE:
 		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
-		if malha == null or malha.mesh == null:
-			continue
-		var original_material := malha.mesh.surface_get_material(0)
-		var material: StandardMaterial3D = original_material.duplicate() if original_material is StandardMaterial3D else StandardMaterial3D.new()
-		material.albedo_texture = textura
-		malha.material_override = material
+		Aparencia.aplicar(malha, textura)
 
 func _ocultar_armas_extras() -> void:
 	for nome in MESHES_ARMA_OCULTAS:
 		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
 		if malha:
 			malha.visible = false
+
+func _aplicar_shader_desenho() -> void:
+	# A pele (MESHES_PELE) já recebeu o shader com a textura recolorida em _colorir_de_verde();
+	# as armas ocultas (MESHES_ARMA_OCULTAS) ficam invisíveis, sem necessidade do shader.
+	for malha in _malhas_visuais:
+		if malha.name in MESHES_PELE or malha.name in MESHES_ARMA_OCULTAS:
+			continue
+		Aparencia.aplicar(malha)
 
 func _preparar_flash() -> void:
 	_material_flash = StandardMaterial3D.new()

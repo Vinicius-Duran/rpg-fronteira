@@ -272,3 +272,20 @@ func test_golpe_pesado_acertado_nao_repoe_energia_extra() -> bool:
 	var resultado := jogador.energia.atual >= energia_antes and jogador.energia.atual <= energia_antes + 5.5
 	await _destruir(cena["arena"])
 	return resultado
+
+# Guarda de regressão da issue 5 (observação do code review da issue 4, ciclo 3): um goblin que
+# morre enquanto ainda está congelado por um golpe anterior ficava com Death_A pausada para
+# sempre, porque receber_golpe() desligava a física sem restaurar o speed_scale — e, desligada a
+# física, _physics_process nunca mais rodaria para corrigir isso sozinho.
+
+func test_morte_durante_congelamento_nao_trava_a_animacao() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.congelar(0.1)
+	goblin.receber_golpe(9999, jogador, false)
+	var resultado := goblin.estado == "morto" and is_equal_approx(goblin._anim.speed_scale, 1.0) and goblin._tempo_congelado == 0.0
+	await _avancar(0.2) # além dos 0,1 s de congelamento que a morte não deveria mais estar segurando
+	resultado = resultado and is_equal_approx(goblin._anim.speed_scale, 1.0)
+	await _destruir(cena["arena"])
+	return resultado

@@ -49,6 +49,7 @@ var invulneravel: bool = false
 var estado: String = "livre"
 var alvo: Monstro = null
 
+var _habilidade_teste: Habilidade
 var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
 var _combo_leve: int = 0
@@ -73,6 +74,13 @@ func _ready() -> void:
 	_anim.animation_finished.connect(_ao_terminar_animacao)
 	_braco.add_excluded_object(get_rid())
 	_equipar_espada()
+	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
+		Aparencia.aplicar(malha)
+	# A Partida (com partida.equipadas) só existe a partir da Tarefa 7/8; até lá, a tecla hab1
+	# aciona direto a Respiração da Água, para o autor poder testar a habilidade no portão desta
+	# tarefa (ver "Decisões tomadas" do IMPLEMENTACAO.md).
+	_habilidade_teste = preload("res://habilidades/respiracao_agua.tscn").instantiate()
+	add_child(_habilidade_teste)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -109,6 +117,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		esquivar(_direcao_movimento_atual())
 	elif event.is_action_pressed("mira"):
 		_travar_mira()
+	elif event.is_action_pressed("hab1"):
+		_habilidade_teste.usar(self)
 
 func _physics_process(delta: float) -> void:
 	if _tempo_congelado > 0.0:
@@ -280,6 +290,11 @@ func _tentar_acertar(mult: float, interrompe: bool) -> void:
 		_mostrar_numero_dano(monstro.global_position, dano)
 
 func _no_arco(alvo_global: Vector3) -> bool:
+	return no_arco_frontal(alvo_global, ARCO_JOGADOR)
+
+## Pública para habilidades (ex.: Respiração da Água, com arco próprio de 180°) reaproveitarem o
+## mesmo cone frontal do golpe de espada, sem duplicar a conta do ângulo.
+func no_arco_frontal(alvo_global: Vector3, arco_rad: float) -> bool:
 	var direcao := alvo_global - global_position
 	direcao.y = 0.0
 	if direcao.length() < 0.01:
@@ -288,7 +303,11 @@ func _no_arco(alvo_global: Vector3) -> bool:
 	# +Z, não -Z — ver `_mover`, `esquivar`, `_iniciar_golpe`), então a frente é +Z, não -Z.
 	var frente := _visual.basis.z
 	frente.y = 0.0
-	return frente.normalized().angle_to(direcao.normalized()) <= ARCO_JOGADOR / 2.0
+	return frente.normalized().angle_to(direcao.normalized()) <= arco_rad / 2.0
+
+## Pública para habilidades decidirem a orientação de efeitos visuais e deslocamento.
+func direcao_frente() -> Vector3:
+	return _visual.basis.z
 
 func congelar(segundos: float) -> void:
 	if _tempo_congelado <= 0.0:

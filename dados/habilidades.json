@@ -1,0 +1,10 @@
+{
+	"respiracao_agua": {
+		"custo_energia": 20,
+		"recarga": 3.0,
+		"golpes": 3,
+		"multiplicador": 1.2,
+		"alcance": 3.0,
+		"arco_graus": 180
+	}
+}
