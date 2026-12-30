@@ -32,27 +32,51 @@ func _frente_real_por_ossos(monstro: Monstro) -> Vector3:
 	frente.y = 0.0
 	return frente.normalized()
 
-# Guarda de regressão (achado do autor, 30/12/2026): um monstro que acabou de desistir (mais de
-# DESISTENCIA m da própria origem) e ainda tinha o jogador perto voltava a perseguir no quadro
-# seguinte, caía de novo em "desistiu" por não ter se movido, e oscilava "parado"/"perseguindo" a
-# cada quadro sem nunca se mover de fato.
+# Guarda de regressão (achado do autor, 30/12/2026, e code review do ciclo 1, achado 3): um
+# monstro que acabou de desistir (mais de DESISTENCIA m da própria origem) e ainda tinha o jogador
+# perto voltava a perseguir no quadro seguinte, caía de novo em "desistiu" por não ter se movido, e
+# oscilava "parado"/"perseguindo" a cada quadro sem nunca se mover de fato. A primeira correção
+# (um corte que simplesmente não fazia nada além de DESISTENCIA) trocou a oscilação por uma
+# estátua — o monstro nunca mais se movia nem reconsiderava o jogador. O certo é andar de volta à
+# origem (estado "voltando") e só então voltar a notar o jogador, sem oscilar no caminho.
 
-func test_monstro_nao_oscila_a_20m() -> bool:
+func test_monstro_volta_a_origem_em_vez_de_virar_estatua() -> bool:
 	var cena := await _preparar()
 	var goblin: Monstro = cena["goblin"]
-	goblin._origem = goblin.global_position - Vector3(0.0, 0.0, 25.0) # > 20 m da posição atual
-	goblin.estado = "perseguindo"
-	# O primeiro "await physics_frame" aqui pode só alcançar um quadro já em andamento desde antes
-	# desta atribuição (observado na depuração: o primeiro ainda lia o estado antigo) — este quadro
-	# de assentamento garante que os cinco a seguir já partem da transição "perseguindo" -> "parado"
-	# causada pela própria atribuição acima, e não de um resquício do quadro anterior.
-	await _arvore().physics_frame
-	var voltou_a_perseguir := false
-	for i in 5:
+	var jogador: Jogador = cena["jogador"]
+	# Diagonal oposta da arena (~22,6 m, > DESISTENCIA) em vez de "25 m reto para fora do mapa": a
+	# malha de navegação só cobre a arena (±9,5), e um monstro nunca está de verdade fora dela.
+	goblin._origem = Vector3(-8.0, 0.0, -8.0)
+	goblin.global_position = Vector3(8.0, 0.0, 8.0)
+	# Perto, não colado: as duas CharacterBody3D exatamente no mesmo ponto geram sobreposição total,
+	# e o motor de física resolve isso empurrando uma delas para cima sem fim a cada quadro.
+	jogador.global_position = goblin.global_position + Vector3(1.0, 0.0, 0.0)
+	goblin.estado = "parado"
+	# Espera em loop em vez de contar quadros fixos: quantos ticks de física cabem entre dois
+	# "await physics_frame" varia de execução para execução (às vezes mais de um), e contar um
+	# número fixo de quadros é frágil — já travou o teste tanto de menos quanto de mais.
+	var entrou_voltando := false
+	for i in 10:
+		await _arvore().physics_frame
+		if goblin.estado == "voltando":
+			entrou_voltando = true
+			break
+	var distancia_inicial := goblin.global_position.distance_to(goblin._origem)
+	await _avancar(1.0) # a 4,2 m/s (velocidade do goblin), anda uns 4 m nesse 1 s
+	var andou_de_volta := goblin.global_position.distance_to(goblin._origem) < distancia_inicial - 2.0
+	var nao_oscilou := goblin.estado == "voltando" # ainda longe: não pode ter virado "perseguindo"
+	# Chegada: pula direto para perto da origem (em vez de esperar o resto da volta) e confirma que
+	# só aí o goblin volta a notar o jogador, que segue perto dele. "voltando" só leva a "parado", e
+	# só "parado" leva a "perseguindo" de novo — ver "perseguindo" aqui já garante que passou por lá.
+	goblin.global_position = goblin._origem + Vector3(0.0, 0.0, Monstro.DISTANCIA_CHEGADA * 0.5)
+	jogador.global_position = goblin.global_position + Vector3(1.0, 0.0, 0.0)
+	var notou_jogador_de_volta := false
+	for i in 10:
 		await _arvore().physics_frame
 		if goblin.estado == "perseguindo":
-			voltou_a_perseguir = true
-	var resultado := goblin.estado == "parado" and not voltou_a_perseguir
+			notou_jogador_de_volta = true
+			break
+	var resultado := entrou_voltando and andou_de_volta and nao_oscilou and notou_jogador_de_volta
 	await _destruir(cena["arena"])
 	return resultado
 
@@ -102,15 +126,55 @@ func test_so_dois_atacam_juntos() -> bool:
 		goblins.append(goblin)
 	await _arvore().process_frame
 	var nunca_passou_de_dois := true
+	var alguem_atacou := false # code review ciclo 1, achado 4: sem isto, o teste passava mesmo que ninguém jamais atacasse
 	for i in ceili(3.0 * Engine.physics_ticks_per_second):
 		await _arvore().physics_frame
 		var ocupados := 0
 		for g in goblins:
 			if g.estado in ["preparando", "atacando"]:
 				ocupados += 1
+			if g.estado == "atacando":
+				alguem_atacou = true
 		if ocupados > 2:
 			nunca_passou_de_dois = false
-	var resultado := nunca_passou_de_dois
+	var resultado := nunca_passou_de_dois and alguem_atacou
+	for g in goblins:
+		g.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
+# Code review ciclo 1, achado 4: quem não tinha vaga ficava parado em Idle na borda do próprio
+# alcance — amontoando quem chegasse do mesmo lado em vez de cercar. Os 4 nascem colados no mesmo
+# ângulo (+X) de propósito.
+func test_quatro_do_mesmo_lado_se_espalham_e_todos_atacam() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	# O goblin padrão da arena nasce em (1,5; 0; 5) — bem no caminho reto de quem se aproxima pelo
+	# mesmo eixo X usado abaixo. Paralisar só congela o estado dele, não o colisor: sem removê-lo,
+	# ele bloqueia fisicamente os 4 goblins do teste antes de chegarem perto do jogador.
+	cena["goblin"].queue_free()
+	await _arvore().process_frame
+	var goblins: Array[Monstro] = []
+	for i in 4:
+		var goblin: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
+		_arvore().root.add_child(goblin)
+		goblin.global_position = jogador.global_position + Vector3(3.0 + i * 0.5, 0.0, 0.0)
+		goblins.append(goblin)
+	await _arvore().process_frame
+	jogador.vida = 9999 # 8 s com até 2 atacando ao mesmo tempo passariam da vida normal
+	var ja_atacou := {}
+	for i in ceili(8.0 * Engine.physics_ticks_per_second):
+		await _arvore().physics_frame
+		for g in goblins:
+			if g.estado == "atacando":
+				ja_atacou[g] = true
+	var todos_atacaram := ja_atacou.size() == 4
+	var sem_sobreposicao := true # "ângulos diferentes, sem empilhar": nenhum par termina colado
+	for a in goblins:
+		for b in goblins:
+			if a != b and a.global_position.distance_to(b.global_position) < 1.0:
+				sem_sobreposicao = false
+	var resultado := todos_atacaram and sem_sobreposicao
 	for g in goblins:
 		g.queue_free()
 	await _destruir(cena["arena"])
@@ -174,9 +238,63 @@ func test_grupo_da_trilha_registra_feito() -> bool:
 	await _destruir(cena["arena"])
 	return resultado
 
+# Code review ciclo 1, achado 5: _venceu_uma_vez travava o registro do feito (e o sinal "vencido")
+# depois da primeira vitória — uma missão que peça mais de uma "venceu_grupo" nunca completaria.
+func test_grupo_registra_feito_a_cada_vitoria_apos_reaparecer() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	jogador._pivot.rotation = Vector3.ZERO # fora do frustum, como em test_grupo_reaparece_longe
+	var grupo := Grupo.new()
+	grupo.ids = ["goblin"]
+	grupo.nome_grupo = "trilha"
+	grupo.position = Vector3(0.0, 0.0, 1000.0)
+	_arvore().root.add_child(grupo)
+	await _arvore().process_frame
+	for monstro in grupo._vivos.duplicate():
+		monstro.receber_golpe(9999, jogador, false)
+	var contagem_apos_primeira := Jogo.partida.feitos.contar("venceu_grupo", "trilha")
+	grupo._tempo_desde_morte = 200.0 # pula os 180 s de espera do reaparecimento
+	await _arvore().process_frame
+	var reapareceu := grupo._vivos.size() == 1
+	for monstro in grupo._vivos.duplicate():
+		monstro.receber_golpe(9999, jogador, false)
+	var contagem_apos_segunda := Jogo.partida.feitos.contar("venceu_grupo", "trilha")
+	var resultado := reapareceu and contagem_apos_primeira == 1 and contagem_apos_segunda == 2
+	grupo.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
+# Code review ciclo 1, achado 7: _pode_reaparecer() só conferia a posição do próprio Grupo (onde
+# ele nasceu), não a de cada membro — um corpo que perseguiu o jogador para longe da formação antes
+# de morrer podia ficar bem na frente dele, e mesmo assim o grupo "reaparecia" (removendo esse
+# corpo à vista) só porque o centro da formação estava longe e fora da câmera.
+func test_grupo_nao_reaparece_se_membro_longe_do_centro_estiver_na_vista() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	jogador._pivot.rotation = Vector3.ZERO # câmera olha para o -Z do mundo
+	var grupo := Grupo.new()
+	grupo.ids = ["goblin", "goblin"]
+	grupo.nome_grupo = "teste_membro_afastado"
+	grupo.position = Vector3(0.0, 0.0, 1000.0) # centro do Grupo: longe e fora do frustum
+	_arvore().root.add_child(grupo)
+	await _arvore().process_frame
+	var membros := grupo._vivos.duplicate()
+	membros[0].global_position = jogador.global_position + Vector3(0.0, 0.0, -2.0) # na frente da câmera
+	for monstro in membros:
+		monstro.receber_golpe(9999, jogador, false)
+	grupo._tempo_desde_morte = 200.0
+	await _arvore().process_frame
+	var resultado := grupo._vivos.size() == 0 and grupo._tempo_desde_morte >= 180.0
+	grupo.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
 # "Saltar deve ser uma defesa que funciona" (achado do autor, 30/12/2026) — o pulo do herói sobe
 # 2 m; o bote do coelho pousa à altura do chão, então um herói ainda no ar quando o coelho pousa
-# deve escapar ileso.
+# deve escapar ileso. Testado a partir do alcance real de uso (3 m), não de 1 m (code review ciclo
+# 1, achado 6d) — e o pouso agora é decidido por contato real com o chão, não por um tempo fixo
+# (achado 6c), então a janela de voo usada aqui é a real (~0,51 s sob a gravidade do projeto), não
+# os 0,3 s antigos.
 
 func test_coelho_salto_erra_se_heroi_pular() -> bool:
 	var cena := await _preparar()
@@ -184,31 +302,59 @@ func test_coelho_salto_erra_se_heroi_pular() -> bool:
 	cena["goblin"].paralisar(99.0) # isola o dano do coelho do goblin padrão da arena (perto demais para ignorar)
 	var coelho: Coelho = (load("res://atores/coelho.tscn") as PackedScene).instantiate()
 	_arvore().root.add_child(coelho)
-	coelho.global_position = jogador.global_position + Vector3(0.0, 0.0, -1.0)
+	coelho.global_position = jogador.global_position + Vector3(0.0, 0.0, -3.0) # alcance real do bote
 	await _arvore().process_frame
 	coelho.estado = "perseguindo"
-	await _avancar(0.1) # dentro do alcance (3 m): entra em "preparando"
+	# Dois quadros de assentamento (mesma folga usada no teste do goblin que volta à origem): o 1º
+	# só roda a transição forçada acima; o 2º é quando "já dentro do alcance, entra em preparando"
+	# fica visível para este coroutine.
+	await _arvore().physics_frame
+	await _arvore().physics_frame
 	var entrou_preparando := coelho.estado == "preparando"
-	await _avancar(0.25) # total 0,35 s desde o início da preparação (de 0,5 s)
+	await _avancar(0.52) # cobre a preparação inteira (0,5 s, com folga para o acúmulo de ponto flutuante): o bote decola agora
 	jogador.pular()
 	var vida_antes := jogador.vida
-	await _avancar(0.5) # cobre o resto da preparação (0,5 s) + o voo (0,3 s) do bote
+	await _avancar(0.8) # cobre o voo real (~0,51 s) com folga, até o pouso
 	var resultado := entrou_preparando and jogador.vida == vida_antes
 	coelho.queue_free()
 	await _destruir(cena["arena"])
 	return resultado
 
-func test_coelho_morde_heroi_no_chao() -> bool:
+func test_coelho_morde_heroi_parado_a_3m() -> bool:
 	var cena := await _preparar()
 	var jogador: Jogador = cena["jogador"]
+	cena["goblin"].paralisar(99.0)
 	var coelho: Coelho = (load("res://atores/coelho.tscn") as PackedScene).instantiate()
 	_arvore().root.add_child(coelho)
-	coelho.global_position = jogador.global_position + Vector3(0.0, 0.0, -1.0)
+	coelho.global_position = jogador.global_position + Vector3(0.0, 0.0, -3.0) # alcance real do bote
 	await _arvore().process_frame
 	coelho.estado = "perseguindo"
 	var vida_antes := jogador.vida
-	await _avancar(0.9) # preparação (0,5 s) + voo (0,3 s), com folga
+	await _avancar(1.2) # preparação (0,5 s) + voo real (~0,51 s), com folga
 	var resultado := jogador.vida < vida_antes
+	coelho.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
+# Code review ciclo 1, achado 6d: a direção e a velocidade do bote são decididas uma única vez, ao
+# saltar — ele não persegue no ar. Um passo para o lado durante o voo (mirado antes do passo) tem
+# que escapar, mesmo que o bote continuasse voando na direção antiga.
+func test_coelho_salto_erra_se_heroi_sair_de_lado() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	cena["goblin"].paralisar(99.0)
+	var coelho: Coelho = (load("res://atores/coelho.tscn") as PackedScene).instantiate()
+	_arvore().root.add_child(coelho)
+	coelho.global_position = jogador.global_position + Vector3(0.0, 0.0, -3.0)
+	await _arvore().process_frame
+	coelho.estado = "perseguindo"
+	await _arvore().physics_frame
+	await _avancar(0.52) # cobre a preparação inteira: o bote decola, mirado na posição atual do jogador
+	await _avancar(0.2) # meio do voo real (~0,51 s)
+	jogador.global_position += Vector3(2.5, 0.0, 0.0) # passo para o lado, fora da mira já travada
+	var vida_antes := jogador.vida
+	await _avancar(0.6) # cobre o resto do voo e o pouso
+	var resultado := jogador.vida == vida_antes
 	coelho.queue_free()
 	await _destruir(cena["arena"])
 	return resultado

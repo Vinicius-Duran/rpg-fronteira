@@ -25,7 +25,6 @@ var _vivos: Array[Monstro] = []
 var _transformacoes: Array[Transform3D] = []
 var _jogador: Node3D
 var _tempo_desde_morte: float = -1.0
-var _venceu_uma_vez: bool = false
 
 func _ready() -> void:
 	_jogador = get_tree().get_first_node_in_group("jogador")
@@ -50,9 +49,9 @@ func _ao_morrer(monstro: Monstro) -> void:
 	if not _vivos.is_empty():
 		return
 	_tempo_desde_morte = 0.0
-	if _venceu_uma_vez:
-		return
-	_venceu_uma_vez = true
+	# Registra a cada vitória, não só na primeira: code review do ciclo 1, achado 5 — uma missão
+	# que peça `quantidade > 1` de "venceu_grupo" (ver Missoes.pronta) nunca completaria se o grupo
+	# só contasse na primeira vez, e o grupo foi desenhado para ser vencido de novo após reaparecer.
 	if Jogo.partida:
 		Jogo.partida.feitos.registrar("venceu_grupo", nome_grupo, LOCAL_PROVISORIO, Jogo.partida.relogio.dia)
 	vencido.emit(nome_grupo)
@@ -67,12 +66,19 @@ func _process(delta: float) -> void:
 
 ## "Reaparece 180 s após a última morte se o jogador estiver a mais de 40 m e fora da vista" — as
 ## duas condições são independentes: perto mas de costas, ou longe mas olhando, ainda impedem.
+## Checa cada corpo (não só a posição onde o Grupo foi colocado): code review do ciclo 1, achado 7
+## — um membro pode ter perseguido o jogador para longe da formação antes de morrer, e usar só o
+## centro aprovaria remover um corpo bem debaixo do nariz do jogador.
 func _pode_reaparecer() -> bool:
 	if _jogador == null or not is_instance_valid(_jogador):
 		return true
-	if global_position.distance_to(_jogador.global_position) <= DISTANCIA_REAPARECER:
-		return false
-	return not _jogador.camera_ve(global_position)
+	for filho in get_children():
+		if filho is Monstro:
+			if filho.global_position.distance_to(_jogador.global_position) <= DISTANCIA_REAPARECER:
+				return false
+			if _jogador.camera_ve(filho.global_position):
+				return false
+	return true
 
 func _reaparecer() -> void:
 	_tempo_desde_morte = -1.0

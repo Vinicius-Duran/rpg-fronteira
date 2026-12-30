@@ -13,6 +13,20 @@ const COR_PELE := Color(0.35, 0.55, 0.25)
 # "No máximo dois atacam juntos; os demais cercam" (Tarefa 9) — contagem global, não por grupo: um
 # bruto e um goblin avulsos também disputam a mesma vaga.
 const MAX_ATACANTES_SIMULTANEOS := 2
+# Cerca a uma distância um pouco maior que o alcance de ataque — fica perto o bastante para entrar
+# assim que uma vaga abrir, sem já estar dentro do alcance (code review ciclo 1, achado 4).
+const RAIO_CERCO_MULT := 1.4
+# Outro monstro mais perto que isto empurra para abrir espaço ao cercar — é o que faz quem chega
+# do mesmo lado se espalhar em ângulos diferentes em vez de empilhar.
+const RAIO_SEPARACAO := 2.5
+# Quão perto da própria origem conta como "chegou", ao voltar depois de desistir.
+const DISTANCIA_CHEGADA := 0.5
+# Pausa mínima antes de reclamar a vaga de ataque de novo, mas só quando há outro monstro cercando
+# à espera dela — code review ciclo 1, achado 4, segunda parte: sem isso, os dois primeiros a travar
+# a vaga nunca a soltavam de verdade (saíam de "atacando" e voltavam direto, no mesmo instante em
+# que a vaga parecia livre), e quem chegasse depois nunca tinha vez. Solo, sem ninguém à espera, o
+# combate continua imediato — a pausa só existe quando disputada.
+const COOLDOWN_ENTRE_LUTAS := 1.0
 
 @export var id: String = "goblin"
 # Nome do nó com o modelo 3D, dentro da cena (ver _visual/_anim). "Rogue" cobre o goblin; Bruto usa
@@ -35,10 +49,16 @@ var _material_flash: StandardMaterial3D
 var _malhas_visuais: Array[MeshInstance3D] = []
 var _jogador: Node3D
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+# Alto o bastante para nunca bloquear o primeiro ataque — só importa depois da primeira vez que
+# este monstro soltar a vaga.
+var _tempo_desde_ataque: float = COOLDOWN_ENTRE_LUTAS
 
 @onready var _nav: NavigationAgent3D = $NavigationAgent3D
 # get_node_or_null (não $): Coelho monta o próprio visual em código e nunca tem um nó chamado
-# "Rogue"/"Barbarian" — ver Coelho._ready(), que não chama super() e preenche estes dois sozinho.
+# "Rogue"/"Barbarian" — este onready ficaria null se fosse $. Code review ciclo 1, achado 8: o
+# comentário antigo dizia que Coelho._ready() não chama super() — chama sim (ver coelho.gd); ele só
+# monta o corpo ANTES do super, preenchendo _visual/_anim a tempo do resto de _ready() (que roda
+# dentro do super) usá-los.
 @onready var _visual: Node3D = get_node_or_null(nome_no_visual)
 @onready var _anim: AnimationPlayer = _visual.get_node_or_null("AnimationPlayer") if _visual else null
 @onready var _colisao: CollisionShape3D = $CollisionShape3D
@@ -90,7 +110,9 @@ func _physics_process(delta: float) -> void:
 		"parado":
 			_processar_parado()
 		"perseguindo":
-			_processar_perseguindo()
+			_processar_perseguindo(delta)
+		"voltando":
+			_processar_voltando()
 		"preparando":
 			_processar_preparando(delta)
 		"atacando":
@@ -135,7 +157,9 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		_tocar_animacao("Death_A")
 		morreu.emit(self)
 		return
-	if interrompe and bool(_dados.get("interrompivel", true)) and estado in ["preparando", "atacando"]:
+	# "voltando" entra aqui também (code review ciclo 1, achado 3): golpeado no caminho de volta
+	# para a origem, reage (pisca, pausa e leva o Hit_A) em vez de só apanhar andando.
+	if interrompe and bool(_dados.get("interrompivel", true)) and estado in ["preparando", "atacando", "voltando"]:
 		estado = "ferido"
 		_tempo_estado = 0.0
 		_tocar_animacao("Hit_A")
@@ -170,49 +194,124 @@ func _processar_parado() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_tocar_animacao("Idle", true)
-	# Tarefa 9, achado do autor: sem este corte, um monstro que acabou de desistir (a mais de
-	# DESISTENCIA da própria origem) e ainda tem o jogador perto (PERCEPCAO é medida dele até o
-	# jogador, não até a origem) voltava a perseguir no quadro seguinte, caía de novo em "desistiu"
-	# por não ter se movido, e oscilava "parado"/"perseguindo" a cada quadro, parado no lugar. Só
-	# nota o jogador de novo quem já está dentro do próprio raio de desistência.
-	if global_position.distance_to(_origem) > DESISTENCIA:
-		return
 	if _jogador and global_position.distance_to(_jogador.global_position) <= PERCEPCAO:
 		estado = "perseguindo"
 
-func _processar_perseguindo() -> void:
+func _processar_perseguindo(delta: float) -> void:
 	if _jogador == null:
 		return
+	_tempo_desde_ataque += delta
 	# "Valores iniciais": desistem a 20 m do ponto de origem — não do jogador, que pode estar a
 	# qualquer distância sem o monstro nunca ter se afastado da própria origem.
 	if global_position.distance_to(_origem) > DESISTENCIA:
-		estado = "parado"
+		# Code review ciclo 1, achado 3: ir direto para "parado" aqui virava estátua — a volta por
+		# "parado" só nota o jogador de novo a partir da própria origem, então o monstro nunca
+		# mais se mexia (nem voltava, nem perseguia) se ainda estivesse longe dela. Em vez disso,
+		# anda de volta à origem (estado "voltando") e só reconsidera o jogador quando chegar lá —
+		# sem checar proximidade no caminho, não há como oscilar entre os dois estados.
+		estado = "voltando"
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
 	var distancia := global_position.distance_to(_jogador.global_position)
 	_olhar_para(_jogador.global_position)
-	if distancia <= float(_dados["alcance"]):
-		if not _vaga_de_ataque_livre():
-			# "No máximo dois atacam juntos; os demais cercam, sem ficar parados em fila nem
-			# empilhados" — cada um já chegou de um ângulo diferente (ver Grupo, formação em
-			# círculo); segurar aqui, na borda do próprio alcance, já basta para não amontoar.
-			velocity.x = 0.0
-			velocity.z = 0.0
-			_tocar_animacao("Idle", true)
-			return
+	var alcance := float(_dados["alcance"])
+	var vaga_livre := _vaga_de_ataque_livre()
+	# Vaga livre não basta disputada: sem o cooldown, o par que já lutava soltava e reclamava a
+	# própria vaga no mesmo instante, antes de quem esperava cercando ter a chance de entrar.
+	var pode_entrar := vaga_livre and (_tempo_desde_ataque >= COOLDOWN_ENTRE_LUTAS or not _alguem_esperando_vaga())
+	if distancia <= alcance and pode_entrar:
 		estado = "preparando"
 		_tempo_estado = 0.0
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
-	_nav.target_position = _jogador.global_position
+	if not pode_entrar and distancia <= alcance * RAIO_CERCO_MULT:
+		# "No máximo dois atacam juntos; os demais cercam, sem fila nem empilhar" (achado 4 do
+		# ciclo 1): parado em Idle esperando a vez amontoava quem chegasse do mesmo lado. Agora
+		# anda de lado ao redor do jogador, pronto para entrar assim que a vaga abrir.
+		_mover_para(_ponto_de_cerco())
+		return
+	_mover_para(_jogador.global_position)
+
+## Há outro monstro vivo, já perto o bastante do jogador para brigar, esperando a vaga de ataque
+## abrir (estado "perseguindo" dentro do raio de cerco)? Decide se este monstro, ao soltar a
+## própria vaga, deve dar a vez a ele em vez de reclamá-la de volta na hora.
+func _alguem_esperando_vaga() -> bool:
+	if _jogador == null:
+		return false
+	var limite := float(_dados["alcance"]) * RAIO_CERCO_MULT
+	for outro in get_tree().get_nodes_in_group("monstros"):
+		if outro == self or outro.estado != "perseguindo":
+			continue
+		if outro.global_position.distance_to(_jogador.global_position) <= limite:
+			return true
+	return false
+
+func _processar_voltando() -> void:
+	if global_position.distance_to(_origem) <= DISTANCIA_CHEGADA:
+		estado = "parado"
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
+	_olhar_para(_origem)
+	_mover_para(_origem)
+
+## Afastamento de outros monstros vivos e próximos (steering de separação): usado tanto para
+## escolher o ponto de cerco quanto, com peso menor, para não empilhar em quem vai à frente na
+## mesma rota física — code review ciclo 1, achado 4: com a vaga de ataque livre, o monstro de trás
+## mirava o jogador direto e travava encostado no de frente, já que nada o desviava.
+func _afastamento_de_outros() -> Vector3:
+	var afastamento := Vector3.ZERO
+	for outro in get_tree().get_nodes_in_group("monstros"):
+		if outro == self or outro.estado == "morto":
+			continue
+		var delta: Vector3 = global_position - outro.global_position
+		delta.y = 0.0
+		var distancia_outro := delta.length()
+		if distancia_outro > 0.01 and distancia_outro < RAIO_SEPARACAO:
+			afastamento += delta.normalized() / distancia_outro
+	return afastamento
+
+## Mistura "direcao" (já normalizada, rumo ao alvo real) com o afastamento de outros monstros
+## próximos. Normaliza o afastamento antes do peso — a soma bruta cresce sem limite quanto mais
+## perto o outro está, e sem isso dominava a direção inteira e virava ela do avesso a cada quadro.
+## Quando o afastamento cai quase em cima da mesma reta de "direcao" (vários monstros enfileirados
+## na mesma direção, como os quatro chegando do mesmo lado), a separação sozinha não tem como
+## sugerir um lado: sem o desvio lateral abaixo, quem vem atrás trava encostado em quem já chegou,
+## sem nunca contornar. O lado é decidido pelo id da instância, para não oscilar quadro a quadro.
+func _combinar_com_afastamento(direcao: Vector3) -> Vector3:
+	var afastamento := _afastamento_de_outros()
+	if afastamento.length() <= 0.01:
+		return direcao
+	var lateral := afastamento.normalized()
+	if absf(lateral.dot(direcao)) > 0.9:
+		var perpendicular := Vector3(-direcao.z, 0.0, direcao.x)
+		lateral = (lateral + perpendicular * (1.0 if get_instance_id() % 2 == 0 else -1.0)).normalized()
+	return (direcao + lateral * 0.6).normalized()
+
+## Ponto no círculo de cerco ao redor do jogador (achado 4): mantém a distância de RAIO_CERCO_MULT
+## e se afasta de quem já está perto (outro monstro cercando ou lutando), para quem chegar do
+## mesmo lado se espalhar em ângulos diferentes em vez de empilhar no mesmo ponto.
+func _ponto_de_cerco() -> Vector3:
+	var centro := _jogador.global_position
+	var direcao := global_position - centro
+	direcao.y = 0.0
+	if direcao.length() < 0.01:
+		direcao = Vector3.FORWARD
+	direcao = _combinar_com_afastamento(direcao.normalized())
+	return centro + direcao * (float(_dados["alcance"]) * RAIO_CERCO_MULT)
+
+## Anda em direção a "alvo" pela malha de navegação — usado tanto para perseguir o jogador quanto
+## para cercar ou voltar à origem.
+func _mover_para(alvo: Vector3) -> void:
+	_nav.target_position = alvo
 	var proximo := _nav.get_next_path_position()
 	var direcao := proximo - global_position
 	direcao.y = 0.0
 	var velocidade := float(_dados["velocidade"]) * fator_velocidade
 	if direcao.length() > 0.05:
-		direcao = direcao.normalized()
+		direcao = _combinar_com_afastamento(direcao.normalized())
 		velocity.x = direcao.x * velocidade
 		velocity.z = direcao.z * velocidade
 	else:
@@ -239,6 +338,7 @@ func _processar_atacando(delta: float) -> void:
 	if _tempo_estado >= float(_dados["intervalo"]):
 		estado = "perseguindo"
 		_tempo_estado = 0.0
+		_tempo_desde_ataque = 0.0
 
 func _processar_ferido(delta: float) -> void:
 	velocity.x = 0.0

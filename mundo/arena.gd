@@ -32,23 +32,61 @@ func _ready() -> void:
 		var goblin_inicial := get_tree().get_first_node_in_group("monstros") as Monstro
 		if goblin_inicial:
 			goblin_inicial.morreu.connect(_chamar_tres_goblins)
-		_criar_adversarios_avulsos()
+		_criar_rotulo_teclas()
 
-## Tarefa 9: para o autor poder enfrentar cada tipo e um grupo de 4 sem mexer no começo (1 goblin,
-## depois 3) nem no F5 — Coelho, Bruto e um Grupo de 4 goblins nascem longe o bastante (> PERCEPCAO)
-## do spawn do jogador para não perseguir ninguém sem ser procurado primeiro.
-func _criar_adversarios_avulsos() -> void:
-	var coelho: Monstro = CENA_COELHO.instantiate()
-	coelho.position = Vector3(-8.0, 0.0, -8.0)
-	add_child(coelho)
-	var bruto: Monstro = CENA_BRUTO.instantiate()
-	bruto.position = Vector3(8.0, 0.0, -8.0)
-	add_child(bruto)
+# Tarefa 9, code review do ciclo 1 (achados 1 e 2): colocar coelho/bruto/grupo fixos em
+# arena.tscn quebrava de dois jeitos numa arena de 20x20 — um membro da formação (raio 3 m)
+# nascia fora da parede (z=-11, parede em z=-10), e qualquer ponto fixo acabava dentro dos 12 m
+# de PERCEPCAO do jogador assim que a luta se movia. Em vez de posição fixa, F1/F2/F3 invocam sob
+# demanda, a uma distância segura do jogador NO MOMENTO da tecla (reaproveita `_posicao_spawn`,
+# que já garante parede/canto/distância mínima) — o começo (1 goblin, depois 3) e o F5 continuam
+# exatamente como eram.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match event.keycode:
+		KEY_F1:
+			_invocar_avulso(CENA_COELHO)
+		KEY_F2:
+			_invocar_avulso(CENA_BRUTO)
+		KEY_F3:
+			_invocar_grupo_de_teste()
+		KEY_F5:
+			# F5 recomeça a arena (Tarefa 4, Step 4). Tecla fixa, fora do mapa de ações do jogo: é
+			# um atalho de teste desta arena de demonstração, não uma ação formal.
+			get_tree().reload_current_scene()
+
+func _invocar_avulso(cena: PackedScene) -> void:
+	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
+	if jogador == null or not is_instance_valid(jogador):
+		return
+	var monstro: Monstro = cena.instantiate()
+	# "position" local, não "global_position" — mesma razão documentada em `_chamar_tres_goblins`.
+	monstro.position = global_transform.affine_inverse() * _posicao_spawn(jogador.global_position, 0.0)
+	add_child(monstro)
+
+func _invocar_grupo_de_teste() -> void:
+	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
+	if jogador == null or not is_instance_valid(jogador):
+		return
 	var grupo := Grupo.new()
 	grupo.ids = ["goblin", "goblin", "goblin", "goblin"]
 	grupo.nome_grupo = "Bando da Arena"
-	grupo.position = Vector3(0.0, 0.0, -8.0)
+	# Margem extra = raio da formação do Grupo: garante que nenhum dos 4 membros, espalhados em
+	# círculo ao redor deste ponto, caia fora da parede (achado 1 do ciclo 1).
+	var centro := _posicao_spawn(jogador.global_position, PI, Grupo.RAIO_FORMACAO)
+	grupo.position = global_transform.affine_inverse() * centro
 	add_child(grupo)
+
+func _criar_rotulo_teclas() -> void:
+	var rotulo := Label.new()
+	rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F5 recomeça"
+	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
+	rotulo.add_theme_font_size_override("font_size", 14)
+	var camada := CanvasLayer.new()
+	add_child(camada)
+	camada.add_child(rotulo)
+	rotulo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
 
 ## "Arena com 1 goblin, depois 3" (Step 4) — leitura adotada: começa com o Goblin de `arena.tscn`
 ## (1,5 m do jogador); vencido ele, entram os três. Nunca colados no jogador (ver code review do
@@ -77,29 +115,27 @@ func _chamar_tres_goblins(_goblin_morto: Monstro) -> void:
 ## clamp simples trazia o goblin de volta para cima do jogador (medido a 0,40 m). Se o clamp
 ## aproximar demais, tenta o ângulo oposto (lado da arena livre da parede); se ainda ficar perto
 ## (canto, com duas paredes), empurra na direção do centro, que está sempre livre.
-func _posicao_spawn(origem: Vector3, angulo: float) -> Vector3:
+## "margem" reduz o limite efetivo da arena neste clamp — usado pelo Grupo (achado 1 do ciclo 1),
+## cuja formação em círculo (raio `Grupo.RAIO_FORMACAO`) iria além da parede se o centro sozinho já
+## estivesse no limite normal. Para um ponto só (coelho, bruto, segunda leva), margem fica 0.
+func _posicao_spawn(origem: Vector3, angulo: float, margem: float = 0.0) -> Vector3:
 	origem.y = 0.0 # o herói pode ter matado o primeiro goblin no ar
-	var posicao := _spawn_no_angulo(origem, angulo)
+	var posicao := _spawn_no_angulo(origem, angulo, margem)
 	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
 		return posicao
-	posicao = _spawn_no_angulo(origem, angulo + PI)
+	posicao = _spawn_no_angulo(origem, angulo + PI, margem)
 	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
 		return posicao
 	var para_centro := Vector3(-origem.x, 0.0, -origem.z)
 	if para_centro.length() < 0.01:
 		para_centro = Vector3.FORWARD
-	return _clampar(origem + para_centro.normalized() * 8.0)
+	return _clampar(origem + para_centro.normalized() * 8.0, margem)
 
-func _spawn_no_angulo(origem: Vector3, angulo: float) -> Vector3:
-	return _clampar(origem + Vector3(sin(angulo), 0.0, cos(angulo)) * 8.0)
+func _spawn_no_angulo(origem: Vector3, angulo: float, margem: float = 0.0) -> Vector3:
+	return _clampar(origem + Vector3(sin(angulo), 0.0, cos(angulo)) * 8.0, margem)
 
-func _clampar(posicao: Vector3) -> Vector3:
-	posicao.x = clampf(posicao.x, -LIMITE_ARENA, LIMITE_ARENA)
-	posicao.z = clampf(posicao.z, -LIMITE_ARENA, LIMITE_ARENA)
+func _clampar(posicao: Vector3, margem: float = 0.0) -> Vector3:
+	var limite := LIMITE_ARENA - margem
+	posicao.x = clampf(posicao.x, -limite, limite)
+	posicao.z = clampf(posicao.z, -limite, limite)
 	return posicao
-
-func _unhandled_input(event: InputEvent) -> void:
-	# F5 recomeça a arena (Tarefa 4, Step 4). Tecla fixa, fora do mapa de ações do jogo: é um
-	# atalho de teste desta arena de demonstração, não uma ação formal como leve/esquiva/mira.
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
-		get_tree().reload_current_scene()
