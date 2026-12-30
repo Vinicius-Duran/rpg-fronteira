@@ -12,7 +12,11 @@ func _preparar_mundo() -> Dictionary:
 	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
-	await _arvore().physics_frame
+	# A malha de navegação (5 polígonos) sincroniza com o NavigationServer de forma assíncrona;
+	# um único physics_frame bastava para o quadro único da arena, mas é curto demais aqui quando
+	# a suíte inteira já está rodando há um tempo (achado do coordenador, 30/12/2026).
+	for i in 5:
+		await _arvore().physics_frame
 	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
 	return {"mundo": mundo, "jogador": jogador}
 
@@ -119,6 +123,43 @@ func test_bau_abre_uma_vez() -> bool:
 	var nao_pagou_apos_carregar := Jogo.partida.inventario.ouro == ouro_apos_carregar
 	await _destruir(mundo)
 	return abriu_e_pagou and nao_pagou_de_novo and nasceu_aberto and nao_pagou_apos_carregar
+
+func test_muralha_sem_vao_nas_transicoes() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	# As duas transições de largura (borda→fundo em z=160, x -8→-13; fundo→clareira em z=300,
+	# x -13→-35) viraram "L" de trechos retos para não deixar vão na diagonal (achado do
+	# coordenador, 30/12/2026). Empurra contra a muralha bem no meio de cada transição e confere
+	# que ela segura perto da largura estreita, em vez de deixar escorregar para fora dela.
+	var ok := true
+	jogador.global_position = Vector3(-5.0, 0.2, 157.5)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(3.0)
+	Input.action_release("esquerda")
+	if jogador.global_position.x < -10.0:
+		ok = false
+	jogador.global_position = Vector3(-10.0, 0.2, 297.5)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(3.0)
+	Input.action_release("esquerda")
+	if jogador.global_position.x < -20.0:
+		ok = false
+	await _destruir(mundo)
+	return ok
+
+func test_espaco_para_comecar_nunca_sobrescreve() -> bool:
+	# Puro (Mundo._espaco_para_comecar), sem tocar em disco: cobre a decisão sem risco a nenhum
+	# user://espaco_*.json real (achado do coordenador, 30/12/2026 — Jogo.nova(ESPACO_MAXIMO)
+	# como último recurso apagaria um save de verdade no próximo Jogo.salvar()).
+	var mundo: Mundo = Mundo.new()
+	var novo_jogo := mundo._espaco_para_comecar(false, [1, 2, 3]) == Jogo.ESPACO_MINIMO
+	var carrega_direto := mundo._espaco_para_comecar(true, [2, 3]) == 2
+	var sem_salvamento := mundo._espaco_para_comecar(true, []) == 0
+	mundo.free()
+	return novo_jogo and carrega_direto and sem_salvamento
 
 func test_derrota_volta_a_pousada() -> bool:
 	var cena := await _preparar_mundo()

@@ -23,6 +23,7 @@ static var _espaco_guardado: int = -1
 
 var local_atual: String = ""
 var _ultima_posicao_segura: Vector3 = Vector3.ZERO
+var _aviso_sem_salvamento: bool = false
 
 @onready var _jogador: Jogador = %Jogador
 @onready var _firstia: Node3D = $Firstia
@@ -45,17 +46,29 @@ func _enter_tree() -> void:
 
 
 func _decidir_espaco_inicial() -> void:
-	if not FileAccess.file_exists(Jogo.CAMINHO_SALVO % Jogo.ESPACO_MINIMO):
-		Jogo.nova(Jogo.ESPACO_MINIMO)
+	var espaco1_existe := FileAccess.file_exists(Jogo.CAMINHO_SALVO % Jogo.ESPACO_MINIMO)
+	if espaco1_existe and Jogo.carregar(Jogo.ESPACO_MINIMO):
 		return
-	if Jogo.carregar(Jogo.ESPACO_MINIMO):
-		return
-	# Espaço mínimo existe mas está ilegível: nunca sobrescreve, usa o próximo espaço vazio.
+	var espacos_livres: Array[int] = []
 	for espaco in range(Jogo.ESPACO_MINIMO + 1, Jogo.ESPACO_MAXIMO + 1):
 		if not FileAccess.file_exists(Jogo.CAMINHO_SALVO % espaco):
-			Jogo.nova(espaco)
-			return
-	Jogo.nova(Jogo.ESPACO_MAXIMO)
+			espacos_livres.append(espaco)
+	var escolhido := _espaco_para_comecar(espaco1_existe, espacos_livres)
+	_aviso_sem_salvamento = escolhido == 0 and espaco1_existe
+	Jogo.nova(escolhido)
+
+## Puro — nunca toca em disco, por isso é testável sem risco a um user://espaco_*.json real. Só é
+## chamado quando o espaço mínimo não existe (jogo novo) ou existe mas Jogo.carregar() já devolveu
+## falso para ele (ilegível).
+func _espaco_para_comecar(espaco1_existe: bool, espacos_livres: Array[int]) -> int:
+	if not espaco1_existe:
+		return Jogo.ESPACO_MINIMO
+	if not espacos_livres.is_empty():
+		return espacos_livres[0]
+	# Ilegível e todos os espaços ocupados: nenhum é seguro para sobrescrever — Jogo.nova(espaco)
+	# faria o próximo Jogo.salvar() apagar um save de verdade (achado do coordenador, 30/12/2026).
+	# Joga sem salvar, como a arena, e avisa na tela (ver _criar_rotulo_teclas) em vez de arriscar.
+	return 0
 
 
 func _ready() -> void:
@@ -132,7 +145,9 @@ func _ponto_pousada() -> Marker3D:
 func _criar_rotulo_teclas() -> void:
 	var camada := CanvasLayer.new()
 	var rotulo := Label.new()
-	rotulo.text = "WASD move · mouse mira câmera · espaço pula · shift corre\nclique esquiva/pesado · E interage · F4 arena de treino"
+	rotulo.text = "WASD move · mouse mira câmera · Shift corre · Espaço pula\nCtrl esquiva · clique esquerdo/direito leve/pesado · E interage · F4 arena de treino"
+	if _aviso_sem_salvamento:
+		rotulo.text += "\n[sem save: todos os espaços ocupados — este progresso não será gravado]"
 	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
 	rotulo.add_theme_font_size_override("font_size", 12)
 	rotulo.position = Vector2(12, 12)
@@ -178,20 +193,24 @@ const CENA_QUINA := preload("res://modelos/construcoes/wall_corner_A_outside.glt
 
 # Colisores invisíveis: muralha de Firstia + limites laterais da floresta, pensados para
 # barrar o pulo de 2 m do herói e um futuro pulo duplo (ver atores/jogador.gd).
+## Cada trecho é um segmento alinhado a um eixo (_muro_invisivel só sabe fazer caixa reta); um
+## trecho diagonal virava caixa alinhada ao eixo dominante e deixava vão de um lado e bloqueava
+## chão válido do outro na transição (achado do coordenador, 30/12/2026) — por isso toda largura
+## muda em "L" (dois trechos retos) em vez de uma diagonal direta.
 const SEGMENTOS_COLISAO := [
 	[Vector2(-32.0, -24.0), Vector2(32.0, -24.0)],
 	[Vector2(32.0, -24.0), Vector2(32.0, 40.0)],
 	[Vector2(-32.0, -24.0), Vector2(-32.0, 40.0)],
 	[Vector2(-32.0, 40.0), Vector2(-3.0, 40.0)],
 	[Vector2(3.0, 40.0), Vector2(32.0, 40.0)],
-	[Vector2(-8.0, 40.0), Vector2(-8.0, 155.0)],
-	[Vector2(8.0, 40.0), Vector2(8.0, 155.0)],
-	[Vector2(-8.0, 155.0), Vector2(-13.0, 160.0)],
-	[Vector2(8.0, 155.0), Vector2(13.0, 160.0)],
-	[Vector2(-13.0, 160.0), Vector2(-13.0, 295.0)],
-	[Vector2(13.0, 160.0), Vector2(13.0, 295.0)],
-	[Vector2(-13.0, 295.0), Vector2(-35.0, 300.0)],
-	[Vector2(13.0, 295.0), Vector2(35.0, 300.0)],
+	[Vector2(-8.0, 40.0), Vector2(-8.0, 160.0)],
+	[Vector2(8.0, 40.0), Vector2(8.0, 160.0)],
+	[Vector2(-8.0, 160.0), Vector2(-13.0, 160.0)],
+	[Vector2(8.0, 160.0), Vector2(13.0, 160.0)],
+	[Vector2(-13.0, 160.0), Vector2(-13.0, 300.0)],
+	[Vector2(13.0, 160.0), Vector2(13.0, 300.0)],
+	[Vector2(-13.0, 300.0), Vector2(-35.0, 300.0)],
+	[Vector2(13.0, 300.0), Vector2(35.0, 300.0)],
 	[Vector2(-35.0, 300.0), Vector2(-35.0, 350.0)],
 	[Vector2(35.0, 300.0), Vector2(35.0, 350.0)],
 	[Vector2(-35.0, 350.0), Vector2(35.0, 350.0)],
@@ -258,12 +277,15 @@ func _instanciar_muro(cena: PackedScene, posicao: Vector3, rotacao_y: float) -> 
 const ESCALA_NATUREZA := 1.6
 
 # ponytail: densidade/área fixas aqui; se precisar de mais variedade, mover para dados/.
+# ~160 peças para 300 m ficava rala demais para "parecer Shangri-La Frontier, não protótipo
+# cinza" (achado do coordenador, 30/12/2026) — MultiMesh é um draw call por espécie, então
+# multiplicar a contagem não pesa na taxa de quadros.
 const ESPECIES := {
-	"CommonTree_1": 14, "CommonTree_3": 12, "CommonTree_5": 10,
-	"Pine_2": 10, "Pine_4": 8, "TwistedTree_2": 6, "DeadTree_3": 4,
-	"Rock_Medium_1": 8, "Rock_Medium_2": 6, "Rock_Medium_3": 6,
-	"Bush_Common": 16, "Fern_1": 14, "Grass_Common_Tall": 20,
-	"Flower_3_Group": 10, "Clover_1": 10, "Pebble_Round_1": 8,
+	"CommonTree_1": 60, "CommonTree_3": 50, "CommonTree_5": 45,
+	"Pine_2": 45, "Pine_4": 35, "TwistedTree_2": 25, "DeadTree_3": 18,
+	"Rock_Medium_1": 35, "Rock_Medium_2": 25, "Rock_Medium_3": 25,
+	"Bush_Common": 70, "Fern_1": 60, "Grass_Common_Tall": 90,
+	"Flower_3_Group": 45, "Clover_1": 45, "Pebble_Round_1": 35,
 }
 
 var _rng := RandomNumberGenerator.new()
@@ -275,7 +297,9 @@ func _popular_vegetacao() -> void:
 		var quantidade: int = ESPECIES[especie]
 		var cena: PackedScene = load("res://modelos/natureza/%s.gltf" % especie)
 		var modelo := cena.instantiate()
-		var malha: Mesh = _primeira_malha(modelo)
+		var resultado := _primeira_malha(modelo)
+		var malha: Mesh = resultado[0]
+		var transform_malha: Transform3D = resultado[1]
 		modelo.queue_free()
 		if malha == null:
 			continue
@@ -286,37 +310,44 @@ func _popular_vegetacao() -> void:
 		for i in quantidade:
 			var ponto := _ponto_de_vegetacao()
 			var t := Transform3D(Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU), ponto)
-			t = t.scaled_local(Vector3.ONE * ESCALA_NATUREZA)
+			t = t.scaled_local(Vector3.ONE * ESCALA_NATUREZA) * transform_malha
 			multi.set_instance_transform(i, t)
 		var instancia := MultiMeshInstance3D.new()
 		instancia.multimesh = multi
 		_floresta.add_child(instancia)
 
 
-func _primeira_malha(no: Node) -> Mesh:
+## Devolve a malha e o transform acumulado até ela — os 16 modelos usados hoje só têm um nó na
+## raiz (identidade), mas ignorar a cadeia de transforms quebraria silenciosamente no dia em que
+## um modelo chegasse com um nó intermediário deslocado/girado (achado do coordenador,
+## 30/12/2026).
+func _primeira_malha(no: Node, acumulado: Transform3D = Transform3D.IDENTITY) -> Array:
+	var proximo := acumulado
+	if no is Node3D:
+		proximo = acumulado * (no as Node3D).transform
 	if no is MeshInstance3D:
-		return (no as MeshInstance3D).mesh
+		return [(no as MeshInstance3D).mesh, proximo]
 	for filho in no.get_children():
-		var achado := _primeira_malha(filho)
-		if achado:
+		var achado := _primeira_malha(filho, proximo)
+		if achado[0]:
 			return achado
-	return null
+	return [null, Transform3D.IDENTITY]
 
 
 func _ponto_de_vegetacao() -> Vector3:
-	# Faixa a partir da borda da trilha até o limite de colisão, nas três regiões da floresta.
-	var z := _rng.randf_range(Z_PORTAO + 3.0, Z_FIM - 5.0)
+	# Faixa a partir da borda da trilha até o limite de colisão, só na borda e no fundo — a malha
+	# de navegação da clareira cobre o chão inteiro até a muralha (±35, sem faixa livre sobrando),
+	# então qualquer árvore ali nascia dentro da área jogável, sem colisão (achado do coordenador,
+	# 30/12/2026). A clareira fica vazia de propósito (ver "Decisões tomadas").
+	var z := _rng.randf_range(Z_PORTAO + 3.0, Z_CLAREIRA - 1.0)
 	var largura_livre: float
 	var limite: float
 	if z < Z_FUNDO:
 		largura_livre = 8.0
 		limite = 12.0
-	elif z < Z_CLAREIRA:
+	else:
 		largura_livre = 13.0
 		limite = 20.0
-	else:
-		largura_livre = 20.0
-		limite = 35.0
 	var lado := 1.0 if _rng.randf() < 0.5 else -1.0
 	var x := lado * _rng.randf_range(largura_livre, limite)
 	return Vector3(x, 0.0, z)
