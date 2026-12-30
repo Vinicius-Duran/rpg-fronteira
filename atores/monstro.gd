@@ -235,7 +235,11 @@ func _no_cone(alvo_global: Vector3) -> bool:
 	direcao.y = 0.0
 	if direcao.length() < 0.01:
 		return true
-	var frente := -global_transform.basis.z
+	# `_olhar_para` chama `look_at(..., true)` (use_model_front), que alinha o +Z local ao alvo —
+	# é +Z local que Rogue.glb (KayKit) usa como frente (medido pelos ossos dos pés: os dedos
+	# ficam mais à frente que o tornozelo no eixo +Z — ver code review ciclo 2, achado 1). Antes,
+	# sem use_model_front e com frente = -basis.z, o goblin perseguia/atacava de costas.
+	var frente := global_transform.basis.z
 	frente.y = 0.0
 	return frente.normalized().angle_to(direcao.normalized()) <= ARCO_ATAQUE / 2.0
 
@@ -243,7 +247,7 @@ func _olhar_para(alvo_global: Vector3) -> void:
 	var direcao := alvo_global - global_position
 	direcao.y = 0.0
 	if direcao.length() > 0.05:
-		look_at(global_position + direcao, Vector3.UP)
+		look_at(global_position + direcao, Vector3.UP, true) # ver achado 1 em _no_cone
 
 func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 	if _anim == null or not _anim.has_animation(nome):

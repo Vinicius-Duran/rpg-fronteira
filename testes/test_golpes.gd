@@ -216,7 +216,9 @@ func test_golpe_de_frente_sem_mira_acerta() -> bool:
 	var jogador: Jogador = cena["jogador"]
 	var alvo: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
 	_arvore().root.add_child(alvo)
-	alvo.global_position = jogador.global_position + Vector3(0.0, 0.0, 1.5) # frente padrão (+Z) de um jogador parado
+	# Frente real (-Z) de um jogador parado, medida pelos ossos — ver code review ciclo 2, achado
+	# 1: o antigo "+Z de um jogador parado" era o lado oposto ao rosto do modelo.
+	alvo.global_position = jogador.global_position + _frente_real_heroi(jogador) * 1.5
 	await _arvore().process_frame
 	alvo.paralisar(99.0)
 	var vida_antes := alvo.vida
@@ -227,12 +229,73 @@ func test_golpe_de_frente_sem_mira_acerta() -> bool:
 	await _destruir(cena["arena"])
 	return resultado
 
+# Guardas de regressão do ciclo 3 (code review do ciclo 2, achado 1): o rosto do herói e o do
+# goblin ficavam no lado oposto ao que a lógica de dano e perseguição assumia — medidos pelos
+# ossos reais (olhos/dedos do pé), não pela mesma conta que `no_arco_frontal`/`_no_cone` fazem,
+# para não deixar passar um novo erro de sinal na própria fórmula do código.
+
+func _frente_real_heroi(jogador: Jogador) -> Vector3:
+	var skel: Skeleton3D = jogador._visual.find_child("Skeleton3D", true, false)
+	var cabeca := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("J_Bip_C_Head")).origin
+	var olho_e := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("J_Adj_L_FaceEye")).origin
+	var olho_d := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("J_Adj_R_FaceEye")).origin
+	var frente := (olho_e + olho_d) * 0.5 - cabeca
+	frente.y = 0.0
+	return frente.normalized()
+
+func _frente_real_goblin(goblin: Monstro) -> Vector3:
+	var skel: Skeleton3D = goblin._visual.find_child("Skeleton3D", true, false)
+	var pe_e := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("foot.l")).origin
+	var pe_d := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("foot.r")).origin
+	var dedo_e := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("toes.l")).origin
+	var dedo_d := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("toes.r")).origin
+	var frente := (dedo_e + dedo_d) * 0.5 - (pe_e + pe_d) * 0.5
+	frente.y = 0.0
+	return frente.normalized()
+
+func test_rosto_aponta_para_o_alvo_ao_golpear_com_mira_travada() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.paralisar(99.0)
+	# Alvo fora do eixo -Z de descanso, para um sinal invertido não "acertar por acidente".
+	goblin.global_position = jogador.global_position + Vector3(1.2, 0.0, -0.8)
+	var vida_antes := goblin.vida
+	jogador.alvo = goblin
+	jogador.atacar("leve")
+	await _avancar(0.1) # após a virada para o alvo em _iniciar_golpe, antes da janela de acerto
+	var direcao_para_goblin := (goblin.global_position - jogador.global_position).normalized()
+	var rosto_aponta := _frente_real_heroi(jogador).dot(direcao_para_goblin) > 0.9
+	await _avancar(0.5)
+	var acertou := goblin.vida < vida_antes
+	await _destruir(cena["arena"])
+	return rosto_aponta and acertou
+
+## "Sem mira" já está coberto por `test_golpe_de_frente_sem_mira_acerta` e
+## `test_golpe_as_costas_nao_acerta_sem_mira` (acima, ambos corrigidos nesta tarefa para colocar o
+## alvo na frente/costas real do modelo, medida pelos ossos, em vez do antigo "+Z"/"-Z" presumido).
+
+func test_goblin_vira_o_rosto_para_o_jogador_ao_perseguir_e_atacar() -> bool:
+	var cena := await _preparar() # goblin original, 1,5 m do jogador (dentro do alcance de ataque)
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	await _avancar(0.1) # já perseguiu e entrou em "preparando" (ver test_preparacao_antes_do_dano)
+	var direcao_para_jogador := (jogador.global_position - goblin.global_position).normalized()
+	var rosto_preparando := _frente_real_goblin(goblin).dot(direcao_para_jogador) > 0.9
+	await _avancar(0.6) # além dos 0,5 s de preparação: entra em "atacando"
+	var atacando := goblin.estado == "atacando"
+	var rosto_atacando := _frente_real_goblin(goblin).dot(direcao_para_jogador) > 0.9
+	await _destruir(cena["arena"])
+	return rosto_preparando and atacando and rosto_atacando
+
 func test_golpe_as_costas_nao_acerta_sem_mira() -> bool:
 	var cena := await _preparar()
 	var jogador: Jogador = cena["jogador"]
 	var alvo: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
 	_arvore().root.add_child(alvo)
-	alvo.global_position = jogador.global_position + Vector3(0.0, 0.0, -1.5) # costas (-Z) de um jogador parado
+	# Costas reais de um jogador parado, medidas pelos ossos — ver code review ciclo 2, achado 1:
+	# o antigo "-Z" era, na verdade, o lado do rosto do modelo, não das costas.
+	alvo.global_position = jogador.global_position - _frente_real_heroi(jogador) * 1.5
 	await _arvore().process_frame
 	alvo.paralisar(99.0)
 	var vida_antes := alvo.vida

@@ -21,6 +21,21 @@ func _avancar(segundos: float) -> void:
 	for i in quadros:
 		await _arvore().physics_frame
 
+# Mede o rosto real do herói pelos ossos (cabeça e os dois olhos), não pela conta que o próprio
+# código faz em `no_arco_frontal`/`direcao_frente` — code review ciclo 2, achado 1: o código
+# assumia heroi.glb olhando para +Z local, mas a medição dos ossos mostra -Z (olhos mais negativos
+# em Z que a cabeça; confirmado também pelos ossos dos dedos do pé, mais negativos que o
+# tornozelo). Um teste que reusasse `direcao_frente()` não pegaria um erro de sinal na própria
+# fórmula do código.
+func _frente_real_heroi(jogador: Jogador) -> Vector3:
+	var skel: Skeleton3D = jogador._visual.find_child("Skeleton3D", true, false)
+	var cabeca := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("J_Bip_C_Head")).origin
+	var olho_e := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("J_Adj_L_FaceEye")).origin
+	var olho_d := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("J_Adj_R_FaceEye")).origin
+	var frente := (olho_e + olho_d) * 0.5 - cabeca
+	frente.y = 0.0
+	return frente.normalized()
+
 func test_esquiva_gasta_folego() -> bool:
 	var jogador := await _preparar()
 	var ok := jogador.esquivar(Vector3.FORWARD)
@@ -64,7 +79,10 @@ func test_visual_vira_na_direcao_do_movimento() -> bool:
 	Input.action_press("frente")
 	await _avancar(0.1)
 	Input.action_release("frente")
-	var vira_para_frente := jogador._visual.basis.z.dot(Vector3.FORWARD) > 0.99
+	# Medido pelos ossos reais (cabeça/olhos), não por `_visual.basis.z` — ver code review ciclo 2,
+	# achado 1: o herói andava de costas apesar de `basis.z` "bater" com a direção de movimento,
+	# porque o rosto do modelo fica no eixo oposto ao que o código assumia.
+	var vira_para_frente := _frente_real_heroi(jogador).dot(Vector3.FORWARD) > 0.9
 	await _destruir(jogador)
 	return vira_para_frente
 

@@ -171,7 +171,7 @@ func _direcao_movimento_atual() -> Vector3:
 		Input.get_action_strength("tras") - Input.get_action_strength("frente")
 	)
 	if entrada.length() == 0.0:
-		return _visual.basis.z
+		return -_visual.basis.z
 	return (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 
 func _mover(delta: float) -> void:
@@ -189,7 +189,10 @@ func _mover(delta: float) -> void:
 	var velocidade := VELOCIDADE_CORRER if correndo else VELOCIDADE_ANDAR
 	velocity.x = direcao.x * velocidade
 	velocity.z = direcao.z * velocidade
-	_visual.basis = Basis.looking_at(direcao, Vector3.UP, true)
+	# Sem use_model_front: heroi.glb (VRM/glTF) olha para -Z local, não +Z (medido pelos ossos —
+	# ver code review ciclo 2, achado 1). Com use_model_front=true, o código antigo alinhava o +Z
+	# do modelo à direção de movimento e o personagem corria de costas.
+	_visual.basis = Basis.looking_at(direcao, Vector3.UP)
 	_tocar_animacao("Jog_Fwd" if correndo else "Walk", true)
 
 func _processar_esquiva(delta: float) -> void:
@@ -207,11 +210,11 @@ func esquivar(direcao: Vector3) -> bool:
 	if not folego.gastar(CUSTO_ESQUIVA):
 		return false
 	var plano := Vector3(direcao.x, 0.0, direcao.z)
-	_direcao_esquiva = plano.normalized() if plano.length() > 0.0 else _visual.basis.z
+	_direcao_esquiva = plano.normalized() if plano.length() > 0.0 else -_visual.basis.z
 	estado = "esquivando"
 	invulneravel = true
 	_tempo_estado = 0.0
-	_visual.basis = Basis.looking_at(_direcao_esquiva, Vector3.UP, true)
+	_visual.basis = Basis.looking_at(_direcao_esquiva, Vector3.UP) # ver achado 1 em _mover
 	var clipe := _anim.get_animation("Roll")
 	var velocidade := (clipe.length / DURACAO_ESQUIVA) if clipe else 1.0
 	_tocar_animacao("Roll", false, velocidade)
@@ -245,7 +248,7 @@ func _iniciar_golpe(tipo: String) -> void:
 		var direcao_alvo := alvo.global_position - global_position
 		direcao_alvo.y = 0.0
 		if direcao_alvo.length() > 0.01:
-			_visual.basis = Basis.looking_at(direcao_alvo, Vector3.UP, true)
+			_visual.basis = Basis.looking_at(direcao_alvo, Vector3.UP) # ver achado 1 em _mover
 	_tocar_animacao(golpe["anim"])
 	var inicio: float = golpe["inicio"]
 	if inicio > 0.0:
@@ -304,15 +307,17 @@ func no_arco_frontal(alvo_global: Vector3, arco_rad: float) -> bool:
 	direcao.y = 0.0
 	if direcao.length() < 0.01:
 		return true
-	# `_visual.basis` é sempre atribuído com `Basis.looking_at(..., true)` (modelo "olha" para
-	# +Z, não -Z — ver `_mover`, `esquivar`, `_iniciar_golpe`), então a frente é +Z, não -Z.
-	var frente := _visual.basis.z
+	# `_visual.basis` é sempre atribuído com `Basis.looking_at(direcao, UP)`, sem use_model_front
+	# (ver `_mover`, `esquivar`, `_iniciar_golpe`) — isso alinha o -Z local à direção pretendida, e
+	# é -Z local que heroi.glb (VRM/glTF) usa como rosto (medido pelos ossos da cabeça/olhos: ver
+	# code review ciclo 2, achado 1). A frente real em mundo é, portanto, -basis.z, não +basis.z.
+	var frente := -_visual.basis.z
 	frente.y = 0.0
 	return frente.normalized().angle_to(direcao.normalized()) <= arco_rad / 2.0
 
 ## Pública para habilidades decidirem a orientação de efeitos visuais e deslocamento.
 func direcao_frente() -> Vector3:
-	return _visual.basis.z
+	return -_visual.basis.z
 
 ## Pública para habilidades ancorarem efeito visual na mesma mão que segura a espada (ex.: a fita
 ## da Respiração da Água), para que o efeito acompanhe o golpe de verdade em vez de ficar fixo no
