@@ -32,6 +32,12 @@ const DURACAO_CONGELAMENTO_PESADO := 0.1
 const DURACAO_GUARDA_CLIQUE := 0.2
 const BONUS_ENERGIA_LEVE_ACERTADO := 4.0
 
+const CAMINHO_MONSTROS := "res://dados/monstros.json"
+const CAMINHO_ITENS := "res://dados/itens.json"
+# Mundo.local_de() só existe a partir da Tarefa 10 (ver plano, "Estrutura de arquivos"); até lá, a
+# única cena jogável é esta arena de testes, então todo feito registrado aqui usa este local fixo.
+const LOCAL_PROVISORIO := "arena"
+
 # Tempos dos golpes, medidos na animação original (ver plano, "Valores iniciais"). "inicio" é
 # onde a reprodução começa a tocar (o leve 3 pula os primeiros 0,25 s); "janela_de"/"janela_ate"
 # e "livre" também estão em tempo de animação original — por isso descontam "inicio" na hora de
@@ -76,6 +82,13 @@ var _no_ar: bool = false
 
 func _ready() -> void:
 	add_to_group("jogador")
+	# A arena ainda é a única cena jogável (o menu só chega na Tarefa 12): sem ele para escolher
+	# espaço, garante uma Partida em memória para a arena continuar jogável sozinha, sem tocar
+	# nenhum arquivo de save (ver jogo/jogo.gd).
+	if Jogo.partida == null:
+		Jogo.nova(1)
+	_sincronizar_com_partida()
+	vida = vida_maxima
 	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
 	_anim.animation_finished.connect(_ao_terminar_animacao)
 	_braco.add_excluded_object(get_rid())
@@ -335,6 +348,8 @@ func _tentar_acertar(mult: float, interrompe: bool) -> void:
 		_alvos_acertados.append(monstro)
 		var dano := Combate.dano(dano_base, nivel, mult)
 		monstro.receber_golpe(dano, self, interrompe)
+		if monstro.estado == "morto":
+			registrar_abate(monstro)
 		if not interrompe:
 			energia.repor(BONUS_ENERGIA_LEVE_ACERTADO)
 		var duracao := DURACAO_CONGELAMENTO_PESADO if interrompe else DURACAO_CONGELAMENTO
@@ -459,3 +474,37 @@ func _tocar_animacao(nome: StringName, loop: bool = false, velocidade: float = 1
 func _ao_terminar_animacao(nome: StringName) -> void:
 	if nome == "Hit_Chest" and estado == "ferido":
 		estado = "livre"
+
+## Mantém nivel, vida_maxima e dano_base em dia com `Jogo.partida` (Tarefa 7: "Ligar Jogador à
+## Partida: vida máxima, nível e dano da espada"). Chamada ao entrar em cena e de novo sempre que
+## a progressão mudar; nunca mexe em "vida" — curar é responsabilidade de quem cuida disso (a
+## Pousada, na Tarefa 11), não deste sincronismo.
+func _sincronizar_com_partida() -> void:
+	var partida := Jogo.partida
+	nivel = partida.progressao.nivel
+	vida_maxima = Progressao.vida_max(nivel)
+	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
+	var espada: Dictionary = itens.espadas[partida.inventario.espada - 1]
+	dano_base = int(espada.dano)
+
+## Pública: tanto o golpe de espada (`_tentar_acertar`) quanto habilidades que também matam (ex.:
+## Respiração da Água, em `respiracao_agua.gd::_acertar`) chamam isto quando o golpe delas mata —
+## centraliza a recompensa do abate (ouro, feito "matou") e os gatilhos de `Jogo.salvar()` (subir
+## de nível, liberar suprema, entregar missão) num único lugar, em vez de duplicá-los por golpe.
+func registrar_abate(monstro: Monstro) -> void:
+	var partida := Jogo.partida
+	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_MONSTROS))[monstro.id]
+	partida.inventario.ouro += int(dados.ouro)
+	partida.feitos.registrar("matou", monstro.id, LOCAL_PROVISORIO, partida.relogio.dia)
+	var supremas_antes := partida.arvore.supremas_liberadas(partida.feitos)
+	var subiu_de_nivel := partida.progressao.ganhar(int(dados.xp)) > 0
+	var entrega := partida.missoes.entregar(partida.feitos)
+	if not entrega.is_empty():
+		partida.inventario.ouro += int(entrega.ouro)
+		if partida.progressao.ganhar(int(entrega.xp)) > 0:
+			subiu_de_nivel = true
+	if subiu_de_nivel:
+		_sincronizar_com_partida()
+	var liberou_suprema := partida.arvore.supremas_liberadas(partida.feitos) != supremas_antes
+	if subiu_de_nivel or liberou_suprema or not entrega.is_empty():
+		Jogo.salvar()

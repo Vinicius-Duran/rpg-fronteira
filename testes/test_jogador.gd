@@ -187,3 +187,21 @@ func test_esquiva_so_no_chao() -> bool:
 	var resultado := not no_ar and folego_intacto and jogador.esquivar(Vector3.FORWARD)
 	await _destruir(jogador)
 	return resultado
+
+# Guarda da Tarefa 7: matar precisa dar ouro e registrar o feito "matou" em Jogo.partida, sem que
+# isso chegue a chamar Jogo.salvar() — 20 de xp do goblin fica longe dos 50 do nível 2, e nenhuma
+# missão nem suprema depende de "matou"/"goblin". Se o abate chamasse Jogo.salvar() aqui, o teste
+# estaria escrevendo em cima de um save de verdade (user://espaco_1.json).
+func test_abate_registra_ouro_e_feito_matou() -> bool:
+	var jogador := await _preparar()
+	var goblin := _arvore().get_first_node_in_group("monstros") as Monstro
+	goblin.paralisar(99.0)
+	goblin.vida = 1
+	jogador.alvo = goblin
+	var ouro_antes: int = Jogo.partida.inventario.ouro
+	var abates_antes := Jogo.partida.feitos.contar("matou", "goblin")
+	jogador.atacar("leve")
+	await _avancar(0.6)
+	var resultado := goblin.estado == "morto" and Jogo.partida.inventario.ouro == ouro_antes + 6 and Jogo.partida.feitos.contar("matou", "goblin") == abates_antes + 1
+	await _destruir(jogador)
+	return resultado

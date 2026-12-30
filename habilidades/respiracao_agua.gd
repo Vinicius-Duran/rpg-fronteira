@@ -94,6 +94,8 @@ func _acertar() -> void:
 			continue
 		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, mult)
 		monstro.receber_golpe(dano, _jogador, false)
+		if monstro.estado == "morto":
+			_jogador.registrar_abate(monstro)
 		monstro.flash()
 		NumeroDano.mostrar(get_tree().root, monstro.global_position, dano)
 
