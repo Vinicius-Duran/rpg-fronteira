@@ -49,7 +49,8 @@ var invulneravel: bool = false
 var estado: String = "livre"
 var alvo: Monstro = null
 
-var _habilidade_teste: Habilidade
+var habilidade_hab1: Habilidade
+var _anexo_mao: BoneAttachment3D
 var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
 var _combo_leve: int = 0
@@ -78,9 +79,10 @@ func _ready() -> void:
 		Aparencia.aplicar(malha)
 	# A Partida (com partida.equipadas) só existe a partir da Tarefa 7/8; até lá, a tecla hab1
 	# aciona direto a Respiração da Água, para o autor poder testar a habilidade no portão desta
-	# tarefa (ver "Decisões tomadas" do IMPLEMENTACAO.md).
-	_habilidade_teste = preload("res://habilidades/respiracao_agua.tscn").instantiate()
-	add_child(_habilidade_teste)
+	# tarefa (ver "Decisões tomadas" do IMPLEMENTACAO.md). Pública (sem "_") para o HUD ler a
+	# recarga dela.
+	habilidade_hab1 = preload("res://habilidades/respiracao_agua.tscn").instantiate()
+	add_child(habilidade_hab1)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -91,6 +93,7 @@ func _equipar_espada() -> void:
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "J_Bip_R_Hand"
 	skel.add_child(anexo)
+	_anexo_mao = anexo
 	var lamina := MeshInstance3D.new()
 	var malha := BoxMesh.new()
 	malha.size = Vector3(0.9, 0.05, 0.03)
@@ -118,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("mira"):
 		_travar_mira()
 	elif event.is_action_pressed("hab1"):
-		_habilidade_teste.usar(self)
+		habilidade_hab1.usar(self)
 
 func _physics_process(delta: float) -> void:
 	if _tempo_congelado > 0.0:
@@ -287,7 +290,7 @@ func _tentar_acertar(mult: float, interrompe: bool) -> void:
 		monstro.congelar(duracao)
 		monstro.flash()
 		_tremor = 1.0
-		_mostrar_numero_dano(monstro.global_position, dano)
+		NumeroDano.mostrar(get_tree().root, monstro.global_position, dano)
 
 func _no_arco(alvo_global: Vector3) -> bool:
 	return no_arco_frontal(alvo_global, ARCO_JOGADOR)
@@ -309,17 +312,22 @@ func no_arco_frontal(alvo_global: Vector3, arco_rad: float) -> bool:
 func direcao_frente() -> Vector3:
 	return _visual.basis.z
 
+## Pública para habilidades ancorarem efeito visual na mesma mão que segura a espada (ex.: a fita
+## da Respiração da Água), para que o efeito acompanhe o golpe de verdade em vez de ficar fixo no
+## mundo.
+func anexar_na_mao(no: Node3D) -> void:
+	_anexo_mao.add_child(no)
+
+## Pública para habilidades tocarem uma animação de golpe do jogador (ex.: os cortes da Respiração
+## da Água) sem duplicar o controle do AnimationPlayer em cada habilidade.
+func tocar_animacao_de_golpe(nome: StringName) -> void:
+	_tocar_animacao(nome)
+
 func congelar(segundos: float) -> void:
 	if _tempo_congelado <= 0.0:
 		_velocidade_anim_salva = _anim.speed_scale
 	_tempo_congelado = maxf(_tempo_congelado, segundos)
 	_anim.speed_scale = 0.0
-
-func _mostrar_numero_dano(posicao: Vector3, dano: int) -> void:
-	var numero := preload("res://mundo/numero_dano.tscn").instantiate()
-	get_tree().root.add_child(numero)
-	numero.global_position = posicao + Vector3(0.0, 2.0, 0.0)
-	numero.definir(dano)
 
 func _travar_mira() -> void:
 	if alvo != null and is_instance_valid(alvo):

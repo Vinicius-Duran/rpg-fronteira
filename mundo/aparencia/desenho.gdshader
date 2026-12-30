@@ -1,19 +1,25 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque;
 
-// Shader de "desenho animado": luz em faixas (não em gradiente) e contorno escuro.
+// Dois passes no mesmo material (next_pass): preenchimento (faixas de luz) + contorno (casco
+// invertido, VERTEX empurrado para fora ao longo da normal). `dois_lados` e `recorta_alpha` vêm de
+// Aparencia.aplicar, lidos do material original de cada superfície (cabelo/cílios/roupas da VRoid
+// são cull_mode = CULL_DISABLED e vários têm transparency != DISABLED): sem eles o cabelo ficaria só
+// de um lado e o recorte alpha (franja, cílios) mostraria uma chapa preta atrás do que deveria vazar.
 //
-// Um único arquivo serve às duas passadas de cada malha (ver mundo/aparencia/desenho.gd):
-// a passada principal (modo_contorno = false) pinta a textura própria da malha com a luz em
-// faixas; a passada de contorno (modo_contorno = true, encadeada via `next_pass`) estende a
-// malha ao longo da normal e desenha só o lado de dentro — o contorno clássico de "casca
-// invertida". As duas passadas usam `cull_disabled` e descartam metade das faces no fragment(),
-// em vez de fixar cull_back/cull_front no render_mode, porque o render_mode é fixo por arquivo e
-// as duas passadas precisam vir do mesmo shader.
+// O contorno SEMPRE descarta a face da frente, não importa `dois_lados`: ele só deve aparecer na
+// borda da silhueta (é assim que a técnica de casco invertido funciona). Aplicar a mesma exceção de
+// `dois_lados` do passe principal aqui pintava o contorno por cima da superfície inteira em
+// qualquer material de dois lados (cabelo, moletom, calça — a maior parte do herói), cobrindo a cor
+// real com a cor quase preta do contorno.
 uniform bool modo_contorno = false;
+uniform bool dois_lados = false;
+uniform bool recorta_alpha = false;
+uniform float limiar_alpha : hint_range(0.0, 1.0, 0.01) = 0.5;
 uniform float espessura_contorno : hint_range(0.0, 0.1, 0.001) = 0.012;
 uniform vec4 cor_contorno : source_color = vec4(0.04, 0.04, 0.07, 1.0);
-uniform sampler2D textura_albedo : source_color;
+uniform sampler2D textura_albedo : source_color, filter_linear, hint_default_white;
+uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform int faixas : hint_range(2, 6) = 3;
 
 void vertex() {
@@ -23,6 +29,10 @@ void vertex() {
 }
 
 void fragment() {
+	vec4 amostra = texture(textura_albedo, UV) * cor_albedo;
+	if (recorta_alpha && amostra.a < limiar_alpha) {
+		discard;
+	}
 	if (modo_contorno) {
 		if (FRONT_FACING) {
 			discard;
@@ -30,22 +40,20 @@ void fragment() {
 		ALBEDO = cor_contorno.rgb;
 		EMISSION = cor_contorno.rgb;
 	} else {
-		if (!FRONT_FACING) {
+		if (!FRONT_FACING && !dois_lados) {
 			discard;
 		}
-		ALBEDO = texture(textura_albedo, UV).rgb;
+		ALBEDO = amostra.rgb;
+		if (!FRONT_FACING) {
+			NORMAL = -NORMAL;
+		}
 	}
 }
 
 void light() {
-	// `return` não é permitido dentro de light() — por isso o corpo inteiro fica no `if`, em vez
-	// de sair cedo quando modo_contorno é verdadeiro.
 	if (!modo_contorno) {
-		// Chão de 0,08 em vez de 0: faces de costas para a luz ficam na faixa mais escura, não em
-		// preto puro — o shader não soma luz ambiente própria, só a de cada DirectionalLight3D/
-		// OmniLight3D da cena.
 		float intensidade = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 		float faixa = ceil(max(intensidade, 0.08) * float(faixas)) / float(faixas);
-		DIFFUSE_LIGHT += faixa * ALBEDO * ATTENUATION * LIGHT_COLOR;
+		DIFFUSE_LIGHT += faixa * ATTENUATION * LIGHT_COLOR;
 	}
 }

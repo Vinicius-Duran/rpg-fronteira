@@ -24,14 +24,26 @@ func _ready() -> void:
 	# test_habilidades.gd): um goblin extra perseguindo o jogador sem ninguém chamar `paralisar()`
 	# contaminaria as medições de dano, energia e tempo deles.
 	if get_tree().current_scene == self:
-		_adicionar_goblins_extras()
+		var goblin_inicial := get_tree().get_first_node_in_group("monstros") as Monstro
+		if goblin_inicial:
+			goblin_inicial.morreu.connect(_chamar_tres_goblins)
 
-func _adicionar_goblins_extras() -> void:
-	# Perto do Goblin original (1.5, 0, 5) e dentro do arco frontal de quem acabou de entrar na
-	# arena: dá pra sentir a Respiração da Água acertando vários logo de cara, sem perseguição.
-	for posicao in [Vector3(1.5, 0.0, 6.5), Vector3(-1.5, 0.0, 6.0)]:
+## "Arena com 1 goblin, depois 3" (Step 4) — leitura adotada: começa com o Goblin de `arena.tscn`
+## (1,5 m do jogador); vencido ele, entram os três. Nunca colados no jogador (ver code review do
+## ciclo 0, achado 6: nascer a 1,5 m de 3 goblins matava quem ficasse parado em 4,5 s): a 8 m,
+## espalhados em três direções, cada um gasta pelo menos ~1,9 s perseguindo mais os 0,5 s de
+## preparação antes de poder acertar — tempo de sobra para reagir.
+func _chamar_tres_goblins(_goblin_morto: Monstro) -> void:
+	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
+	if jogador == null or not is_instance_valid(jogador):
+		return
+	for angulo_graus in [180.0, 135.0, 225.0]:
+		var angulo := deg_to_rad(angulo_graus)
 		var goblin: Monstro = CENA_GOBLIN.instantiate()
 		add_child(goblin)
+		var posicao := jogador.global_position + Vector3(sin(angulo), 0.0, cos(angulo)) * 8.0
+		posicao.x = clampf(posicao.x, -9.0, 9.0)
+		posicao.z = clampf(posicao.z, -9.0, 9.0)
 		goblin.global_position = posicao
 
 func _unhandled_input(event: InputEvent) -> void:

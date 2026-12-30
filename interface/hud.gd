@@ -1,8 +1,10 @@
 class_name HUD
 extends CanvasLayer
 
-## HUD simples desta tarefa: vida, fôlego, energia e as 5 casas (4 habilidades + suprema), ainda
-## sem conteúdo — a árvore e o equipamento são da Tarefa 12. Fonte padrão do Godot (sem serifa).
+## HUD simples desta tarefa: vida, fôlego, energia e as 5 casas (4 habilidades + suprema) — a
+## árvore e o equipamento são da Tarefa 12. Só a casa 1 tem conteúdo por ora (ponte temporária para
+## a Respiração da Água, ver `jogador.gd:habilidade_hab1`); 2-4 e R seguem vazias. Fonte padrão do
+## Godot (sem serifa).
 
 const COR_VIDA := Color(0.85, 0.2, 0.25)
 const COR_FOLEGO := Color(0.25, 0.75, 0.35)
@@ -14,6 +16,8 @@ var _jogador: Jogador
 var _barra_vida: ProgressBar
 var _barra_folego: ProgressBar
 var _barra_energia: ProgressBar
+var _casa_hab1: PanelContainer
+var _rotulo_hab1: Label
 
 func _ready() -> void:
 	var raiz := Control.new()
@@ -25,24 +29,29 @@ func _ready() -> void:
 	recursos.position = Vector2(MARGEM, MARGEM)
 	recursos.add_theme_constant_override("separation", 4)
 	raiz.add_child(recursos)
-	_barra_vida = _criar_barra(recursos, COR_VIDA)
-	_barra_folego = _criar_barra(recursos, COR_FOLEGO)
-	_barra_energia = _criar_barra(recursos, COR_ENERGIA)
+	_barra_vida = _criar_barra(recursos, "Vida", COR_VIDA)
+	_barra_folego = _criar_barra(recursos, "Fôlego", COR_FOLEGO)
+	_barra_energia = _criar_barra(recursos, "Energia", COR_ENERGIA)
 
 	var habilidades := HBoxContainer.new()
 	habilidades.add_theme_constant_override("separation", 8)
 	raiz.add_child(habilidades)
 	for i in NUMERO_CASAS_COMUNS:
-		_criar_casa(habilidades, str(i + 1))
+		var casa := _criar_casa(habilidades, str(i + 1))
+		if i == 0:
+			_casa_hab1 = casa
+			_rotulo_hab1 = casa.get_child(0) as Label
 	_criar_casa(habilidades, "R")
-	# O tamanho final do contêiner só existe depois que os filhos entram na árvore — por isso o
-	# posicionamento no canto inferior direito espera um quadro.
-	await get_tree().process_frame
-	if not is_instance_valid(habilidades):
-		return
-	habilidades.position = get_viewport().get_visible_rect().size - habilidades.size - Vector2(MARGEM, MARGEM)
+	# Ancorado ao canto inferior direito (em vez de posição calculada uma vez, que ficava fora da
+	# tela ao redimensionar a janela — code review do ciclo 0): acompanha o tamanho do viewport
+	# sozinho, sem precisar esperar um quadro para conhecer o tamanho do contêiner.
+	habilidades.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(MARGEM))
 
-func _criar_barra(pai: Control, cor: Color) -> ProgressBar:
+func _criar_barra(pai: Control, rotulo: String, cor: Color) -> ProgressBar:
+	var texto := Label.new()
+	texto.text = rotulo
+	texto.add_theme_font_size_override("font_size", 12)
+	pai.add_child(texto)
 	var barra := ProgressBar.new()
 	barra.custom_minimum_size = Vector2(240, 16)
 	barra.max_value = 100.0
@@ -52,7 +61,7 @@ func _criar_barra(pai: Control, cor: Color) -> ProgressBar:
 	pai.add_child(barra)
 	return barra
 
-func _criar_casa(pai: Control, rotulo: String) -> void:
+func _criar_casa(pai: Control, rotulo: String) -> PanelContainer:
 	var casa := PanelContainer.new()
 	casa.custom_minimum_size = Vector2(48, 48)
 	var texto := Label.new()
@@ -63,6 +72,7 @@ func _criar_casa(pai: Control, rotulo: String) -> void:
 	texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	casa.add_child(texto)
 	pai.add_child(casa)
+	return casa
 
 func vincular(jogador: Jogador) -> void:
 	_jogador = jogador
@@ -76,3 +86,17 @@ func _process(_delta: float) -> void:
 	_barra_folego.value = _jogador.folego.atual
 	_barra_energia.max_value = _jogador.energia.maximo
 	_barra_energia.value = _jogador.energia.atual
+	_atualizar_recarga_hab1()
+
+## Casa 1: recarga da habilidade ligada a "hab1" (ponte temporária — ver `jogador.gd`). Em
+## recarga, dim a casa e troca o "1" pela contagem regressiva em segundos; pronta, volta ao normal.
+func _atualizar_recarga_hab1() -> void:
+	var habilidade := _jogador.habilidade_hab1
+	if habilidade == null or not is_instance_valid(habilidade):
+		return
+	if habilidade.restante > 0.0:
+		_rotulo_hab1.text = "%d" % ceili(habilidade.restante)
+		_casa_hab1.modulate = Color(1.0, 1.0, 1.0, 0.45)
+	else:
+		_rotulo_hab1.text = "1"
+		_casa_hab1.modulate = Color.WHITE

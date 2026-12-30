@@ -310,6 +310,9 @@ func _adicionar_orelhas() -> void:
 	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel == null:
 		return
+	# A malha (CylinderMesh) não tem material próprio nem textura; a cor passa por
+	# `material_override` só para `Aparencia.aplicar` a ler como superfície 0 e preservar a cor
+	# — ela mesma remove o override depois, para o shader de faixas/contorno valer também aqui.
 	var material := StandardMaterial3D.new()
 	material.albedo_color = COR_PELE
 	for lado in [-1.0, 1.0]:
@@ -326,3 +329,4 @@ func _adicionar_orelhas() -> void:
 		orelha.position = Vector3(lado * 0.09, 0.22, -0.02)
 		orelha.rotation_degrees = Vector3(0.0, 0.0, lado * -20.0)
 		anexo.add_child(orelha)
+		Aparencia.aplicar(orelha)

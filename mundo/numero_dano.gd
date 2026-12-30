@@ -3,10 +3,19 @@ extends Node3D
 
 const DURACAO := 0.8
 const VELOCIDADE_SUBIDA := 1.2
+const CENA := preload("res://mundo/numero_dano.tscn")
 
 @onready var _rotulo: Label3D = $Label3D
 
 var _tempo: float = 0.0
+
+## Instancia, posiciona e preenche o número flutuante — usada por quem causa dano (golpe de
+## espada, habilidades) para não duplicar estas quatro linhas em cada chamador.
+static func mostrar(raiz: Node, posicao: Vector3, dano: int) -> void:
+	var numero := CENA.instantiate()
+	raiz.add_child(numero)
+	numero.global_position = posicao + Vector3(0.0, 2.0, 0.0)
+	numero.definir(dano)
 
 func definir(dano: int) -> void:
 	_rotulo.text = str(dano)

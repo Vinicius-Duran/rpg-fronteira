@@ -77,3 +77,39 @@ func test_agua_atinge_varios() -> bool:
 	goblin_atras.queue_free()
 	await _destruir(jogador)
 	return resultado
+
+# Guardas de regressão do ciclo 1 (code review do ciclo 0, achado 3): a Água forçava
+# `estado = "livre"` sem checar o estado atual do jogador, então morrer ou ser ferido no meio da
+# sequência era desfeito pelo próprio último corte — um morto voltava a ficar "livre" e de pé.
+
+func test_morte_durante_agua_nao_volta_a_livre() -> bool:
+	var jogador := await _preparar()
+	var agua := _nova_agua(jogador)
+	jogador.energia.atual = 100.0
+	agua.usar(jogador)
+	await _avancar(0.05) # só o corte 1 (imediato) já aconteceu; faltam 2
+	jogador.receber_golpe(9999, jogador) # mata o jogador no meio da sequência
+	var caiu_na_hora := jogador.estado == "caido"
+	await _avancar(1.0) # tempo de sobra para os cortes restantes, se não tivessem sido cancelados
+	var resultado := caiu_na_hora and jogador.estado == "caido"
+	await _destruir(jogador)
+	return resultado
+
+func test_ferido_durante_agua_interrompe_os_cortes() -> bool:
+	var jogador := await _preparar()
+	var agua := _nova_agua(jogador)
+	jogador.energia.atual = 100.0
+	var goblin: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
+	_arvore().root.add_child(goblin)
+	goblin.global_position = jogador.global_position + jogador.direcao_frente() * 1.0
+	goblin.paralisar(99.0)
+	await _arvore().process_frame
+	agua.usar(jogador)
+	await _avancar(0.05) # só o corte 1 já aconteceu
+	var vida_apos_corte1 := goblin.vida
+	jogador.receber_golpe(10, jogador) # fere sem matar, no meio da sequência
+	await _avancar(1.0) # tempo de sobra para os cortes 2 e 3, se não tivessem sido interrompidos
+	var resultado := goblin.vida == vida_apos_corte1 and jogador.estado != "usando"
+	goblin.queue_free()
+	await _destruir(jogador)
+	return resultado
