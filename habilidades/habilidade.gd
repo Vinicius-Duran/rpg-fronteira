@@ -19,7 +19,7 @@ func _ready() -> void:
 	if id == "":
 		return
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_DADOS))
-	_definicao = dados.get(id, {})
+	_definicao = dados.get("comuns", {}).get(id, {})
 	custo_energia = float(_definicao.get("custo_energia", 0.0))
 	recarga = float(_definicao.get("recarga", 0.0))
 

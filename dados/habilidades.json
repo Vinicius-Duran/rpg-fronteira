@@ -1,10 +1,52 @@
 {
-	"respiracao_agua": {
-		"custo_energia": 20,
-		"recarga": 3.0,
-		"golpes": 3,
-		"multiplicador": 1.2,
-		"alcance": 3.0,
-		"arco_graus": 180
+	"comuns": {
+		"respiracao_agua": {
+			"nome": "Respiração da Água",
+			"custo": 1,
+			"exige": 0,
+			"custo_energia": 20,
+			"recarga": 3.0,
+			"golpes": 3,
+			"multiplicador": 1.2,
+			"alcance": 3.0,
+			"arco_graus": 180
+		},
+		"shunpo": {
+			"nome": "Shunpo",
+			"custo": 1,
+			"exige": 0
+		},
+		"chidori": {
+			"nome": "Chidori",
+			"custo": 2,
+			"exige": 1
+		},
+		"getsuga": {
+			"nome": "Getsuga Tenshō",
+			"custo": 2,
+			"exige": 1
+		},
+		"azul": {
+			"nome": "Azul",
+			"custo": 2,
+			"exige": 1
+		},
+		"segunda_marcha": {
+			"nome": "Segunda Marcha",
+			"custo": 3,
+			"exige": 3
+		}
+	},
+	"supremas": {
+		"vazio_ilimitado": {
+			"nome": "Vazio Ilimitado",
+			"feito": ["sobreviveu", "lycaon"],
+			"pista": "A noite respeita quem não cai."
+		},
+		"kamehameha": {
+			"nome": "Kamehameha",
+			"feito": ["venceu_sem_pocao", "rei_goblin"],
+			"pista": "O rei só se curva a quem não bebe."
+		}
 	}
 }
