@@ -54,6 +54,10 @@ void light() {
 	if (!modo_contorno) {
 		float intensidade = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 		float faixa = ceil(max(intensidade, 0.08) * float(faixas)) / float(faixas);
-		DIFFUSE_LIGHT += faixa * ATTENUATION * LIGHT_COLOR;
+		// LIGHT_COLOR já vem multiplicado por PI no Godot 4 (doc oficial do spatial shader, seção
+		// light(); o próprio exemplo Lambert da doc divide por PI) — sem a divisão, a faixa mais
+		// clara valia ~3,1 em vez de 1,0 e qualquer albedo acima de ~0,32 estourava (code review
+		// ciclo 1, achado 1: capuz marrom do goblin saindo salmão, moletom branco sem faixa).
+		DIFFUSE_LIGHT += faixa * ATTENUATION * LIGHT_COLOR / PI;
 	}
 }

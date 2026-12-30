@@ -51,6 +51,7 @@ var alvo: Monstro = null
 
 var habilidade_hab1: Habilidade
 var _anexo_mao: BoneAttachment3D
+var _lamina: MeshInstance3D
 var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
 var _combo_leve: int = 0
@@ -107,6 +108,7 @@ func _equipar_espada() -> void:
 	# aponta para os dedos (ver ferramentas/_debugmao2.gd: filhos da mão têm local.x ≈ +0,07).
 	lamina.position = Vector3(0.47, 0.0, 0.0)
 	anexo.add_child(lamina)
+	_lamina = lamina
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -319,9 +321,32 @@ func anexar_na_mao(no: Node3D) -> void:
 	_anexo_mao.add_child(no)
 
 ## Pública para habilidades tocarem uma animação de golpe do jogador (ex.: os cortes da Respiração
-## da Água) sem duplicar o controle do AnimationPlayer em cada habilidade.
-func tocar_animacao_de_golpe(nome: StringName) -> void:
+## da Água) sem duplicar o controle do AnimationPlayer em cada habilidade. `inicio` pula os
+## primeiros segundos da animação, como o próprio combo do jogador já faz para o leve 3 (GOLPES).
+func tocar_animacao_de_golpe(nome: StringName, inicio: float = 0.0) -> void:
 	_tocar_animacao(nome)
+	if inicio > 0.0:
+		_anim.seek(inicio, true)
+
+## Pública para habilidades saberem em que ponto da animação do golpe atual o jogador está (ex.:
+## a Respiração da Água decide a janela de acerto e quando devolver o controle por isso — ver
+## code review do ciclo 1, achado 2: um relógio próprio na habilidade, incrementado por delta a
+## cada _process, dessincroniza para sempre do avanço real da animação assim que
+## tocar_animacao_de_golpe é chamado fora do laço normal de processamento: o primeiro quadro
+## conta o delta inteiro no relógio da habilidade, mas a animação só começa a avançar no quadro
+## seguinte — ler a posição direto da fonte elimina esse desvio por completo).
+func posicao_na_animacao() -> float:
+	return _anim.current_animation_position
+
+## Pública para habilidades desenharem um rastro real da lâmina (ex.: a fita da Respiração da
+## Água — ver code review do ciclo 1, achado 3): hilt e ponta em posição global, lidos da mesma
+## espada montada em `_equipar_espada`, para o rastro acompanhar o braço de verdade quadro a
+## quadro, em vez de ficar preso a um plano fixo do osso.
+func pontos_lamina() -> Array[Vector3]:
+	var meio_comprimento: float = (_lamina.mesh as BoxMesh).size.x / 2.0
+	var centro: float = _lamina.position.x
+	var t := _anexo_mao.global_transform
+	return [t * Vector3(centro - meio_comprimento, 0.0, 0.0), t * Vector3(centro + meio_comprimento, 0.0, 0.0)]
 
 func congelar(segundos: float) -> void:
 	if _tempo_congelado <= 0.0:

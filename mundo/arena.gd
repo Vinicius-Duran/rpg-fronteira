@@ -4,6 +4,8 @@ extends Node3D
 ## polígono retangular já basta — não precisa da ferramenta de bake do editor.
 
 const CENA_GOBLIN := preload("res://atores/monstro.tscn")
+const LIMITE_ARENA := 9.0
+const DISTANCIA_MINIMA_SPAWN := 4.0
 
 @onready var _hud: HUD = $HUD
 
@@ -38,13 +40,42 @@ func _chamar_tres_goblins(_goblin_morto: Monstro) -> void:
 	if jogador == null or not is_instance_valid(jogador):
 		return
 	for angulo_graus in [180.0, 135.0, 225.0]:
-		var angulo := deg_to_rad(angulo_graus)
 		var goblin: Monstro = CENA_GOBLIN.instantiate()
+		var posicao_mundo := _posicao_spawn(jogador.global_position, deg_to_rad(angulo_graus))
+		# "position" (local), não "global_position": antes de add_child o goblin ainda não está
+		# na árvore, e global_position exige um Node3D em árvore para compor a transform (erro
+		# "!is_inside_tree()"). Convertendo para o espaço local de "self" (que já está na árvore)
+		# dá o mesmo resultado sem o erro. A posição precisa estar pronta ANTES de add_child
+		# porque Monstro._ready() grava "_origem" em global_position assim que entra na árvore, e
+		# add_child já dispara _ready() no mesmo quadro (observação do code review ciclo 1) — se a
+		# posição só fosse ajustada depois, _origem ficava gravada em (0, 0, 0).
+		goblin.position = global_transform.affine_inverse() * posicao_mundo
 		add_child(goblin)
-		var posicao := jogador.global_position + Vector3(sin(angulo), 0.0, cos(angulo)) * 8.0
-		posicao.x = clampf(posicao.x, -9.0, 9.0)
-		posicao.z = clampf(posicao.z, -9.0, 9.0)
-		goblin.global_position = posicao
+
+## 8 m do jogador no ângulo pedido, dentro dos limites da arena e nunca a menos de
+## DISTANCIA_MINIMA_SPAWN do jogador. Code review ciclo 1, achado 4: perto de parede ou canto, o
+## clamp simples trazia o goblin de volta para cima do jogador (medido a 0,40 m). Se o clamp
+## aproximar demais, tenta o ângulo oposto (lado da arena livre da parede); se ainda ficar perto
+## (canto, com duas paredes), empurra na direção do centro, que está sempre livre.
+func _posicao_spawn(origem: Vector3, angulo: float) -> Vector3:
+	var posicao := _spawn_no_angulo(origem, angulo)
+	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
+		return posicao
+	posicao = _spawn_no_angulo(origem, angulo + PI)
+	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
+		return posicao
+	var para_centro := Vector3(-origem.x, 0.0, -origem.z)
+	if para_centro.length() < 0.01:
+		para_centro = Vector3.FORWARD
+	return _clampar(origem + para_centro.normalized() * 8.0)
+
+func _spawn_no_angulo(origem: Vector3, angulo: float) -> Vector3:
+	return _clampar(origem + Vector3(sin(angulo), 0.0, cos(angulo)) * 8.0)
+
+func _clampar(posicao: Vector3) -> Vector3:
+	posicao.x = clampf(posicao.x, -LIMITE_ARENA, LIMITE_ARENA)
+	posicao.z = clampf(posicao.z, -LIMITE_ARENA, LIMITE_ARENA)
+	return posicao
 
 func _unhandled_input(event: InputEvent) -> void:
 	# F5 recomeça a arena (Tarefa 4, Step 4). Tecla fixa, fora do mapa de ações do jogo: é um
