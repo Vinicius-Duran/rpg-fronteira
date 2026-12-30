@@ -188,10 +188,11 @@ func test_esquiva_so_no_chao() -> bool:
 	await _destruir(jogador)
 	return resultado
 
-# Guarda da Tarefa 7: matar precisa dar ouro e registrar o feito "matou" em Jogo.partida, sem que
-# isso chegue a chamar Jogo.salvar() — 20 de xp do goblin fica longe dos 50 do nível 2, e nenhuma
-# missão nem suprema depende de "matou"/"goblin". Se o abate chamasse Jogo.salvar() aqui, o teste
-# estaria escrevendo em cima de um save de verdade (user://espaco_1.json).
+# Guarda da Tarefa 7 (ciclo 1): matar precisa dar ouro e registrar o feito "matou" em
+# Jogo.partida, sem entregar missão sozinho (isso é do quadro de missões, issue 12) e sem chamar
+# Jogo.salvar() fora de subir de nível — 20 de xp do goblin fica longe dos 50 do próximo nível. A
+# arena roda com Jogo.espaco == 0 (treino, nunca grava em disco — ver Jogador._ready()), então
+# mesmo que o gatilho disparasse aqui, nenhum save de verdade seria tocado.
 func test_abate_registra_ouro_e_feito_matou() -> bool:
 	var jogador := await _preparar()
 	var goblin := _arvore().get_first_node_in_group("monstros") as Monstro
@@ -205,3 +206,28 @@ func test_abate_registra_ouro_e_feito_matou() -> bool:
 	var resultado := goblin.estado == "morto" and Jogo.partida.inventario.ouro == ouro_antes + 6 and Jogo.partida.feitos.contar("matou", "goblin") == abates_antes + 1
 	await _destruir(jogador)
 	return resultado
+
+# Guarda da Tarefa 7 (ciclo 1), achado 3: 3 goblins de 20 xp (60 contra os 50 do nível 2) sobem de
+# nível e precisam atualizar nivel/vida_maxima/dano_base no jogador — sem isto, o dano e a vida
+# esperados num combate passariam a depender de o jogador já ter subido de nível antes.
+func test_abate_sobe_de_nivel_e_atualiza_jogador() -> bool:
+	var jogador := await _preparar()
+	var goblin := _arvore().get_first_node_in_group("monstros") as Monstro
+	goblin.paralisar(99.0)
+	jogador.alvo = goblin
+	for i in 3:
+		goblin.vida = 1
+		goblin.estado = "parado"
+		jogador.atacar("leve")
+		await _avancar(0.6)
+	var resultado := jogador.nivel == 2 and jogador.vida_maxima == Progressao.vida_max(2) and jogador.dano_base == 12
+	await _destruir(jogador)
+	return resultado
+
+# Guarda da Tarefa 7 (ciclo 1), achado 3: a arena usa Jogo.espaco == 0 (treino) e Jogo.salvar()
+# tem que recusar gravar nesse espaço, sem tocar em disco algum.
+func test_espaco_zero_nao_grava_em_disco() -> bool:
+	Jogo.nova(0)
+	var caminho := "user://espaco_0.json"
+	var gravou := Jogo.salvar()
+	return not gravou and not FileAccess.file_exists(caminho)

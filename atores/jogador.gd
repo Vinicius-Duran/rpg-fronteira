@@ -83,10 +83,11 @@ var _no_ar: bool = false
 func _ready() -> void:
 	add_to_group("jogador")
 	# A arena ainda é a única cena jogável (o menu só chega na Tarefa 12): sem ele para escolher
-	# espaço, garante uma Partida em memória para a arena continuar jogável sozinha, sem tocar
-	# nenhum arquivo de save (ver jogo/jogo.gd).
+	# espaço, garante uma Partida em memória para a arena continuar jogável sozinha. Espaço 0 é
+	# treino — Jogo.salvar() recusa gravar nele, então nem subir de nível aqui toca num espaço de
+	# save real (code review da Tarefa 7, achado 3).
 	if Jogo.partida == null:
-		Jogo.nova(1)
+		Jogo.nova(0)
 	_sincronizar_com_partida()
 	vida = vida_maxima
 	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
@@ -489,22 +490,20 @@ func _sincronizar_com_partida() -> void:
 
 ## Pública: tanto o golpe de espada (`_tentar_acertar`) quanto habilidades que também matam (ex.:
 ## Respiração da Água, em `respiracao_agua.gd::_acertar`) chamam isto quando o golpe delas mata —
-## centraliza a recompensa do abate (ouro, feito "matou") e os gatilhos de `Jogo.salvar()` (subir
-## de nível, liberar suprema, entregar missão) num único lugar, em vez de duplicá-los por golpe.
+## registra o feito "matou" e credita a recompensa do abate por `ganhar_recompensa`. Entregar
+## missão é do quadro de missões (issue 12, `mundo/quadro_missoes.gd`), não daqui.
 func registrar_abate(monstro: Monstro) -> void:
 	var partida := Jogo.partida
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_MONSTROS))[monstro.id]
-	partida.inventario.ouro += int(dados.ouro)
 	partida.feitos.registrar("matou", monstro.id, LOCAL_PROVISORIO, partida.relogio.dia)
-	var supremas_antes := partida.arvore.supremas_liberadas(partida.feitos)
-	var subiu_de_nivel := partida.progressao.ganhar(int(dados.xp)) > 0
-	var entrega := partida.missoes.entregar(partida.feitos)
-	if not entrega.is_empty():
-		partida.inventario.ouro += int(entrega.ouro)
-		if partida.progressao.ganhar(int(entrega.xp)) > 0:
-			subiu_de_nivel = true
-	if subiu_de_nivel:
+	ganhar_recompensa(int(dados.xp), int(dados.ouro))
+
+## Pública: ponto único para "ganhar xp e ouro, sincronizar e salvar se subiu de nível" — usado
+## pelo abate (acima) e, mais tarde, pela entrega de missão (issue 12) chamar em vez de duplicar
+## esta conta (code review da Tarefa 7, achado 2).
+func ganhar_recompensa(xp: int, ouro: int) -> void:
+	var partida := Jogo.partida
+	partida.inventario.ouro += ouro
+	if partida.progressao.ganhar(xp) > 0:
 		_sincronizar_com_partida()
-	var liberou_suprema := partida.arvore.supremas_liberadas(partida.feitos) != supremas_antes
-	if subiu_de_nivel or liberou_suprema or not entrega.is_empty():
 		Jogo.salvar()

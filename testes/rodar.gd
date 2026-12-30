@@ -15,6 +15,10 @@ func _initialize() -> void:
 			if not m.name.begins_with("test_"):
 				continue
 			total += 1
+			# Partida nova a cada teste: sem isto, xp/ouro ganho num teste vazava para o
+			# proximo e o resultado passava a depender da ordem dos arquivos (code review da
+			# Tarefa 7, achado 4). Jogador._ready() recria sozinho quando acha "partida" nula.
+			root.get_node("Jogo").partida = null
 			var ok = await script.new().call(m.name)
 			if ok != true:
 				falhas += 1

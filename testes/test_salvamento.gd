@@ -27,3 +27,10 @@ func test_gravar_por_cima_de_estragado_preserva_a_copia() -> bool:
 func test_sem_arquivo() -> bool:
 	_limpar()
 	return Salvamento.carregar(C).is_empty()
+func test_falha_ao_gravar_preserva_ultima_boa() -> bool:
+	_limpar()
+	Salvamento.gravar(C, {"nivel": 3})
+	DirAccess.make_dir_absolute(C + ".tmp")
+	var gravou := Salvamento.gravar(C, {"nivel": 4})
+	DirAccess.remove_absolute(C + ".tmp")
+	return not gravou and int(Salvamento.carregar(C).nivel) == 3
