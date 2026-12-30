@@ -1,0 +1,14 @@
+{
+	"goblin": {
+		"nome": "Goblin",
+		"vida": 55,
+		"dano": 12,
+		"xp": 20,
+		"ouro": 6,
+		"velocidade": 4.2,
+		"alcance": 1.8,
+		"preparacao": 0.5,
+		"intervalo": 1.5,
+		"interrompivel": true
+	}
+}

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://so8g7cwluk6d"
-path="res://.godot/imported/Rogue_Hooded.glb-a6a9261dc27bcd8fd6399f3aef3db8cf.scn"
+uid="uid://c0ebykhouxt4x"
+path="res://.godot/imported/heroi.glb-82bbe50d3d1f9070bc9f1281df6f3d96.scn"
 
 [deps]
 
-source_file="res://modelos/personagens/Rogue_Hooded.glb"
-dest_files=["res://.godot/imported/Rogue_Hooded.glb-a6a9261dc27bcd8fd6399f3aef3db8cf.scn"]
+source_file="res://modelos/personagens/heroi.glb"
+dest_files=["res://.godot/imported/heroi.glb-82bbe50d3d1f9070bc9f1281df6f3d96.scn"]
 
 [params]
 

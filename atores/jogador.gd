@@ -14,35 +14,108 @@ const CUSTO_ESQUIVA := 25.0
 const SENSIBILIDADE_MOUSE := 0.01
 const INCLINACAO_MAXIMA := deg_to_rad(75)
 
+const JANELA_ESQUIVA_PERFEITA := 0.15
+const BONUS_ENERGIA_ESQUIVA_PERFEITA := 20.0
+const FATOR_DESACELERACAO_ESQUIVA_PERFEITA := 0.3
+const DURACAO_DESACELERACAO_ESQUIVA_PERFEITA := 1.0
+
+const ALCANCE_LEVE := 2.0
+const ALCANCE_PESADO := 2.4
+const ALCANCE_MIRA := 15.0
+const DURACAO_CONGELAMENTO := 0.06
+const DURACAO_CONGELAMENTO_PESADO := 0.1
+const DURACAO_GUARDA_CLIQUE := 0.2
+
+# Tempos dos golpes, medidos na animação original (ver plano, "Valores iniciais"). "inicio" é
+# onde a reprodução começa a tocar (o leve 3 pula os primeiros 0,25 s); "janela_de"/"janela_ate"
+# e "livre" também estão em tempo de animação original — por isso descontam "inicio" na hora de
+# comparar com o tempo decorrido desde o clique (ver `_processar_ataque`).
+const GOLPES := {
+	"leve1": {"anim": "Sword_Regular_A", "inicio": 0.0, "janela_de": 0.22, "janela_ate": 0.28, "livre": 0.43, "mult": 1.0},
+	"leve2": {"anim": "Sword_Regular_B", "inicio": 0.0, "janela_de": 0.22, "janela_ate": 0.30, "livre": 0.53, "mult": 1.0},
+	"leve3": {"anim": "Sword_Regular_C", "inicio": 0.25, "janela_de": 0.62, "janela_ate": 0.67, "livre": 0.95, "mult": 1.4},
+	"pesado": {"anim": "Sword_Attack", "inicio": 0.0, "janela_de": 0.38, "janela_ate": 0.47, "livre": 0.90, "mult": 1.8},
+}
+
 var vida: int = 100
 var vida_maxima: int = 100
+var nivel: int = 1
+var dano_base: int = 12
 var folego: Recurso = Recurso.new(100.0, 25.0)
 var energia: Recurso = Recurso.new(100.0, 5.0)
 var invulneravel: bool = false
 var estado: String = "livre"
+var alvo: Monstro = null
 
 var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
+var _combo_leve: int = 0
+var _golpe_atual: Dictionary = {}
+var _alvo_acertado: bool = false
+var _clique_guardado: String = ""
+var _tempo_clique_guardado: float = 0.0
+var _tempo_congelado: float = 0.0
+var _tremor: float = 0.0
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
-@onready var _visual: Node3D = $RogueHooded
-@onready var _anim: AnimationPlayer = $RogueHooded/AnimationPlayer
+@onready var _visual: Node3D = $Heroi
+@onready var _anim: AnimationPlayer = $Heroi/AnimationPlayer
 @onready var _pivot: Node3D = %CameraPivot
 @onready var _braco: SpringArm3D = %SpringArm3D
+@onready var _camera: Camera3D = _braco.get_node("Camera3D")
 
 func _ready() -> void:
 	add_to_group("jogador")
+	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
 	_anim.animation_finished.connect(_ao_terminar_animacao)
 	_braco.add_excluded_object(get_rid())
+	_equipar_espada()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _equipar_espada() -> void:
+	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null:
+		return
+	var anexo := BoneAttachment3D.new()
+	anexo.bone_name = "J_Bip_R_Hand"
+	skel.add_child(anexo)
+	var lamina := MeshInstance3D.new()
+	var malha := BoxMesh.new()
+	malha.size = Vector3(0.9, 0.05, 0.03)
+	lamina.mesh = malha
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.75, 0.76, 0.78)
+	material.metallic = 0.8
+	material.roughness = 0.3
+	lamina.material_override = material
+	# A espada estende a partir da palma (origem do osso da mão) ao longo do eixo local que
+	# aponta para os dedos (ver ferramentas/_debugmao2.gd: filhos da mão têm local.x ≈ +0,07).
+	lamina.position = Vector3(0.47, 0.0, 0.0)
+	anexo.add_child(lamina)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
 		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE
+	if event.is_action_pressed("leve"):
+		atacar("leve")
+	elif event.is_action_pressed("pesado"):
+		atacar("pesado")
+	elif event.is_action_pressed("esquiva"):
+		esquivar(_direcao_movimento_atual())
+	elif event.is_action_pressed("mira"):
+		_travar_mira()
 
 func _physics_process(delta: float) -> void:
+	if _tempo_congelado > 0.0:
+		_tempo_congelado = maxf(_tempo_congelado - delta, 0.0)
+		move_and_slide()
+		return
+	if _tempo_clique_guardado > 0.0:
+		_tempo_clique_guardado = maxf(_tempo_clique_guardado - delta, 0.0)
+		if _tempo_clique_guardado == 0.0:
+			_clique_guardado = ""
 	folego.avancar(delta)
 	energia.avancar(delta)
 	if is_on_floor():
@@ -54,10 +127,33 @@ func _physics_process(delta: float) -> void:
 			_mover(delta)
 		"esquivando":
 			_processar_esquiva(delta)
+		"atacando":
+			_processar_ataque(delta)
+			velocity.x = 0.0
+			velocity.z = 0.0
 		_:
 			velocity.x = 0.0
 			velocity.z = 0.0
 	move_and_slide()
+
+func _process(delta: float) -> void:
+	if _tremor <= 0.0:
+		return
+	_tremor = maxf(_tremor - delta * 6.0, 0.0)
+	_camera.h_offset = randf_range(-1.0, 1.0) * _tremor * 0.04
+	_camera.v_offset = randf_range(-1.0, 1.0) * _tremor * 0.04
+	if _tremor == 0.0:
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0
+
+func _direcao_movimento_atual() -> Vector3:
+	var entrada := Vector2(
+		Input.get_action_strength("direita") - Input.get_action_strength("esquerda"),
+		Input.get_action_strength("tras") - Input.get_action_strength("frente")
+	)
+	if entrada.length() == 0.0:
+		return _visual.basis.z
+	return (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 
 func _mover(delta: float) -> void:
 	var entrada := Vector2(
@@ -67,7 +163,7 @@ func _mover(delta: float) -> void:
 	if entrada.length() == 0.0:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		_tocar_animacao("Idle", true)
+		_tocar_animacao("Sword_Idle", true)
 		return
 	var direcao := (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
@@ -75,7 +171,7 @@ func _mover(delta: float) -> void:
 	velocity.x = direcao.x * velocidade
 	velocity.z = direcao.z * velocidade
 	_visual.basis = Basis.looking_at(direcao, Vector3.UP, true)
-	_tocar_animacao("Running_A" if correndo else "Walking_A", true)
+	_tocar_animacao("Jog_Fwd" if correndo else "Walk", true)
 
 func _processar_esquiva(delta: float) -> void:
 	_tempo_estado += delta
@@ -96,38 +192,125 @@ func esquivar(direcao: Vector3) -> bool:
 	estado = "esquivando"
 	invulneravel = true
 	_tempo_estado = 0.0
-	_tocar_animacao(_animacao_esquiva(_direcao_esquiva))
+	_visual.basis = Basis.looking_at(_direcao_esquiva, Vector3.UP, true)
+	var clipe := _anim.get_animation("Roll")
+	var velocidade := (clipe.length / DURACAO_ESQUIVA) if clipe else 1.0
+	_tocar_animacao("Roll", false, velocidade)
 	return true
 
+func atacar(tipo: String) -> bool:
+	if estado == "atacando":
+		_clique_guardado = tipo
+		_tempo_clique_guardado = DURACAO_GUARDA_CLIQUE
+		return false
+	if estado != "livre":
+		return false
+	_iniciar_golpe(tipo)
+	return true
+
+func _iniciar_golpe(tipo: String) -> void:
+	var chave := tipo
+	if tipo == "leve":
+		chave = "leve%d" % (_combo_leve + 1)
+		_combo_leve = (_combo_leve + 1) % 3
+	else:
+		_combo_leve = 0
+	var golpe: Dictionary = GOLPES[chave]
+	estado = "atacando"
+	_tempo_estado = 0.0
+	_golpe_atual = golpe
+	_alvo_acertado = false
+	_tocar_animacao(golpe["anim"])
+	var inicio: float = golpe["inicio"]
+	if inicio > 0.0:
+		_anim.seek(inicio, true)
+
+func _processar_ataque(delta: float) -> void:
+	_tempo_estado += delta
+	var golpe: Dictionary = _golpe_atual
+	var inicio: float = golpe["inicio"]
+	var janela_de: float = golpe["janela_de"] - inicio
+	var janela_ate: float = golpe["janela_ate"] - inicio
+	var livre: float = golpe["livre"] - inicio
+	if not _alvo_acertado and _tempo_estado >= janela_de and _tempo_estado <= janela_ate:
+		var mult: float = golpe["mult"]
+		_tentar_acertar(mult, mult >= 1.8)
+	if _tempo_estado >= livre:
+		estado = "livre"
+		if _clique_guardado != "":
+			var guardado := _clique_guardado
+			_clique_guardado = ""
+			_tempo_clique_guardado = 0.0
+			atacar(guardado)
+
+func _tentar_acertar(mult: float, interrompe: bool) -> void:
+	if alvo == null or not is_instance_valid(alvo):
+		return
+	var alcance := ALCANCE_PESADO if interrompe else ALCANCE_LEVE
+	if global_position.distance_to(alvo.global_position) > alcance:
+		return
+	var dano := Combate.dano(dano_base, nivel, mult)
+	alvo.receber_golpe(dano, self, interrompe)
+	_alvo_acertado = true
+	var duracao := DURACAO_CONGELAMENTO_PESADO if interrompe else DURACAO_CONGELAMENTO
+	congelar(duracao)
+	if alvo.has_method("congelar"):
+		alvo.congelar(duracao)
+	if alvo.has_method("flash"):
+		alvo.flash()
+	_tremor = 1.0
+	_mostrar_numero_dano(alvo.global_position, dano)
+
+func congelar(segundos: float) -> void:
+	_tempo_congelado = maxf(_tempo_congelado, segundos)
+
+func _mostrar_numero_dano(posicao: Vector3, dano: int) -> void:
+	var numero := preload("res://mundo/numero_dano.tscn").instantiate()
+	get_tree().root.add_child(numero)
+	numero.global_position = posicao + Vector3(0.0, 2.0, 0.0)
+	numero.definir(dano)
+
+func _travar_mira() -> void:
+	if alvo != null and is_instance_valid(alvo):
+		alvo = null
+		return
+	var melhor: Monstro = null
+	var menor_distancia := ALCANCE_MIRA
+	for monstro in get_tree().get_nodes_in_group("monstros"):
+		if monstro.estado == "morto":
+			continue
+		var distancia := global_position.distance_to(monstro.global_position)
+		if distancia <= menor_distancia:
+			menor_distancia = distancia
+			melhor = monstro
+	alvo = melhor
+
 func receber_golpe(dano: int, origem: Node3D) -> void:
+	if estado == "esquivando" and _tempo_estado <= JANELA_ESQUIVA_PERFEITA:
+		energia.repor(BONUS_ENERGIA_ESQUIVA_PERFEITA)
+		if origem is Monstro:
+			origem.desacelerar(FATOR_DESACELERACAO_ESQUIVA_PERFEITA, DURACAO_DESACELERACAO_ESQUIVA_PERFEITA)
 	if invulneravel or estado == "caido":
 		return
 	vida = maxi(vida - dano, 0)
 	vida_mudou.emit(vida, vida_maxima)
 	if vida == 0:
 		estado = "caido"
-		_tocar_animacao("Death_A")
+		_tocar_animacao("Death01")
 		caiu.emit()
 	else:
 		estado = "ferido"
-		_tocar_animacao("Hit_A")
+		_tocar_animacao("Hit_Chest")
 
-func _animacao_esquiva(direcao: Vector3) -> String:
-	var frente := _visual.basis.z
-	var lado := -_visual.basis.x
-	if absf(direcao.dot(frente)) >= absf(direcao.dot(lado)):
-		return "Dodge_Forward" if direcao.dot(frente) >= 0.0 else "Dodge_Backward"
-	return "Dodge_Right" if direcao.dot(lado) >= 0.0 else "Dodge_Left"
-
-func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
-	if _anim.current_animation == nome:
+func _tocar_animacao(nome: StringName, loop: bool = false, velocidade: float = 1.0) -> void:
+	if _anim.current_animation == nome and is_equal_approx(_anim.speed_scale, velocidade):
 		return
-	_anim.play(nome)
+	_anim.play(nome, -1, velocidade)
 	if loop:
 		var clipe := _anim.get_animation(nome)
 		if clipe:
 			clipe.loop_mode = Animation.LOOP_LINEAR
 
 func _ao_terminar_animacao(nome: StringName) -> void:
-	if nome == "Hit_A" and estado == "ferido":
+	if nome == "Hit_Chest" and estado == "ferido":
 		estado = "livre"

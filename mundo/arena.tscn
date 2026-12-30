@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="1_dq2lc"]
 [ext_resource type="Script" path="res://atores/jogador.gd" id="2_ku7oo"]
+[ext_resource type="Script" path="res://mundo/arena.gd" id="3_arena"]
+[ext_resource type="PackedScene" path="res://atores/monstro.tscn" id="4_goblin"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i3iyc"]
 albedo_color = Color(0.55, 0.55, 0.6, 1)
@@ -45,6 +47,7 @@ size = Vector3(0.4, 4, 20)
 size = Vector3(0.4, 4, 20)
 
 [node name="Arena" type="Node3D" unique_id=882996763]
+script = ExtResource("3_arena")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1975647506]
 transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
@@ -99,3 +102,6 @@ shape = SubResource("BoxShape3D_3uq1n")
 [node name="Jogador" type="CharacterBody3D" parent="." unique_id=329306287 instance=ExtResource("1_dq2lc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
 script = ExtResource("2_ku7oo")
+
+[node name="Goblin" parent="." instance=ExtResource("4_goblin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 5)
