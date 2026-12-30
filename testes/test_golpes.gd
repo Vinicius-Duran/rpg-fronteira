@@ -187,3 +187,88 @@ func test_goblin_morto_fica_na_altura_do_chao() -> bool:
 	var resultado := absf(goblin.global_position.y - y_morte) < 0.05
 	await _destruir(cena["arena"])
 	return resultado
+
+# Guardas de regressão do ciclo 3 (code review do ciclo 2): o ramo congelado de _physics_process
+# não zerava o deslocamento nem pausava a animação; o golpe acertava qualquer alvo travado mesmo
+# às costas do jogador, porque _tentar_acertar só checava distância; e o golpe leve acertado não
+# repunha energia.
+
+func test_congelamento_nao_desloca_e_pausa_a_animacao() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.estado = "perseguindo"
+	goblin.velocity = Vector3(4.2, 0.0, 0.0) # velocidade de perseguição real (dados/monstros.json)
+	var posicao_antes := goblin.global_position
+	goblin.congelar(0.1)
+	jogador.congelar(0.1)
+	var pausados := is_equal_approx(goblin._anim.speed_scale, 0.0) and is_equal_approx(jogador._anim.speed_scale, 0.0)
+	await _avancar(0.08) # ainda dentro dos 0,1 s de congelamento
+	var deslocamento := posicao_antes.distance_to(goblin.global_position)
+	await _avancar(0.1) # além dos 0,1 s: já deve ter retomado
+	var retomados := is_equal_approx(goblin._anim.speed_scale, 1.0) and is_equal_approx(jogador._anim.speed_scale, 1.0)
+	var resultado := pausados and deslocamento < 0.01 and retomados
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_golpe_de_frente_sem_mira_acerta() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var alvo: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
+	_arvore().root.add_child(alvo)
+	alvo.global_position = jogador.global_position + Vector3(0.0, 0.0, 1.5) # frente padrão (+Z) de um jogador parado
+	await _arvore().process_frame
+	alvo.paralisar(99.0)
+	var vida_antes := alvo.vida
+	jogador.atacar("leve") # jogador.alvo == null: sem mira travada
+	await _avancar(0.6)
+	var resultado := alvo.vida < vida_antes
+	alvo.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_golpe_as_costas_nao_acerta_sem_mira() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var alvo: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
+	_arvore().root.add_child(alvo)
+	alvo.global_position = jogador.global_position + Vector3(0.0, 0.0, -1.5) # costas (-Z) de um jogador parado
+	await _arvore().process_frame
+	alvo.paralisar(99.0)
+	var vida_antes := alvo.vida
+	jogador.atacar("leve") # jogador.alvo == null: sem mira travada
+	await _avancar(0.6)
+	var resultado := alvo.vida == vida_antes
+	alvo.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_golpe_leve_acertado_repoe_energia() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.paralisar(99.0)
+	jogador.alvo = goblin
+	jogador.energia.atual = 50.0
+	var energia_antes := jogador.energia.atual
+	jogador.atacar("leve")
+	await _avancar(0.6)
+	# +4 do golpe leve acertado, mais a recarga natural de energia (5/s, no máximo uns 0,6 s).
+	var resultado := jogador.energia.atual >= energia_antes + 4.0 and jogador.energia.atual <= energia_antes + 7.0
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_golpe_pesado_acertado_nao_repoe_energia_extra() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.paralisar(99.0)
+	jogador.alvo = goblin
+	jogador.energia.atual = 50.0
+	var energia_antes := jogador.energia.atual
+	jogador.atacar("pesado")
+	await _avancar(1.1)
+	# Sem o bônus de +4 do leve: só a recarga natural de energia (5/s, no máximo uns 1,1 s).
+	var resultado := jogador.energia.atual >= energia_antes and jogador.energia.atual <= energia_antes + 5.5
+	await _destruir(cena["arena"])
+	return resultado

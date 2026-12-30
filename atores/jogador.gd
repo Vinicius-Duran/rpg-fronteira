@@ -21,10 +21,12 @@ const DURACAO_DESACELERACAO_ESQUIVA_PERFEITA := 1.0
 
 const ALCANCE_LEVE := 2.0
 const ALCANCE_PESADO := 2.4
+const ARCO_JOGADOR := deg_to_rad(120.0)
 const ALCANCE_MIRA := 15.0
 const DURACAO_CONGELAMENTO := 0.06
 const DURACAO_CONGELAMENTO_PESADO := 0.1
 const DURACAO_GUARDA_CLIQUE := 0.2
+const BONUS_ENERGIA_LEVE_ACERTADO := 4.0
 
 # Tempos dos golpes, medidos na animação original (ver plano, "Valores iniciais"). "inicio" é
 # onde a reprodução começa a tocar (o leve 3 pula os primeiros 0,25 s); "janela_de"/"janela_ate"
@@ -51,10 +53,11 @@ var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
 var _combo_leve: int = 0
 var _golpe_atual: Dictionary = {}
-var _alvo_acertado: bool = false
+var _alvos_acertados: Array[Monstro] = []
 var _clique_guardado: String = ""
 var _tempo_clique_guardado: float = 0.0
 var _tempo_congelado: float = 0.0
+var _velocidade_anim_salva: float = 1.0
 var _tremor: float = 0.0
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -110,7 +113,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _tempo_congelado > 0.0:
 		_tempo_congelado = maxf(_tempo_congelado - delta, 0.0)
-		move_and_slide()
+		if _tempo_congelado == 0.0:
+			_anim.speed_scale = _velocidade_anim_salva
 		return
 	if _tempo_clique_guardado > 0.0:
 		_tempo_clique_guardado = maxf(_tempo_clique_guardado - delta, 0.0)
@@ -219,7 +223,14 @@ func _iniciar_golpe(tipo: String) -> void:
 	estado = "atacando"
 	_tempo_estado = 0.0
 	_golpe_atual = golpe
-	_alvo_acertado = false
+	_alvos_acertados.clear()
+	# Mira travada: vira para o alvo ao iniciar o golpe. Sem isso, o arco de 120° quase nunca
+	# alcançaria o inimigo travado (decisão registrada em "Decisões tomadas").
+	if alvo != null and is_instance_valid(alvo) and alvo.estado != "morto":
+		var direcao_alvo := alvo.global_position - global_position
+		direcao_alvo.y = 0.0
+		if direcao_alvo.length() > 0.01:
+			_visual.basis = Basis.looking_at(direcao_alvo, Vector3.UP, true)
 	_tocar_animacao(golpe["anim"])
 	var inicio: float = golpe["inicio"]
 	if inicio > 0.0:
@@ -232,7 +243,7 @@ func _processar_ataque(delta: float) -> void:
 	var janela_de: float = golpe["janela_de"] - inicio
 	var janela_ate: float = golpe["janela_ate"] - inicio
 	var livre: float = golpe["livre"] - inicio
-	if not _alvo_acertado and _tempo_estado >= janela_de and _tempo_estado <= janela_ate:
+	if _tempo_estado >= janela_de and _tempo_estado <= janela_ate:
 		var mult: float = golpe["mult"]
 		_tentar_acertar(mult, mult >= 1.8)
 	if _tempo_estado >= livre:
@@ -244,23 +255,46 @@ func _processar_ataque(delta: float) -> void:
 			atacar(guardado)
 
 func _tentar_acertar(mult: float, interrompe: bool) -> void:
-	if alvo == null or not is_instance_valid(alvo):
-		return
+	# A espada atinge todo inimigo vivo dentro do alcance e do arco de 120° à frente — com ou sem
+	# mira travada. A mira só decide o alvo da câmera/UI e, pelo `_iniciar_golpe`, para onde o
+	# personagem vira ao golpear; ela nunca restringe quem a lâmina alcança (ver "Decisões
+	# tomadas").
 	var alcance := ALCANCE_PESADO if interrompe else ALCANCE_LEVE
-	if global_position.distance_to(alvo.global_position) > alcance:
-		return
-	var dano := Combate.dano(dano_base, nivel, mult)
-	alvo.receber_golpe(dano, self, interrompe)
-	_alvo_acertado = true
-	var duracao := DURACAO_CONGELAMENTO_PESADO if interrompe else DURACAO_CONGELAMENTO
-	congelar(duracao)
-	alvo.congelar(duracao)
-	alvo.flash()
-	_tremor = 1.0
-	_mostrar_numero_dano(alvo.global_position, dano)
+	for monstro in get_tree().get_nodes_in_group("monstros"):
+		if monstro.estado == "morto" or monstro in _alvos_acertados:
+			continue
+		if global_position.distance_to(monstro.global_position) > alcance:
+			continue
+		if not _no_arco(monstro.global_position):
+			continue
+		_alvos_acertados.append(monstro)
+		var dano := Combate.dano(dano_base, nivel, mult)
+		monstro.receber_golpe(dano, self, interrompe)
+		if not interrompe:
+			energia.repor(BONUS_ENERGIA_LEVE_ACERTADO)
+		var duracao := DURACAO_CONGELAMENTO_PESADO if interrompe else DURACAO_CONGELAMENTO
+		congelar(duracao)
+		monstro.congelar(duracao)
+		monstro.flash()
+		_tremor = 1.0
+		_mostrar_numero_dano(monstro.global_position, dano)
+
+func _no_arco(alvo_global: Vector3) -> bool:
+	var direcao := alvo_global - global_position
+	direcao.y = 0.0
+	if direcao.length() < 0.01:
+		return true
+	# `_visual.basis` é sempre atribuído com `Basis.looking_at(..., true)` (modelo "olha" para
+	# +Z, não -Z — ver `_mover`, `esquivar`, `_iniciar_golpe`), então a frente é +Z, não -Z.
+	var frente := _visual.basis.z
+	frente.y = 0.0
+	return frente.normalized().angle_to(direcao.normalized()) <= ARCO_JOGADOR / 2.0
 
 func congelar(segundos: float) -> void:
+	if _tempo_congelado <= 0.0:
+		_velocidade_anim_salva = _anim.speed_scale
 	_tempo_congelado = maxf(_tempo_congelado, segundos)
+	_anim.speed_scale = 0.0
 
 func _mostrar_numero_dano(posicao: Vector3, dano: int) -> void:
 	var numero := preload("res://mundo/numero_dano.tscn").instantiate()

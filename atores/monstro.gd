@@ -30,6 +30,7 @@ var _tempo_estado: float = 0.0
 var _tempo_paralisia: float = 0.0
 var _tempo_desaceleracao: float = 0.0
 var _tempo_congelado: float = 0.0
+var _velocidade_anim_salva: float = 1.0
 var _tempo_flash: float = 0.0
 var _material_flash: StandardMaterial3D
 var _malhas_visuais: Array[MeshInstance3D] = []
@@ -61,7 +62,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _tempo_congelado > 0.0:
 		_tempo_congelado = maxf(_tempo_congelado - delta, 0.0)
-		move_and_slide()
+		if _tempo_congelado == 0.0:
+			_anim.speed_scale = _velocidade_anim_salva
 		return
 	if is_on_floor():
 		velocity.y = 0.0
@@ -132,7 +134,14 @@ func paralisar(segundos: float) -> void:
 	_tempo_paralisia = maxf(_tempo_paralisia, segundos)
 
 func congelar(segundos: float) -> void:
+	# Golpe que mata já desliga a física (ver receber_golpe) antes de chegar aqui — se ainda
+	# congelasse, _tempo_congelado nunca mais decairia e a animação de morte travaria pausada.
+	if estado == "morto":
+		return
+	if _tempo_congelado <= 0.0:
+		_velocidade_anim_salva = _anim.speed_scale
 	_tempo_congelado = maxf(_tempo_congelado, segundos)
+	_anim.speed_scale = 0.0
 
 func desacelerar(fator: float, segundos: float) -> void:
 	fator_velocidade = fator
@@ -157,12 +166,14 @@ func _processar_parado() -> void:
 func _processar_perseguindo() -> void:
 	if _jogador == null:
 		return
-	var distancia := global_position.distance_to(_jogador.global_position)
-	if distancia > DESISTENCIA:
+	# "Valores iniciais": desistem a 20 m do ponto de origem — não do jogador, que pode estar a
+	# qualquer distância sem o monstro nunca ter se afastado da própria origem.
+	if global_position.distance_to(_origem) > DESISTENCIA:
 		estado = "parado"
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
+	var distancia := global_position.distance_to(_jogador.global_position)
 	_olhar_para(_jogador.global_position)
 	if distancia <= float(_dados["alcance"]):
 		estado = "preparando"
@@ -246,9 +257,16 @@ func _colorir_de_verde() -> void:
 	# textura, e o resto do corpo (Rogue_Body/ArmLeft/ArmRight) é só roupa — nenhuma pele aparece
 	# ali. Por isso só a célula da pele é recolorida, numa textura duplicada; roupa, cabelo e as
 	# demais células (bota, calça) mantêm a textura original.
-	var imagem := Image.new()
-	if imagem.load_png_from_buffer(FileAccess.get_file_as_bytes(CAMINHO_TEXTURA_ROGUE)) != OK:
+	# load() + get_image() usa o recurso importado (.ctex), que existe no jogo exportado; o PNG
+	# bruto (FileAccess) só existe no projeto em edição e sumia do .pck (ver code review ciclo 2).
+	var textura_original := load(CAMINHO_TEXTURA_ROGUE) as Texture2D
+	if textura_original == null:
 		return
+	var imagem := textura_original.get_image()
+	if imagem == null:
+		return
+	if imagem.is_compressed():
+		imagem.decompress()
 	var largura_celula := imagem.get_width() / 8
 	var altura_celula := imagem.get_height() / 4
 	for y in range(altura_celula):
