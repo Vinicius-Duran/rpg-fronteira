@@ -19,8 +19,9 @@ const RAIO_CERCO_MULT := 1.4
 # Outro monstro mais perto que isto empurra para abrir espaço ao cercar — é o que faz quem chega
 # do mesmo lado se espalhar em ângulos diferentes em vez de empilhar.
 const RAIO_SEPARACAO := 2.5
-# Quão perto da própria origem conta como "chegou", ao voltar depois de desistir.
-const DISTANCIA_CHEGADA := 0.5
+# Quão perto da própria origem conta como "chegou", ao voltar depois de desistir. Maior que dois
+# corpos de bruto encostados (1,26 m): com alguém parado na origem, ele nunca alcançaria o ponto.
+const DISTANCIA_CHEGADA := 2.0
 # Pausa mínima antes de reclamar a vaga de ataque de novo, mas só quando há outro monstro cercando
 # à espera dela — code review ciclo 1, achado 4, segunda parte: sem isso, os dois primeiros a travar
 # a vaga nunca a soltavam de verdade (saíam de "atacando" e voltavam direto, no mesmo instante em
@@ -163,6 +164,10 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		estado = "ferido"
 		_tempo_estado = 0.0
 		_tocar_animacao("Hit_A")
+	elif estado == "voltando":
+		# Quem não é interrompido (bruto, golpe leve) também revida; se ainda estiver além de
+		# DESISTENCIA, _processar_perseguindo o manda de volta.
+		estado = "perseguindo"
 
 func paralisar(segundos: float) -> void:
 	_tempo_paralisia = maxf(_tempo_paralisia, segundos)

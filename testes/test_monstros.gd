@@ -400,3 +400,34 @@ func test_coelho_morto_no_ar_cai_no_chao_de_qualquer_altura() -> bool:
 	var resultado := absf(coelho.global_position.y - 3.0) < 0.05 and coelho._corpo.scale == Vector3.ONE
 	await _destruir(cena["arena"])
 	return resultado
+
+# Code review do ciclo 0: com o jogador parado na origem, o bruto corria no lugar sem nunca lutar.
+func test_bruto_voltando_luta_com_quem_esta_na_origem() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	cena["goblin"].queue_free()
+	var bruto: Monstro = (load("res://atores/bruto.tscn") as PackedScene).instantiate()
+	bruto.position = jogador.global_position + Vector3(0.0, 0.0, -5.0)
+	cena["arena"].add_child(bruto)
+	bruto._origem = jogador.global_position
+	bruto.estado = "voltando"
+	var vida_antes := jogador.vida
+	for i in 360:
+		await _arvore().physics_frame
+		if jogador.vida < vida_antes:
+			break
+	var resultado := jogador.vida < vida_antes
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_bruto_golpeado_na_volta_revida() -> bool:
+	var cena := await _preparar()
+	var bruto: Monstro = (load("res://atores/bruto.tscn") as PackedScene).instantiate()
+	bruto.position = Vector3(8.0, 0.0, 0.0)
+	cena["arena"].add_child(bruto)
+	bruto._origem = Vector3(-8.0, 0.0, 0.0) # a 16 m: dentro do território dele
+	bruto.estado = "voltando"
+	bruto.receber_golpe(1, cena["jogador"], false)
+	var resultado := bruto.estado == "perseguindo"
+	await _destruir(cena["arena"])
+	return resultado

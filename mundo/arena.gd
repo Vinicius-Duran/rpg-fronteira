@@ -8,6 +8,7 @@ const CENA_COELHO := preload("res://atores/coelho.tscn")
 const CENA_BRUTO := preload("res://atores/bruto.tscn")
 const LIMITE_ARENA := 9.0
 const DISTANCIA_MINIMA_SPAWN := 4.0
+const ESPACO_ENTRE_MONSTROS := 1.5 # dois corpos no mesmo ponto são arremessados pela física
 
 @onready var _hud: HUD = $HUD
 
@@ -72,9 +73,7 @@ func _invocar_grupo_de_teste() -> void:
 	var grupo := Grupo.new()
 	grupo.ids = ["goblin", "goblin", "goblin", "goblin"]
 	grupo.nome_grupo = "Bando da Arena"
-	# Margem extra = raio da formação do Grupo: garante que nenhum dos 4 membros, espalhados em
-	# círculo ao redor deste ponto, caia fora da parede (achado 1 do ciclo 1).
-	var centro := _posicao_spawn(jogador.global_position, PI, Grupo.RAIO_FORMACAO)
+	var centro := _posicao_spawn(jogador.global_position, PI, grupo.formacao())
 	grupo.position = global_transform.affine_inverse() * centro
 	add_child(grupo)
 
@@ -110,32 +109,37 @@ func _chamar_tres_goblins(_goblin_morto: Monstro) -> void:
 		goblin.position = global_transform.affine_inverse() * posicao_mundo
 		add_child(goblin)
 
-## 8 m do jogador no ângulo pedido, dentro dos limites da arena e nunca a menos de
-## DISTANCIA_MINIMA_SPAWN do jogador. Code review ciclo 1, achado 4: perto de parede ou canto, o
-## clamp simples trazia o goblin de volta para cima do jogador (medido a 0,40 m). Se o clamp
-## aproximar demais, tenta o ângulo oposto (lado da arena livre da parede); se ainda ficar perto
-## (canto, com duas paredes), empurra na direção do centro, que está sempre livre.
-## "margem" reduz o limite efetivo da arena neste clamp — usado pelo Grupo (achado 1 do ciclo 1),
-## cuja formação em círculo (raio `Grupo.RAIO_FORMACAO`) iria além da parede se o centro sozinho já
-## estivesse no limite normal. Para um ponto só (coelho, bruto, segunda leva), margem fica 0.
-func _posicao_spawn(origem: Vector3, angulo: float, margem: float = 0.0) -> Vector3:
+## Ponto a até 8 m do jogador, dentro das paredes, começando no ângulo pedido e girando até achar
+## um lugar longe do jogador e livre de outros monstros. "formacao" são os pontos ocupados em volta
+## do centro (um só, ou os membros de um Grupo). Sem lugar perfeito, fica com o melhor encontrado.
+func _posicao_spawn(origem: Vector3, angulo: float, formacao: Array[Vector3] = [Vector3.ZERO]) -> Vector3:
 	origem.y = 0.0 # o herói pode ter matado o primeiro goblin no ar
-	var posicao := _spawn_no_angulo(origem, angulo, margem)
-	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
-		return posicao
-	posicao = _spawn_no_angulo(origem, angulo + PI, margem)
-	if posicao.distance_to(origem) >= DISTANCIA_MINIMA_SPAWN:
-		return posicao
-	var para_centro := Vector3(-origem.x, 0.0, -origem.z)
-	if para_centro.length() < 0.01:
-		para_centro = Vector3.FORWARD
-	return _clampar(origem + para_centro.normalized() * 8.0, margem)
-
-func _spawn_no_angulo(origem: Vector3, angulo: float, margem: float = 0.0) -> Vector3:
-	return _clampar(origem + Vector3(sin(angulo), 0.0, cos(angulo)) * 8.0, margem)
-
-func _clampar(posicao: Vector3, margem: float = 0.0) -> Vector3:
+	var margem := 0.0
+	for ponto in formacao:
+		margem = maxf(margem, ponto.length())
 	var limite := LIMITE_ARENA - margem
-	posicao.x = clampf(posicao.x, -limite, limite)
-	posicao.z = clampf(posicao.z, -limite, limite)
-	return posicao
+	var melhor := Vector3.ZERO
+	var melhor_folga := -INF
+	for i in 24:
+		var direcao := angulo + TAU * i / 24.0
+		var centro := origem + Vector3(sin(direcao), 0.0, cos(direcao)) * 8.0
+		centro.x = clampf(centro.x, -limite, limite)
+		centro.z = clampf(centro.z, -limite, limite)
+		var folga := _folga(centro, formacao, origem)
+		if folga >= 0.0:
+			return centro
+		if folga > melhor_folga:
+			melhor = centro
+			melhor_folga = folga
+	return melhor
+
+## Quanto sobra (negativo: falta) entre a formação e o que não pode estar perto dela.
+func _folga(centro: Vector3, formacao: Array[Vector3], jogador: Vector3) -> float:
+	var folga := INF
+	for ponto in formacao:
+		var posicao := centro + ponto
+		folga = minf(folga, posicao.distance_to(jogador) - DISTANCIA_MINIMA_SPAWN)
+		for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
+			if monstro.estado != "morto":
+				folga = minf(folga, posicao.distance_to(monstro.global_position) - ESPACO_ENTRE_MONSTROS)
+	return folga

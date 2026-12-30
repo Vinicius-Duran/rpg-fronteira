@@ -28,11 +28,18 @@ var _tempo_desde_morte: float = -1.0
 
 func _ready() -> void:
 	_jogador = get_tree().get_first_node_in_group("jogador")
-	for i in ids.size():
-		var angulo := TAU * i / float(ids.size())
-		_transformacoes.append(Transform3D(Basis(), Vector3(sin(angulo), 0.0, cos(angulo)) * RAIO_FORMACAO))
+	for ponto in formacao():
+		_transformacoes.append(Transform3D(Basis(), ponto))
 	for i in ids.size():
 		_spawnar(i)
+
+## Onde cada membro nasce, em relação ao grupo.
+func formacao() -> Array[Vector3]:
+	var pontos: Array[Vector3] = []
+	for i in ids.size():
+		var angulo := TAU * i / float(ids.size())
+		pontos.append(Vector3(sin(angulo), 0.0, cos(angulo)) * RAIO_FORMACAO)
+	return pontos
 
 func _spawnar(indice: int) -> void:
 	var monstro: Monstro = CENAS[ids[indice]].instantiate()

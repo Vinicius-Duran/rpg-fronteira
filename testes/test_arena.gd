@@ -74,3 +74,28 @@ func test_goblin_da_segunda_leva_tem_origem_no_ponto_de_nascimento() -> bool:
 		resultado = resultado and g._origem.is_equal_approx(g.global_position)
 	await _destruir(arena)
 	return resultado
+
+# Code review do ciclo 0 da issue 10: chamar dois monstros sem sair do lugar criava os dois no
+# mesmo ponto, e a física os arremessava a centenas de metros.
+func test_invocar_varias_vezes_parado_nao_sobrepoe_nem_sai_da_arena() -> bool:
+	var resultado := true
+	for posicao in [Vector3.ZERO, Vector3(-8.6, 0.0, -8.6), Vector3(0.0, 0.0, 9.0)]:
+		var cena := await _preparar()
+		var arena: Node3D = cena["arena"]
+		cena["jogador"].global_position = posicao
+		arena._invocar_avulso(arena.CENA_BRUTO)
+		arena._invocar_avulso(arena.CENA_BRUTO)
+		arena._invocar_avulso(arena.CENA_COELHO)
+		arena._invocar_grupo_de_teste()
+		var novos := _goblins_da_segunda_leva(cena["goblin"])
+		resultado = resultado and novos.size() == 7
+		for a in novos:
+			resultado = resultado and maxf(absf(a.global_position.x), absf(a.global_position.z)) <= 9.01
+			for b in novos:
+				resultado = resultado and (a == b or a.global_position.distance_to(b.global_position) >= 1.4)
+		for i in 60:
+			await _arvore().physics_frame
+		for a in novos:
+			resultado = resultado and a.global_position.y < 1.0
+		await _destruir(arena)
+	return resultado
