@@ -99,3 +99,78 @@ func test_velocidade_horizontal_constante_com_camera_inclinada() -> bool:
 	Input.action_release("correr")
 	await _destruir(jogador)
 	return andando and correndo
+
+
+func _pressionar(acao: String) -> void:
+	for apertado in [true, false]:
+		var evento := InputEventAction.new()
+		evento.action = acao
+		evento.pressed = apertado
+		_arvore().root.push_input(evento)
+
+func test_teclas_de_pulo_e_esquiva() -> bool:
+	var espaco := InputEventKey.new()
+	espaco.physical_keycode = KEY_SPACE
+	var ctrl := InputEventKey.new()
+	ctrl.physical_keycode = KEY_CTRL
+	return espaco.is_action("pular") and not espaco.is_action("esquiva") and ctrl.is_action("esquiva")
+
+func test_pulo_sobe_e_volta_ao_chao() -> bool:
+	var jogador := await _preparar()
+	(_arvore().get_first_node_in_group("monstros") as Monstro).paralisar(10.0)
+	await _avancar(0.1)
+	_pressionar("pular")
+	var altura := 0.0
+	for i in 30:
+		await _arvore().physics_frame
+		altura = maxf(altura, jogador.global_position.y)
+	var no_ar := not jogador.is_on_floor() and not jogador.pular()
+	await _avancar(0.6)
+	var resultado := altura > 1.8 and altura < 2.2 and no_ar and jogador.is_on_floor()
+	await _destruir(jogador)
+	return resultado
+
+func test_golpe_no_ar_mantem_o_embalo() -> bool:
+	var jogador := await _preparar()
+	await _avancar(0.1)
+	Input.action_press("frente")
+	jogador.pular()
+	await _avancar(0.1)
+	Input.action_release("frente")
+	jogador.atacar("leve")
+	var antes := jogador.global_position
+	await _avancar(0.2)
+	var andou := antes.distance_to(Vector3(jogador.global_position.x, antes.y, jogador.global_position.z))
+	var resultado := jogador.estado == "atacando" and andou > 0.5
+	await _destruir(jogador)
+	return resultado
+
+func test_pulo_tira_do_alcance_do_goblin() -> bool:
+	var jogador := await _preparar()
+	var goblin := _arvore().get_first_node_in_group("monstros") as Monstro
+	await _avancar(0.1)
+	var limite := 200
+	while goblin.estado != "preparando" and limite > 0:
+		await _arvore().physics_frame
+		limite -= 1
+	# A preparação dura 0,5 s e o pulo fica mais alto 0,45 s depois da tecla.
+	jogador.pular()
+	await _avancar(0.6)
+	var resultado := limite > 0 and goblin.estado == "atacando" and jogador.vida == jogador.vida_maxima
+	await _destruir(jogador)
+	return resultado
+
+func test_dano_pisca_a_tela_e_cura_nao() -> bool:
+	var jogador := await _preparar()
+	(_arvore().get_first_node_in_group("monstros") as Monstro).paralisar(10.0)
+	var hud := jogador.get_parent().get_node("HUD") as HUD
+	jogador.receber_golpe(10, null)
+	await _avancar(0.05)
+	var piscou: float = hud._aviso_dano.get_shader_parameter("forca")
+	await _avancar(0.7)
+	jogador.vida += 5
+	jogador.vida_mudou.emit(jogador.vida, jogador.vida_maxima)
+	await _avancar(0.05)
+	var apagado: float = hud._aviso_dano.get_shader_parameter("forca")
+	await _destruir(jogador)
+	return piscou > 0.5 and apagado == 0.0

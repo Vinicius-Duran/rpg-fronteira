@@ -11,6 +11,14 @@ const COR_FOLEGO := Color(0.25, 0.75, 0.35)
 const COR_ENERGIA := Color(0.25, 0.55, 0.9)
 const NUMERO_CASAS_COMUNS := 4
 const MARGEM := 24.0
+const DURACAO_AVISO_DANO := 0.45
+# Vermelho forte nas bordas e fraco no centro, para avisar sem esconder a luta.
+const SHADER_AVISO_DANO := "shader_type canvas_item;
+uniform float forca = 0.0;
+void fragment() {
+	float borda = smoothstep(0.15, 0.75, distance(UV, vec2(0.5)));
+	COLOR = vec4(0.85, 0.03, 0.05, forca * mix(0.12, 0.85, borda));
+}"
 
 var _jogador: Jogador
 var _barra_vida: ProgressBar
@@ -18,12 +26,15 @@ var _barra_folego: ProgressBar
 var _barra_energia: ProgressBar
 var _casa_hab1: PanelContainer
 var _rotulo_hab1: Label
+var _aviso_dano: ShaderMaterial
+var _tween_dano: Tween
 
 func _ready() -> void:
 	var raiz := Control.new()
 	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
+	_criar_aviso_dano(raiz)
 
 	var recursos := VBoxContainer.new()
 	recursos.position = Vector2(MARGEM, MARGEM)
@@ -76,6 +87,26 @@ func _criar_casa(pai: Control, rotulo: String) -> PanelContainer:
 
 func vincular(jogador: Jogador) -> void:
 	_jogador = jogador
+	jogador.vida_mudou.connect(_ao_mudar_vida)
+
+func _criar_aviso_dano(pai: Control) -> void:
+	_aviso_dano = ShaderMaterial.new()
+	_aviso_dano.shader = Shader.new()
+	_aviso_dano.shader.code = SHADER_AVISO_DANO
+	_aviso_dano.set_shader_parameter("forca", 0.0)
+	var tela := ColorRect.new()
+	tela.material = _aviso_dano
+	tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pai.add_child(tela)
+	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _ao_mudar_vida(vida: int, _maxima: int) -> void:
+	# A barra ainda mostra a vida do quadro anterior: menor que ela é dano, maior é cura.
+	if vida < _barra_vida.value:
+		if _tween_dano:
+			_tween_dano.kill()
+		_tween_dano = create_tween()
+		_tween_dano.tween_property(_aviso_dano, "shader_parameter/forca", 0.0, DURACAO_AVISO_DANO).from(1.0)
 
 func _process(_delta: float) -> void:
 	if _jogador == null or not is_instance_valid(_jogador):

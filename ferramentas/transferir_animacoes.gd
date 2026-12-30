@@ -70,6 +70,9 @@ const ANIMACOES := [
 	["Roll", "Roll", 1, false],
 	["Hit_Chest", "Hit_Chest", 1, false],
 	["Death01", "Death01", 1, false],
+	["Jump_Start", "Jump_Start", 1, false],
+	["Jump_Loop", "Jump_Loop", 1, true],
+	["Jump_Land", "Jump_Land", 1, false],
 	["Sword_Attack", "Sword_Attack", 1, false],
 	["Sword_Regular_A", "Sword_Regular_A", 2, false],
 	["Sword_Regular_B", "Sword_Regular_B", 2, false],
@@ -89,9 +92,13 @@ func _initialize() -> void:
 	_skel_heroi = heroi.find_children("*", "Skeleton3D", true, false)[0]
 	_caminho_skel_heroi = heroi.get_path_to(_skel_heroi)
 
-	var biblioteca := AnimationLibrary.new()
+	# Só grava o que ainda não existe: os golpes leves de heroi.res tiveram o quadril corrigido depois
+	# da transferência, e gravá-los de novo desfaria isso. Para refazer uma, apague-a do arquivo antes.
+	var biblioteca: AnimationLibrary = load(CAMINHO_SAIDA) if ResourceLoader.exists(CAMINHO_SAIDA) else AnimationLibrary.new()
 	for linha in ANIMACOES:
 		var destino: String = linha[0]
+		if biblioteca.has_animation(destino):
+			continue
 		biblioteca.add_animation(destino, await _gravar_animacao(linha[1], linha[2], linha[3]))
 		print("gravada ", destino)
 

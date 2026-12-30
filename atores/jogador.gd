@@ -7,6 +7,10 @@ signal caiu
 const VELOCIDADE_ANDAR := 3.5
 const VELOCIDADE_CORRER := 6.0
 const CUSTO_FOLEGO_CORRER := 10.0
+# Gravidade própria, mais forte que a do projeto: com 9,8 um pulo de 2 m dura 1,3 s e parece flutuar.
+# Com estes dois números o pulo sobe 2 m e dura 0,9 s.
+const GRAVIDADE := 20.0
+const VELOCIDADE_PULO := 9.0
 const VELOCIDADE_ESQUIVA := 8.0
 const DURACAO_ESQUIVA := 0.45
 const DURACAO_INVULNERAVEL := 0.25
@@ -62,7 +66,7 @@ var _tempo_clique_guardado: float = 0.0
 var _tempo_congelado: float = 0.0
 var _velocidade_anim_salva: float = 1.0
 var _tremor: float = 0.0
-var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _no_ar: bool = false
 
 @onready var _visual: Node3D = $Heroi
 @onready var _anim: AnimationPlayer = $Heroi/AnimationPlayer
@@ -120,6 +124,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		atacar("pesado")
 	elif event.is_action_pressed("esquiva"):
 		esquivar(_direcao_movimento_atual())
+	elif event.is_action_pressed("pular"):
+		pular()
 	elif event.is_action_pressed("mira"):
 		_travar_mira()
 	elif event.is_action_pressed("hab1"):
@@ -137,10 +143,11 @@ func _physics_process(delta: float) -> void:
 			_clique_guardado = ""
 	folego.avancar(delta)
 	energia.avancar(delta)
-	if is_on_floor():
+	# "velocity.y <= 0": no quadro do pulo o corpo ainda está no chão, e zerar aqui o cancelaria.
+	if is_on_floor() and velocity.y <= 0.0:
 		velocity.y = 0.0
 	else:
-		velocity.y -= _gravidade * delta
+		velocity.y -= GRAVIDADE * delta
 	match estado:
 		"livre":
 			_mover(delta)
@@ -148,12 +155,16 @@ func _physics_process(delta: float) -> void:
 			_processar_esquiva(delta)
 		"atacando":
 			_processar_ataque(delta)
-			velocity.x = 0.0
-			velocity.z = 0.0
+			_parar_no_chao()
 		_:
-			velocity.x = 0.0
-			velocity.z = 0.0
+			_parar_no_chao()
 	move_and_slide()
+	if _no_ar and is_on_floor():
+		_no_ar = false
+		if estado == "livre":
+			_tocar_animacao("Jump_Land")
+	elif not is_on_floor():
+		_no_ar = true
 
 func _process(delta: float) -> void:
 	if _tremor <= 0.0:
@@ -164,6 +175,12 @@ func _process(delta: float) -> void:
 	if _tremor == 0.0:
 		_camera.h_offset = 0.0
 		_camera.v_offset = 0.0
+
+## No ar o embalo do pulo continua durante golpe, habilidade e dano; no chão o herói para.
+func _parar_no_chao() -> void:
+	if is_on_floor():
+		velocity.x = 0.0
+		velocity.z = 0.0
 
 func _direcao_movimento_atual() -> Vector3:
 	var entrada := Vector2(
@@ -182,7 +199,10 @@ func _mover(delta: float) -> void:
 	if entrada.length() == 0.0:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		_tocar_animacao("Sword_Idle", true)
+		if _no_ar:
+			_animar_no_ar()
+		elif not _tocando("Jump_Land"):
+			_tocar_animacao("Sword_Idle", true)
 		return
 	var direcao := (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
@@ -193,7 +213,28 @@ func _mover(delta: float) -> void:
 	# ver code review ciclo 2, achado 1). Com use_model_front=true, o código antigo alinhava o +Z
 	# do modelo à direção de movimento e o personagem corria de costas.
 	_visual.basis = Basis.looking_at(direcao, Vector3.UP)
-	_tocar_animacao("Jog_Fwd" if correndo else "Walk", true)
+	if _no_ar:
+		_animar_no_ar()
+	else:
+		_tocar_animacao("Jog_Fwd" if correndo else "Walk", true)
+
+func _animar_no_ar() -> void:
+	if not _tocando("Jump_Start"):
+		_tocar_animacao("Jump_Loop", true)
+
+func _tocando(nome: StringName) -> bool:
+	return _anim.is_playing() and _anim.current_animation == nome
+
+func pular() -> bool:
+	if estado == "atacando":
+		_guardar_clique("pular")
+		return false
+	if estado != "livre" or not is_on_floor():
+		return false
+	velocity.y = VELOCIDADE_PULO
+	_no_ar = true
+	_tocar_animacao("Jump_Start")
+	return true
 
 func _processar_esquiva(delta: float) -> void:
 	_tempo_estado += delta
@@ -222,13 +263,16 @@ func esquivar(direcao: Vector3) -> bool:
 
 func atacar(tipo: String) -> bool:
 	if estado == "atacando":
-		_clique_guardado = tipo
-		_tempo_clique_guardado = DURACAO_GUARDA_CLIQUE
+		_guardar_clique(tipo)
 		return false
 	if estado != "livre":
 		return false
 	_iniciar_golpe(tipo)
 	return true
+
+func _guardar_clique(acao: String) -> void:
+	_clique_guardado = acao
+	_tempo_clique_guardado = DURACAO_GUARDA_CLIQUE
 
 func _iniciar_golpe(tipo: String) -> void:
 	var chave := tipo
@@ -270,7 +314,10 @@ func _processar_ataque(delta: float) -> void:
 			var guardado := _clique_guardado
 			_clique_guardado = ""
 			_tempo_clique_guardado = 0.0
-			atacar(guardado)
+			if guardado == "pular":
+				pular()
+			else:
+				atacar(guardado)
 
 func _tentar_acertar(mult: float, interrompe: bool) -> void:
 	# A espada atinge todo inimigo vivo dentro do alcance e do arco de 120° à frente — com ou sem
@@ -390,6 +437,7 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 	if invulneravel or estado == "caido":
 		return
 	vida = maxi(vida - dano, 0)
+	_tremor = 1.5
 	vida_mudou.emit(vida, vida_maxima)
 	if vida == 0:
 		estado = "caido"

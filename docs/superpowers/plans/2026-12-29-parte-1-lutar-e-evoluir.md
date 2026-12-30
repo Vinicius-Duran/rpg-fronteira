@@ -54,6 +54,7 @@ Calculados por script e ajustáveis depois que o autor jogar. Dano: `round(round
 
 - **Espadas:** dano 12, 18 e 26; preço 0, 120 e 350. **Poção:** 15 de ouro, cura 50. **Devolver pontos:** 100.
 - **Sequência leve:** ×1,0, ×1,0, ×1,4. **Pesado:** ×1,8, interrompe inimigos comuns.
+- **Pulo:** sobe 2 m e dura 0,9 s, com controle no ar. Muros e bordas que devam barrar o herói precisam de colisão acima disso.
 - **Esquiva:** dura 0,45 s, com 0,25 s invulnerável. Perfeita se um golpe chegaria nos primeiros 0,15 s: inimigo a 30% da velocidade por 1 s e +20 de energia. Golpe leve acertado: +4.
 - **Energia:** Água 20, Shunpo 15, Chidori 35, Getsuga 30, Azul 35, Segunda Marcha 40. **Recarga em segundos:** 3, 2, 8, 5, 10, 25.
 - **Velocidade, alcance e preparação dos monstros** (o goblin foi decidido pelo autor; os demais são proposta):

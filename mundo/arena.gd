@@ -75,6 +75,7 @@ func _spawn_no_angulo(origem: Vector3, angulo: float) -> Vector3:
 func _clampar(posicao: Vector3) -> Vector3:
 	posicao.x = clampf(posicao.x, -LIMITE_ARENA, LIMITE_ARENA)
 	posicao.z = clampf(posicao.z, -LIMITE_ARENA, LIMITE_ARENA)
+	posicao.y = 0.0 # o herói pode ter matado o primeiro goblin no ar
 	return posicao
 
 func _unhandled_input(event: InputEvent) -> void:
