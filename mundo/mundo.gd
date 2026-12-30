@@ -82,6 +82,11 @@ func _ready() -> void:
 		_jogador.global_position = _ponto_pousada().global_position
 		_ultima_posicao_segura = _jogador.global_position
 		local_atual = local_de(_jogador.global_position)
+		# O jogador sempre nasce na pousada (Firstia); sem isto, um jogo novo só seria salvo depois
+		# de sair e voltar à cidade uma vez, porque _physics_process só salva numa mudança de local
+		# (achado ao verificar na prática, 30/12/2026).
+		if local_atual == "firstia" and get_tree().current_scene == self:
+			Jogo.salvar()
 	if get_tree().current_scene == self:
 		_criar_rotulo_teclas()
 
