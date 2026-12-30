@@ -66,18 +66,20 @@ func _process(delta: float) -> void:
 
 ## "Reaparece 180 s após a última morte se o jogador estiver a mais de 40 m e fora da vista" — as
 ## duas condições são independentes: perto mas de costas, ou longe mas olhando, ainda impedem.
-## Checa cada corpo (não só a posição onde o Grupo foi colocado): code review do ciclo 1, achado 7
-## — um membro pode ter perseguido o jogador para longe da formação antes de morrer, e usar só o
-## centro aprovaria remover um corpo bem debaixo do nariz do jogador.
+## Checa os corpos (que vão sumir, talvez longe da formação) e os pontos da formação (onde os novos
+## vão surgir): nenhum dos dois pode acontecer na frente do jogador.
 func _pode_reaparecer() -> bool:
 	if _jogador == null or not is_instance_valid(_jogador):
 		return true
+	var pontos: Array[Vector3] = []
+	for transformacao in _transformacoes:
+		pontos.append(global_transform * transformacao.origin)
 	for filho in get_children():
 		if filho is Monstro:
-			if filho.global_position.distance_to(_jogador.global_position) <= DISTANCIA_REAPARECER:
-				return false
-			if _jogador.camera_ve(filho.global_position):
-				return false
+			pontos.append(filho.global_position)
+	for ponto in pontos:
+		if ponto.distance_to(_jogador.global_position) <= DISTANCIA_REAPARECER or _jogador.camera_ve(ponto):
+			return false
 	return true
 
 func _reaparecer() -> void:

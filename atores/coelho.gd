@@ -7,6 +7,8 @@ extends Monstro
 
 const COR_PELAGEM := Color(0.88, 0.86, 0.82)
 const COR_LAMINA := Color(0.75, 0.76, 0.78)
+const COR_OLHOS := Color(0.85, 0.05, 0.08)
+const RAIO_TRONCO := 0.22
 
 # Code review ciclo 1, achado 6c: quem decide o pouso é is_on_floor() (ver _processar_atacando),
 # não mais um tempo fixo — um tempo fixo pousava (e causava dano) com o bote ainda no ar, porque
@@ -40,12 +42,21 @@ func _montar_corpo() -> void:
 	_corpo.add_child(anim_vazia)
 	_visual = _corpo
 	_anim = anim_vazia
-	var tronco := _esfera(0.22, COR_PELAGEM)
+	var tronco := _esfera(RAIO_TRONCO, COR_PELAGEM)
 	tronco.position = Vector3(0.0, 0.32, 0.0)
 	_corpo.add_child(tronco)
 	var cabeca := _esfera(0.14, COR_PELAGEM)
 	cabeca.position = Vector3(0.0, 0.55, 0.14)
 	_corpo.add_child(cabeca)
+	for lado in [-1.0, 1.0]: # olhos vermelhos: ameaça, e mostram para onde ele vai saltar
+		var olho := _esfera(0.035, COR_OLHOS)
+		olho.position = Vector3(lado * 0.06, 0.59, 0.255)
+		_corpo.add_child(olho)
+	for lado in [-1.0, 1.0]:
+		var braco := _capsula(0.045, 0.24, COR_PELAGEM)
+		braco.position = Vector3(lado * 0.2, 0.36, 0.12)
+		braco.rotation_degrees.x = 90.0
+		_corpo.add_child(braco)
 	for lado in [-1.0, 1.0]:
 		var perna := _capsula(0.07, 0.28, COR_PELAGEM)
 		perna.position = Vector3(lado * 0.1, 0.14, 0.0)
@@ -57,14 +68,14 @@ func _montar_corpo() -> void:
 		_corpo.add_child(orelha)
 	var lamina := MeshInstance3D.new()
 	var malha_lamina := BoxMesh.new()
-	malha_lamina.size = Vector3(0.03, 0.02, 0.42)
+	malha_lamina.size = Vector3(0.03, 0.09, 0.6)
 	lamina.mesh = malha_lamina
 	var material_lamina := StandardMaterial3D.new()
 	material_lamina.albedo_color = COR_LAMINA
 	material_lamina.metallic = 0.8
 	material_lamina.roughness = 0.3
 	lamina.material_override = material_lamina
-	lamina.position = Vector3(0.2, 0.32, 0.12)
+	lamina.position = Vector3(0.2, 0.38, 0.5)
 	_corpo.add_child(lamina)
 
 func _esfera(raio: float, cor: Color) -> MeshInstance3D:
@@ -179,10 +190,19 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 			_tween_corpo.kill()
 		_corpo.scale = Vector3.ONE
 	if estava_vivo and estado == "morto":
-		# Monstro.receber_golpe desliga a física no mesmo golpe que mata (sem colisão, a
-		# gravidade sozinha afundaria o corpo) — sem física, morrer ainda no ar deixava o corpo
-		# flutuando para sempre (achado 6a). O chão da arena está sempre em y=0 (ver
-		# Grupo/arena.gd), então não precisa de física para descer até lá.
-		global_position.y = 0.0
-		var tween := create_tween()
-		tween.tween_property(_corpo, "rotation_degrees:x", 90.0, 0.3)
+		# Monstro.receber_golpe desliga a física no mesmo golpe que mata: sem isto, o coelho morto
+		# no ar ficaria flutuando.
+		global_position.y = _altura_do_chao()
+		# Tomba de lado; sobe um raio porque o pivô fica nos pés e o corpo entraria no chão.
+		var tween := create_tween().set_parallel()
+		tween.tween_property(_corpo, "rotation_degrees:z", 90.0, 0.3)
+		tween.tween_property(_corpo, "position:y", RAIO_TRONCO, 0.3)
+
+func _altura_do_chao() -> float:
+	var consulta := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 20.0)
+	var ignorados: Array[RID] = []
+	for corpo in get_tree().get_nodes_in_group("monstros") + get_tree().get_nodes_in_group("jogador"):
+		ignorados.append(corpo.get_rid())
+	consulta.exclude = ignorados
+	var acerto := get_world_3d().direct_space_state.intersect_ray(consulta)
+	return acerto["position"].y if acerto else global_position.y

@@ -358,3 +358,45 @@ func test_coelho_salto_erra_se_heroi_sair_de_lado() -> bool:
 	coelho.queue_free()
 	await _destruir(cena["arena"])
 	return resultado
+
+func test_grupo_nao_reaparece_se_a_formacao_estiver_na_vista() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	jogador._pivot.rotation = Vector3.ZERO # câmera olha para o -Z do mundo
+	var grupo := Grupo.new()
+	grupo.ids = ["goblin"]
+	grupo.nome_grupo = "teste_formacao"
+	grupo.position = Vector3(0.0, 0.0, -1000.0) # formação na frente da câmera
+	_arvore().root.add_child(grupo)
+	await _arvore().process_frame
+	var goblin: Monstro = grupo._vivos[0]
+	goblin.receber_golpe(9999, jogador, false)
+	goblin.global_position = Vector3(0.0, 0.0, 1000.0) # corpo longe e atrás da câmera
+	var resultado := not grupo._pode_reaparecer()
+	grupo.position = Vector3(0.0, 0.0, 1000.0)
+	goblin.global_position = Vector3(0.0, 0.0, 1000.0)
+	resultado = resultado and grupo._pode_reaparecer()
+	grupo.queue_free()
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_coelho_morto_no_ar_cai_no_chao_de_qualquer_altura() -> bool:
+	var cena := await _preparar()
+	var plataforma := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(4.0, 1.0, 4.0)
+	plataforma.add_child(forma)
+	plataforma.position = Vector3(-6.0, 2.5, -6.0) # topo em y = 3
+	cena["arena"].add_child(plataforma)
+	var coelho: Coelho = (load("res://atores/coelho.tscn") as PackedScene).instantiate()
+	coelho.position = Vector3(-6.0, 4.0, -6.0)
+	cena["arena"].add_child(coelho)
+	await _arvore().physics_frame
+	await _arvore().physics_frame
+	coelho._corpo.scale = Vector3(1.2, 0.65, 1.2)
+	coelho.estado = "preparando"
+	coelho.receber_golpe(9999, cena["jogador"], false)
+	var resultado := absf(coelho.global_position.y - 3.0) < 0.05 and coelho._corpo.scale == Vector3.ONE
+	await _destruir(cena["arena"])
+	return resultado
