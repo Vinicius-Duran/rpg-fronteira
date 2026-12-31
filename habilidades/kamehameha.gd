@@ -53,7 +53,6 @@ var _ponta: MeshInstance3D
 var _luzes: Array[OmniLight3D] = []
 var _sulco: MeshInstance3D
 var _veu: ShaderMaterial
-var _abertura: float
 var _pivo: Vector3
 var _braco: float
 var _lado: float = 0.0
@@ -68,7 +67,8 @@ func _executar(jogador: Jogador) -> void:
 	jogador._anexo_mao.visible = false
 	jogador.tocar_animacao_de_golpe("Sword_Idle")
 	if _lado == 0.0: # senão a câmera ainda está voltando do uso anterior
-		_abertura = jogador._camera.fov
+		if jogador._tween_camera: # o aproximar de um aparo ainda em curso
+			jogador._tween_camera.kill()
 		_pivo = jogador._pivot.position
 		_braco = jogador._braco.spring_length
 	_virar(TAU)
@@ -176,13 +176,12 @@ func _acertar(alcance: float) -> void:
 		if ate.distance_to(frente * adiante) > float(_definicao["raio"]):
 			continue
 		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, float(_definicao["multiplicador"]))
-		monstro.receber_golpe(dano, _jogador, true)
-		if monstro.estado == "morto":
-			_jogador.registrar_abate(monstro)
-		if not monstro in _atingidos: # um clarão só: piscar a cada acerto faria mal aos olhos
+		var clarao := monstro._tempo_flash
+		_jogador.ferir(monstro, dano, true)
+		if monstro in _atingidos: # um clarão só: piscar a cada acerto faria mal aos olhos
+			monstro._tempo_flash = clarao
+		else:
 			_atingidos.append(monstro)
-			monstro.flash()
-		NumeroDano.mostrar(get_tree().root, monstro.global_position + Vector3(randf_range(-0.9, 0.9), randf_range(0.0, 0.7), randf_range(-0.9, 0.9)), dano)
 		Efeitos.faiscas(_jogador.get_parent(), monstro.global_position + Vector3.UP * ALTURA_MAOS - frente * 0.8, 9.0, 12, Color(0.6, 0.85, 1.0))
 
 ## Até a primeira parede; monstros não param o feixe.
@@ -209,7 +208,7 @@ func _terminar() -> void:
 		_abrir_camera(0.0, 0.6)
 		create_tween().tween_method(_desviar_camera, _lado, 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 	else:
-		_jogador._camera.fov = _abertura
+		_jogador._camera.fov = Jogador.CAMPO_DE_VISAO
 		_desviar_camera(0.0)
 
 # --- Aparência ---
@@ -332,7 +331,7 @@ func _posar(pose: Dictionary) -> void:
 	_maos_alvo = pose["luz"]
 
 func _abrir_camera(graus: float, duracao: float) -> void:
-	create_tween().tween_property(_jogador._camera, "fov", _abertura + graus, duracao).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	create_tween().tween_property(_jogador._camera, "fov", Jogador.CAMPO_DE_VISAO + graus, duracao).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 ## "lado" vai de 0 (atrás do herói) a 1 (de lado, vendo o feixe).
 func _desviar_camera(lado: float) -> void:

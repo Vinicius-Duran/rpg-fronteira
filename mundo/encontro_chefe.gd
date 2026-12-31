@@ -56,9 +56,11 @@ func _tremer(forca: float) -> void:
 
 # --- Feitos e supremas ---
 
-## Registra os feitos e, se algum liberar uma suprema, avisa, equipa na casa vazia e salva.
-func _registrar_feitos(tipos: Array, alvo: String) -> void:
+## Registra os feitos, equipa na casa vazia a suprema que algum liberar e salva. Devolve os dados das
+## liberadas, para anunciar quando a cena acabar: fechar o jogo no meio dela não custa nada.
+func _registrar_feitos(tipos: Array, alvo: String) -> Array:
 	var partida := Jogo.partida
+	var liberadas := []
 	var antes := partida.arvore.supremas_liberadas(partida.feitos)
 	for tipo in tipos:
 		partida.feitos.registrar(tipo, alvo, _jogador.local_atual(), partida.relogio.dia)
@@ -68,9 +70,10 @@ func _registrar_feitos(tipos: Array, alvo: String) -> void:
 		if partida.suprema == "":
 			partida.equipar_suprema(id)
 			_jogador.reequipar()
-		var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Habilidade.CAMINHO_DADOS))["supremas"][id]
-		_anunciar_suprema(dados)
-		Jogo.salvar()
+		liberadas.append(JSON.parse_string(FileAccess.get_file_as_string(Habilidade.CAMINHO_DADOS))["supremas"][id])
+	# No fim do quadro: "matou" e a recompensa entram logo depois do sinal de morte (Jogador.ferir).
+	Jogo.salvar.call_deferred()
+	return liberadas
 
 func _anunciar_suprema(dados: Dictionary) -> void:
 	if not _chamar_hud("avisar", [dados["nome"], dados["liberada"]]):
@@ -89,6 +92,8 @@ func _abrir_cena(olho: Vector3, mira: Vector3, abertura: float = 55.0) -> void:
 	_mira = mira
 	_mirar_camera()
 	_camera_cena.make_current()
+	_jogador._encerrar_golpe() # antes de trocar o estado: um golpe com salto o deixaria no ar
+	_jogador.invulneravel = true
 	_jogador.estado = "assistindo" # fora de "livre", nenhum comando do jogador é aceito
 	_jogador.velocity = Vector3.ZERO
 	_jogador.tocar_animacao_de_golpe("Sword_Idle")
@@ -126,6 +131,7 @@ func _devolver_controle() -> void:
 	_camera_cena = null
 	if not is_instance_valid(_jogador):
 		return
+	_jogador.invulneravel = false
 	if _jogador.estado == "assistindo":
 		_jogador.estado = "livre"
 	var hud := _hud()
@@ -133,6 +139,8 @@ func _devolver_controle() -> void:
 		hud.visible = true
 
 func _process(_delta: float) -> void:
+	if _camera_cena: # uma habilidade interrompida pela cena desliga isto ao terminar
+		_jogador.invulneravel = true
 	_mirar_camera()
 
 func _mirar_camera() -> void:

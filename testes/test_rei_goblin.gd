@@ -39,6 +39,12 @@ func _avancar(segundos: float) -> void:
 	for i in ceili(segundos * Engine.physics_ticks_per_second):
 		await _arvore().physics_frame
 
+## Segundos do jogo: a câmera lenta do aparo encolhe o passo da física.
+func _avancar_jogo(segundos: float) -> void:
+	while segundos > 0.0:
+		await _arvore().physics_frame
+		segundos -= _cena.get_physics_process_delta_time()
+
 ## Entra na clareira e deixa o rei terminar o rugido, parado e sem escolher golpe sozinho.
 func _comecar_luta() -> void:
 	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -10.0)
@@ -112,9 +118,11 @@ func test_volta_ao_dormir() -> bool:
 	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -40.0)
 	await _avancar(0.2)
 	var segue_morto := _rei.estado == "morto"
+	var caida := _rei._coroa_caida != null
 	Jogo.partida.relogio.dormir_ate("manha")
 	await _avancar(0.1)
-	var resultado := segue_morto and _rei.estado == "trono" and _rei.vida == 900 and _clareira.estado == "esperando"
+	var coroa := _rei._coroa_caida
+	var resultado := segue_morto and caida and coroa == null and (_rei._pecas["postura"] as Postura).influence == 1.0 and _rei.estado == "trono" and _rei.vida == 900 and _clareira.estado == "esperando"
 	await _destruir()
 	return resultado
 
@@ -155,21 +163,34 @@ func test_golpe_so_fere_dentro_da_marca() -> bool:
 	await _destruir()
 	return avisou_antes and feriu and escapou
 
+## Aparo de verdade: o golpe do rei encontra o jogador com a espada erguida.
 func test_aparo_atordoa_por_oito_decimos() -> bool:
 	await _preparar()
 	await _comecar_luta()
 	_rei._iniciar_golpe("giro")
-	var giro_nao_se_apara := not _rei.golpe_aparavel
-	_rei._cancelar_golpe()
-	_rei._iniciar_golpe("corte")
-	var corte_se_apara := _rei.golpe_aparavel
-	_rei.atordoar(2.0)
-	await _avancar(0.7)
-	var parado := _rei.estado == "atordoado"
-	await _avancar(0.25)
-	var voltou := _rei.estado != "atordoado"
+	var resultado := not _rei.golpe_aparavel
+	for nome in ["machadada", "corte"]:
+		_rei._cancelar_golpe()
+		_rei.global_position = _clareira.global_position
+		_rei.rotation.y = PI
+		_jogador.global_position = _rei.global_position + Vector3(0.0, 0.0, -3.0)
+		_jogador.estado = "livre"
+		_jogador.folego.repor(100.0)
+		var vida := _jogador.vida
+		_rei._iniciar_golpe(nome)
+		await _avancar_jogo(float(_rei._golpe["preparacao"]) - 0.1)
+		var aparou := _jogador.aparar(Vector3.ZERO)
+		await _avancar_jogo(0.3)
+		aparou = aparou and _rei.estado == "atordoado" and _jogador.vida == vida and _rei._marca == null
+		await _avancar_jogo(0.4)
+		var parado := _rei.estado == "atordoado"
+		await _avancar_jogo(0.35)
+		_rei._espera = 999.0
+		if not (aparou and parado and _rei.estado == "perseguindo" and _rei._estrelas == null):
+			print(nome, ": aparou ", aparou, " parado ", parado, " estado ", _rei.estado)
+			resultado = false
 	await _destruir()
-	return giro_nao_se_apara and corte_se_apara and parado and voltou
+	return resultado
 
 func _novo_goblin(posicao: Vector3) -> Monstro:
 	var goblin: Monstro = load("res://atores/monstro.tscn").instantiate()
@@ -232,5 +253,86 @@ func test_segunda_fase_acaba_com_a_tontura() -> bool:
 	_rei.receber_golpe(450, _jogador, false)
 	await _avancar(0.1)
 	var resultado := tonto and _rei.estado == "rugindo" and _rei._estrelas == null
+	await _destruir()
+	return resultado
+
+## Entrar rolando ou no meio de um golpe com salto: a cena não pode deixar o herói invulnerável nem no ar.
+func test_cena_encerra_esquiva_e_golpe() -> bool:
+	await _preparar()
+	var resultado := true
+	for acao in ["esquiva", "salto"]:
+		_jogador.estado = "livre"
+		if acao == "esquiva":
+			_jogador.esquivar(Vector3.FORWARD)
+		else:
+			_jogador._iniciar_golpe("leve5")
+			for i in 60:
+				await _arvore().physics_frame
+				if _jogador._visual.position.y > 0.05:
+					break
+		var no_meio := _jogador.invulneravel if acao == "esquiva" else _jogador._visual.position.y > 0.05
+		_clareira._abrir_cena(Vector3(0.0, 2.0, 5.0), Vector3.ZERO)
+		var inteiro := _jogador._visual.position.y == 0.0 and _jogador.estado == "assistindo"
+		var vida := _jogador.vida
+		_jogador.receber_golpe(10, _rei)
+		inteiro = inteiro and _jogador.vida == vida and _jogador.estado == "assistindo"
+		await _clareira._fechar_cena(0.1)
+		if not (no_meio and inteiro and _jogador.estado == "livre" and not _jogador.invulneravel):
+			print(acao, ": no meio ", no_meio, " inteiro ", inteiro, " estado ", _jogador.estado)
+			resultado = false
+	await _destruir()
+	return resultado
+
+## Cair (do mundo, por exemplo) durante a apresentação devolve a câmera e deixa o rei no trono.
+func test_cair_na_apresentacao_fecha_a_cena() -> bool:
+	await _preparar()
+	_clareira._apresentado = false
+	var camera := _arvore().root.get_camera_3d()
+	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -10.0)
+	await _avancar(0.3)
+	var abriu := _arvore().root.get_camera_3d() != camera
+	_jogador.estado = "caido"
+	_jogador.caiu.emit()
+	await _avancar(2.5)
+	var resultado := abriu and _arvore().root.get_camera_3d() == camera and _rei.estado == "trono" and not _jogador.invulneravel and _jogador.estado == "caido"
+	await _destruir()
+	return resultado
+
+## A luta começa uma vez só: o golpe que ele já armou quando a cena acaba não pode ser largado pela metade.
+func test_apresentacao_nao_larga_golpe() -> bool:
+	await _preparar()
+	_clareira._apresentado = false
+	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -10.0)
+	await _avancar(0.2)
+	while _rei.estado != "perseguindo":
+		await _arvore().physics_frame
+	_rei._iniciar_golpe("machadada")
+	_rei._golpe = _rei._golpe.duplicate()
+	_rei._golpe["preparacao"] = 5.0
+	while _clareira._camera_cena:
+		await _arvore().physics_frame
+	await _avancar(0.1)
+	var resultado := _rei.estado == "preparando" and _rei._marca != null
+	await _destruir()
+	return resultado
+
+## O feito entra no instante da morte, e o aviso só depois da cena.
+func test_vitoria_registra_na_hora() -> bool:
+	await _preparar()
+	await _comecar_luta()
+	_rei.receber_golpe(99999, _jogador, false)
+	var partida := Jogo.partida
+	var resultado := partida.feitos.contar("venceu_sem_pocao", "rei_goblin") == 1 and partida.suprema == "kamehameha"
+	await _destruir()
+	return resultado
+
+func test_rei_nao_e_puxado() -> bool:
+	await _preparar()
+	await _comecar_luta()
+	var antes := _rei.global_position
+	for i in 30:
+		_rei.puxar(antes + Vector3(8.0, 0.0, 0.0))
+		await _arvore().physics_frame
+	var resultado: bool = _rei._dados["chefe"] and _rei.global_position.distance_to(antes) < 0.3 and _rei.estado == "perseguindo"
 	await _destruir()
 	return resultado

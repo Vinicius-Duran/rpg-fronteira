@@ -43,6 +43,7 @@ var _tempo_passo: float = 0.0
 var _arrasto: float = 0.0
 var _capa: ShaderMaterial
 var _coroa: MeshInstance3D
+var _coroa_caida: Node3D
 var _machado: MeshInstance3D
 var _machado_apoiado: MeshInstance3D
 var _rastro: Rastro
@@ -143,6 +144,10 @@ func recomecar() -> void:
 	set_physics_process(true)
 	_pintar_furia(false)
 	_coroa.visible = true
+	if _coroa_caida:
+		_coroa_caida.queue_free()
+		_coroa_caida = null
+	(_pecas["postura"] as Postura).influence = 1.0
 	_anim.active = true
 	_anim.speed_scale = 1.0
 	_visual.rotation = Vector3.ZERO
@@ -472,7 +477,7 @@ func _derrubar_coroa() -> void:
 	add_child(solta)
 	solta.global_transform = _coroa.global_transform
 	_coroa.visible = false
-	solta.name = "CoroaCaida"
+	_coroa_caida = solta
 	var destino := Vector3(1.5, 0.28, 2.6)
 	var tween := solta.create_tween()
 	tween.tween_property(solta, "position", destino, 1.1).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT).set_delay(0.5)
