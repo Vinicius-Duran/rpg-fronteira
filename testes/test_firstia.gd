@@ -27,127 +27,105 @@ func _avancar(segundos: float) -> void:
 	for i in quadros:
 		await _arvore().physics_frame
 
-func test_predios_bloqueiam_o_heroi() -> bool:
-	# Firstia só instanciava os gltf sem corpo de colisão: o herói atravessava prédio, poço e
-	# carroça. Empurra contra o Market (14,0,20) e a Carroca (10,0,235).
+func _olhar(jogador: Jogador, graus: float) -> void:
+	(jogador.find_child("CameraPivot", true, false) as Node3D).rotation = Vector3(0.0, deg_to_rad(graus), 0.0)
+
+func _dados() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(Firstia.DADOS))
+
+func test_cidade_tem_predios_em_escala_humana() -> bool:
+	var heroi := 1.75
+	var predios: Array = _dados()["predios"]
+	var alturas := {}
+	var abertos := 0
+	for ficha: Dictionary in predios:
+		var altura := Construtor.altura(ficha)
+		alturas[ficha["andares"]] = true
+		abertos += int(ficha.get("aberto", false))
+		if altura < heroi * 3.0 or altura > heroi * 12.0:
+			return false
+	for peca in ["vila/Door_4_Round", "vila/Door_4_Flat", "vila/Door_1_Round", "vila/Door_8_Flat"]:
+		var porta := Pecas.caixa_envolvente(peca).size.y
+		if porta < heroi * 1.15 or porta > heroi * 1.5:
+			return false
+	return predios.size() >= 20 and abertos >= 4 and alturas.has(1.0) and alturas.has(2.0) and alturas.has(3.0)
+
+func test_predios_nao_se_atravessam() -> bool:
+	var areas: Array[Rect2] = []
+	for ficha: Dictionary in _dados()["predios"]:
+		var planta := Vector2(ficha["larg"], ficha["comp"])
+		if int(ficha.get("giro", 0)) % 180 != 0:
+			planta = Vector2(planta.y, planta.x)
+		var area := Rect2(Vector2(ficha["x"], ficha["z"]) - planta / 2.0, planta)
+		if not Rect2(Firstia.MIN, Firstia.MAX - Firstia.MIN).encloses(area):
+			return false
+		for outra in areas:
+			if area.intersects(outra):
+				return false
+		areas.append(area)
+	return true
+
+func test_postos_livres_e_separados() -> bool:
 	var cena := await _preparar_mundo()
-	var mundo: Node3D = cena["mundo"]
-	var jogador: Jogador = cena["jogador"]
-	jogador.global_position = Vector3(8.0, 0.0, 20.0)
-	jogador.velocity = Vector3.ZERO
-	Input.action_press("direita")
-	await _avancar(3.0)
-	Input.action_release("direita")
-	var market_ok := jogador.global_position.x < 11.0 # Market: centro x=14, meia-largura 3,6
-	jogador.global_position = Vector3(10.0, 0.0, 232.0)
-	jogador.velocity = Vector3.ZERO
-	Input.action_press("tras")
-	await _avancar(3.0)
-	Input.action_release("tras")
-	var carroca_ok := jogador.global_position.z < 234.5 # Carroca: centro z=235, meio-comprimento 0,9
-	await _destruir(mundo)
-	return market_ok and carroca_ok
+	var firstia: Node3D = cena["mundo"].get_node("Firstia")
+	var espaco: PhysicsDirectSpaceState3D = firstia.get_world_3d().direct_space_state
+	var corpo := CapsuleShape3D.new()
+	corpo.radius = 0.35
+	corpo.height = 1.75
+	var pontos: Array = firstia.get_node("Postos").get_children()
+	var tudo := pontos.size() == 10
+	pontos.append(firstia.get_node("PontoPousada"))
+	for ponto: Node3D in pontos:
+		var busca := PhysicsShapeQueryParameters3D.new()
+		busca.shape = corpo
+		busca.collision_mask = 3
+		busca.exclude = [cena["jogador"].get_rid()]
+		busca.transform.origin = ponto.global_position + Vector3.UP * 0.93
+		for toque in espaco.intersect_shape(busca):
+			print("    %s dentro de %s" % [ponto.name, toque["collider"].name])
+			tudo = false
+		for outro: Node3D in pontos:
+			if outro != ponto and outro.global_position.distance_to(ponto.global_position) < 1.2:
+				tudo = false
+	await _destruir(cena["mundo"])
+	return tudo
 
-func test_telhado_homeA_alcancavel_pulando() -> bool:
-	# O telhado do Blacksmith era um anexo solto no ar (sem conexão com o prédio) e a caixa de apoio
-	# não tinha nada embaixo — ambos flutuavam de verdade, não só "pareciam" flutuar. Substituídos
-	# pelo telhado de HomeA, com colisão tirada da própria malha (Mundo._construir_telhado_homeA,
-	# create_trimesh_shape) em vez de uma caixa inventada: os pés encostam na telha visível. Dois
-	# degraus reais (DegrauHomeA1/2, cada subida <= 1,6 m) levam até a beirada leste, de onde um
-	# segundo pulo já pousa na malha do telhado (medido entre 44,4° e 47,7° — ver jogador.gd,
-	# floor_max_angle).
+func test_muralha_sem_vao() -> bool:
+	# De dentro para fora, a cada meio metro e em três alturas: só o portão deixa passar.
 	var cena := await _preparar_mundo()
-	var mundo: Node3D = cena["mundo"]
-	var jogador: Jogador = cena["jogador"]
-	var firstia: Node3D = mundo.get_node("Firstia")
-	var degrau1: Node3D = firstia.get_node("DegrauHomeA1")
-	var degrau2: Node3D = firstia.get_node("DegrauHomeA2")
-	var space_state := jogador.get_world_3d().direct_space_state
-
-	# Cada degrau precisa estar genuinamente apoiado (chão ou a caixa de baixo), não flutuando: raio
-	# para baixo a partir de perto da base de cada um.
-	var apoiada := func(caixa: Node3D) -> bool:
-		var meia_altura: float = (caixa.get_node("CollisionShape3D").shape as BoxShape3D).size.y / 2.0
-		var base := caixa.global_position + Vector3(0, -meia_altura + 0.05, 0)
-		var r := space_state.intersect_ray(PhysicsRayQueryParameters3D.create(base, base + Vector3(0, -0.3, 0)))
-		return not r.is_empty()
-	var degraus_apoiados: bool = apoiada.call(degrau1) and apoiada.call(degrau2)
-
-	# Chão -> topo dos dois degraus empilhados (mesma pegada em x/z: um pulo só já limpa os dois).
-	jogador.global_position = Vector3(-9.5, 0.0, -8.0)
-	jogador.velocity = Vector3.ZERO
-	Input.action_press("esquerda")
-	await _avancar(2.0 / Jogador.VELOCIDADE_ANDAR)
-	jogador.pular()
-	await _avancar(0.6)
-	Input.action_release("esquerda")
-	await _avancar(0.4)
-	var subiu_nos_degraus := jogador.global_position.y > 1.2
-
-	# Degraus -> telhado de verdade (a malha, não uma caixa): mesma técnica, pulo curto.
-	jogador.velocity.x = 0.0
-	jogador.velocity.z = 0.0
-	Input.action_press("esquerda")
-	await _avancar(0.1)
-	jogador.pular()
-	await _avancar(0.6)
-	Input.action_release("esquerda")
-	await _avancar(0.4)
-	var chegou_ao_telhado := jogador.global_position.y > 1.6 and jogador.is_on_floor()
-
-	# Parado 1 s: sem escorregar nem tremer (floor_max_angle cobre a inclinação real medida).
-	var pos_antes := jogador.global_position
-	await _avancar(1.0)
-	var ficou_parado := jogador.global_position.distance_to(pos_antes) < 0.05 and jogador.is_on_floor()
-
-	# Raio para baixo a partir dos pés: tem superfície de verdade logo abaixo, e é o telhado (o
-	# StaticBody3D criado por _construir_telhado_homeA), não o chão plano do mundo.
-	var raio_pes := space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-		jogador.global_position + Vector3(0, 0.2, 0), jogador.global_position + Vector3(0, -1.0, 0)))
-	var pes_na_telha: bool = not raio_pes.is_empty() and raio_pes["collider"].name == "TelhadoHomeA"
-
-	# Desce andando sem ficar preso.
-	Input.action_press("direita")
-	await _avancar(3.0)
-	Input.action_release("direita")
-	var desceu_sem_ficar_preso := jogador.global_position.y < 0.6
-
-	await _destruir(mundo)
-	return (degraus_apoiados and subiu_nos_degraus and chegou_ao_telhado and ficou_parado
-		and pes_na_telha and desceu_sem_ficar_preso)
+	var espaco: PhysicsDirectSpaceState3D = cena["mundo"].get_world_3d().direct_space_state
+	var passa := func(de: Vector3, ate: Vector3) -> bool:
+		return espaco.intersect_ray(PhysicsRayQueryParameters3D.create(de, ate, Mundo.CAMADA_MURO_INVISIVEL)).is_empty()
+	var vaos := 0
+	var portao := 0
+	for altura: float in [0.3, 2.5, 7.8]:
+		for i in range(-94, 95):
+			var x := i * 0.5
+			vaos += int(passa.call(Vector3(x, altura, -57.0), Vector3(x, altura, -61.0)))
+			if absf(x) <= Firstia.MEIO_PORTAO and altura < 3.0:
+				portao += int(passa.call(Vector3(x, altura, 37.0), Vector3(x, altura, 41.0)))
+			else:
+				vaos += int(passa.call(Vector3(x, altura, 37.0), Vector3(x, altura, 41.0)))
+		for i in range(-118, 79):
+			var z := i * 0.5
+			vaos += int(passa.call(Vector3(-45.0, altura, z), Vector3(-49.0, altura, z)))
+			vaos += int(passa.call(Vector3(45.0, altura, z), Vector3(49.0, altura, z)))
+	await _destruir(cena["mundo"])
+	return vaos == 0 and portao == 22
 
 func test_camera_encosta_na_muralha_da_cidade() -> bool:
-	# A muralha de pedra tem malha visível (_construir_muralha) mas o corpo sólido vem só do colisor
-	# "invisível" por trás dela (_muro_invisivel); sem camada 1 nos cinco trechos que coincidem com
-	# ela (Mundo.SEGMENTOS_MURALHA_VISIVEL), a câmera atravessava a pedra visível, ao contrário de
-	# qualquer outra parede sólida do jogo.
+	# A muralha fica também na camada 1: sem isso a câmera atravessaria a pedra visível.
 	var cena := await _preparar_mundo()
-	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
-	var pivot := jogador.find_child("CameraPivot", true, false) as Node3D
 	var braco := jogador.find_child("SpringArm3D", true, false) as SpringArm3D
-
-	# Muro leste (x=32), por dentro da cidade: a câmera precisa encurtar.
-	jogador.global_position = Vector3(31.5, 0.0, 10.0)
-	jogador.velocity = Vector3.ZERO
-	pivot.rotation.y = deg_to_rad(90.0) # braço pro leste (+X), na direção do muro
-	await _avancar(0.3)
-	var encosta_por_dentro := braco.get_hit_length() < braco.spring_length
-
-	# Ala direita do portão (z=40), por fora: de pé na floresta, de costas pra muralha.
-	jogador.global_position = Vector3(15.0, 0.0, 40.7)
-	jogador.velocity = Vector3.ZERO
-	pivot.rotation.y = deg_to_rad(180.0) # braço pro -Z, de volta pra dentro de Firstia
-	await _avancar(0.3)
-	var encosta_de_fora := braco.get_hit_length() < braco.spring_length
-
-	# Vão do portão (x entre -3 e 3, LARGURA_PORTAO): nenhum colisor ali de propósito — a câmera não
-	# pode travar no ar sobre o vão.
-	jogador.global_position = Vector3(0.0, 0.0, 39.5)
-	jogador.velocity = Vector3.ZERO
-	pivot.rotation.y = 0.0 # braço pro +Z, atravessando o vão até a floresta
-	await _avancar(0.3)
-	var vao_do_portao_livre := is_equal_approx(braco.get_hit_length(), braco.spring_length)
-
-	await _destruir(mundo)
-	return encosta_por_dentro and encosta_de_fora and vao_do_portao_livre
+	var encurtou := func(onde: Vector3, graus: float) -> bool:
+		jogador.global_position = onde
+		jogador.velocity = Vector3.ZERO
+		_olhar(jogador, graus)
+		await _avancar(0.3)
+		return braco.get_hit_length() < braco.spring_length - 0.01
+	var por_dentro: bool = await encurtou.call(Vector3(45.5, 0.0, 22.0), 90.0)
+	var por_fora: bool = await encurtou.call(Vector3(15.0, 0.0, 40.7), 180.0)
+	var no_portao: bool = await encurtou.call(Vector3(0.0, 0.0, 39.5), 0.0)
+	await _destruir(cena["mundo"])
+	return por_dentro and por_fora and not no_portao
