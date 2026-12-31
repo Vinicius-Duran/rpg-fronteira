@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://mundo/ceu.gd" id="4_ceu"]
 [ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="5_jogador"]
 [ext_resource type="PackedScene" path="res://interface/hud.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://mundo/moradores.gd" id="7_moradores"]
 [ext_resource type="Script" path="res://mundo/som_do_mundo.gd" id="7_som"]
 
 [node name="Mundo" type="Node3D"]
@@ -29,6 +30,9 @@ transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81
 shadow_enabled = true
 
 [node name="Ambiente" type="WorldEnvironment" parent="Ceu"]
+
+[node name="Moradores" type="Node3D" parent="."]
+script = ExtResource("7_moradores")
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
 

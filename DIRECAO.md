@@ -1,0 +1,86 @@
+# Direção visual da interface
+
+Vale para tudo que é tela: HUD, conversa, árvore, inventário, pausa e menu inicial.
+
+## De onde veio
+
+**Exceção registrada:** a pesquisa no Refero, normalmente obrigatória, não foi feita. A conta está sem
+assinatura (`NO_SUBSCRIPTION`) e o autor decidiu seguir sem ele em 31/12/2026. A exceção vale só para a
+issue #13. A pesquisa abaixo é toda do 21st.dev, mais a régua do projeto.
+
+**Régua:** as janelas de sistema de Shangri-La Frontier. No anime, a interface é parte do mundo: um painel
+que o jogo projeta na frente do jogador. Daí vêm a janela translúcida, a linha clara e o texto curto. Nenhuma
+arte, ícone ou logotipo do anime foi copiado.
+
+| Referência | O que veio dela |
+| --- | --- |
+| [HUD Area Chart](https://21st.dev/@isaiahbjork/components/hud-area-chart-1) (2546) | O canto cortado a 45 graus, em cantos opostos |
+| [Energy Meter](https://21st.dev/@educalvolpz/components/energy-meter) (24473) | A barra dividida em segmentos |
+| [Animated HUD Targeting UI](https://21st.dev/@isaiahbjork/components/animated-hud-targeting-ui) (7489) | Os colchetes em volta do inimigo travado na mira |
+| [Hud Status](https://21st.dev/@isaiahbjork/components/hud-status-1) (2549) | Rótulo pequeno, número grande, sem caixa em volta |
+| [8bit Enemy Health Display](https://21st.dev/@theorcdev/components/8bit-enemy-health-display) (13891) | Nome e barra juntos em cima do inimigo |
+| [Command Menu](https://21st.dev/@victor-teles/components/command-menu) (38984) | A linha de teclas no rodapé e um único item aceso por vez |
+| [Skills Showcase](https://21st.dev/@jatin-yadav05/components/skills-showcase) (9606) | Lista à esquerda, detalhe do item focado à direita |
+
+A busca por árvore de habilidades e por inventário de jogo no 21st.dev só trouxe árvores de arquivo e grades
+de loja. O desenho dessas duas telas vem da regra do próprio jogo, explicada em "Telas".
+
+## Paleta
+
+Cada cor tem um trabalho e não aparece fora dele.
+
+| Nome | Cor | Trabalho | Origem |
+| --- | --- | --- | --- |
+| Tinta | `#0A1417`, 90% | Fundo de janela e texto sobre item aceso | Janela de sistema da régua, puxada para o verde-petróleo da floresta |
+| Tinta clara | `#16282D` | Linha, casa e trilho de barra | Um passo acima da tinta |
+| Holograma | `#A9F0E6` | Foco e contorno. Só o que está escolhido fica cheio desta cor | Régua; o item único aceso é do Command Menu |
+| Texto | `#EAF4F1` | Texto principal | Contraste de 16 para 1 na tinta |
+| Texto fraco | `#9DB5B3` | Texto de apoio | Contraste de 8 para 1 na tinta |
+| Vida | `#E5484D` | Vida do herói e dos inimigos, e ação que apaga | Já era a cor da vida no jogo |
+| Fôlego | `#6CCB5F` | Fôlego | Já era |
+| Energia | `#4AA3F0` | Energia e recarga | Já era |
+| Ouro | `#F5C04E` | Ouro, nível, recompensa e suprema | A mesma do contador de golpes |
+
+Sem roxo nem índigo e sem degradê. O vermelho que escurece as bordas ao levar dano é o único degradê da
+interface e tem função: avisar sem tapar o centro da luta.
+
+## Tipografia
+
+- **Chakra Petch** (600 e 700): títulos, números, botões e teclas. As pontas das letras são cortadas no mesmo
+  ângulo dos painéis, então letra e janela parecem a mesma peça. É uma grotesca técnica pesada, a preferência
+  registrada do autor.
+- **Barlow** (500 e 600): falas e descrições. Vem do desenho das placas de estrada, lê bem pequena.
+
+As duas têm licença aberta (SIL OFL 1.1), estão em `interface/fontes/` e registradas em `CREDITOS.md`. Sem
+fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, que vira 12 em 1280x720.
+
+## Forma
+
+- Janela com dois cantos cortados, superior direito e inferior esquerdo. Botão, casa e barra repetem o corte
+  em tamanho menor. Nenhum canto arredondado.
+- Linha fina de 2 px na cor holograma em volta da janela, sem brilho e sem sombra solta.
+- Barras inclinadas, com segmentos. O dano recém-levado fica em branco por um instante antes de sumir.
+- Ícone de habilidade: traço único, mesma espessura, desenhado neste projeto. Ícone de item: foto do próprio
+  modelo 3D do jogo.
+
+## Telas
+
+- **Luta:** o centro fica livre. Vida, fôlego, energia e nível no alto à esquerda, missão no alto à direita,
+  chefe no alto ao centro, casas e poções embaixo à direita.
+- **Árvore:** a regra do jogo libera a habilidade pelo total de pontos já gastos, não por uma ligação entre
+  duas delas. Então a tela mostra faixas separadas por portões ("1 ponto gasto", "3 pontos gastos") que
+  acendem, em vez de fingir linhas que não existem. As supremas ficam à parte, seladas, com "???" e a pista.
+- **Inventário:** o herói de corpo inteiro com a espada que está usando, e os itens ao lado.
+- **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
+
+## Movimento
+
+- O que o jogador abre pela tecla aparece na hora. Árvore, inventário e pausa são abertos centenas de vezes.
+- Só o que o jogo anuncia tem entrada: nome da região, subida de nível, missão e suprema. A linha abre do
+  centro para fora e o texto surge dentro dela.
+- Casa que termina de recarregar dá um lampejo curto, porque isso é informação.
+
+## No que difere dos anteriores
+
+Não há outro `DIRECAO.md` nos repositórios vizinhos para comparar. Em relação à interface que o jogo tinha,
+sai a aparência cinza padrão do Godot e entra um sistema só, usado por todas as telas.
