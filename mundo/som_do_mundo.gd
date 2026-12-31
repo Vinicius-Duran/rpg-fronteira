@@ -5,6 +5,8 @@ extends Node
 
 ## Instantes de cada animação em que um pé encosta no chão, medidos nos ossos dos pés.
 const PISADAS := {"Walk": [0.62, 1.29], "Jog_Fwd": [0.02, 0.48]}
+## Menos que isto sem chão é só o relevo, não uma queda.
+const QUEDA := 0.15
 const MUSICAS := {"firstia": "cidade"} # fora da cidade é sempre a floresta
 
 @onready var _mundo: Mundo = get_parent()
@@ -14,7 +16,7 @@ const MUSICAS := {"firstia": "cidade"} # fora da cidade é sempre a floresta
 
 var _animacao := ""
 var _posicao := 0.0
-var _no_ar := false
+var _no_ar := 0.0 # segundos sem chão
 
 
 func _exit_tree() -> void:
@@ -22,13 +24,13 @@ func _exit_tree() -> void:
 	Som.trocar_musica("")
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	Som.trocar_musica(musica_para(_mundo.local_atual, Jogo.partida != null and Jogo.partida.relogio.eh_noite()))
 	var no_chao := _jogador.is_on_floor()
-	if no_chao and (_no_ar or _pisou()):
+	if no_chao and (_no_ar > QUEDA or _pisou()):
 		var ponto := _jogador.global_position
 		Som.tocar("passo_" + superficie(ponto), ponto)
-	_no_ar = not no_chao
+	_no_ar = 0.0 if no_chao else _no_ar + delta
 
 
 static func musica_para(local: String, noite: bool) -> String:

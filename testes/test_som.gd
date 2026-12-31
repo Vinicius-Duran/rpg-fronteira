@@ -74,10 +74,46 @@ func test_volumes_de_musica_e_efeitos_sao_separados() -> bool:
 func test_efeito_toca_no_lugar_e_some_ao_acabar() -> bool:
 	await _arvore().process_frame # no primeiro teste do arquivo a árvore ainda não começou
 	var no_mundo: Node = _som().tocar("menu_voltar", Vector3(3.0, 1.0, 2.0))
-	var no_menu: Node = _som().tocar("menu_voltar")
+	var no_menu: Node = _som().tocar("menu_abrir")
 	var ok: bool = no_mundo is AudioStreamPlayer3D and no_mundo.global_position == Vector3(3.0, 1.0, 2.0) and no_menu is AudioStreamPlayer and no_menu.bus == &"Efeitos"
 	await _arvore().create_timer(1.0).timeout
 	return ok and not is_instance_valid(no_mundo) and not is_instance_valid(no_menu)
+
+## A câmera fica a 4 m do herói; acima do teto de cada som, o volume dele em sons.json não vale nada.
+func test_perto_da_camera_nenhum_efeito_bate_no_teto() -> bool:
+	for nome: String in _som()._dados["efeitos"]:
+		_som()._ultima_vez.clear()
+		var som: AudioStreamPlayer3D = _som().tocar(nome, Vector3.ZERO)
+		var a_tres_metros := som.volume_db + linear_to_db(som.unit_size / 3.0)
+		var teto := som.max_db
+		som.free()
+		if a_tres_metros > teto:
+			print("no teto: ", nome)
+			return false
+	return true
+
+func test_mesmo_som_nao_se_empilha() -> bool:
+	_som()._ultima_vez.clear()
+	var tocados := [_som().tocar("acerto", Vector3.ZERO), _som().tocar("acerto", Vector3.ONE), _som().tocar("golpe_leve", Vector3.ZERO), _som().tocar("rei_goblin_dor", Vector3.ZERO)]
+	await _arvore().create_timer(0.25).timeout
+	tocados.append_array([_som().tocar("acerto", Vector3.ZERO), _som().tocar("rei_goblin_dor", Vector3.ZERO)])
+	return tocados.map(func(som: Variant) -> bool: return som != null) == [true, false, true, true, true, false]
+
+func test_pausa_para_o_mundo_e_nao_o_menu() -> bool:
+	_som()._ultima_vez.clear()
+	var do_mundo: AudioStreamPlayer3D = _som().tocar("lycaon_uivo", Vector3.ZERO)
+	var do_menu: AudioStreamPlayer = _som().tocar("subir_nivel")
+	await _arvore().create_timer(0.2).timeout
+	_arvore().paused = true
+	await _arvore().create_timer(0.2).timeout
+	var antes := [do_mundo.get_playback_position(), do_menu.get_playback_position()]
+	await _arvore().create_timer(0.3).timeout
+	var depois := [do_mundo.get_playback_position(), do_menu.get_playback_position()]
+	_arvore().paused = false
+	await _arvore().create_timer(0.3).timeout
+	var voltou := do_mundo.get_playback_position()
+	do_mundo.free()
+	return antes[0] == depois[0] and depois[1] > antes[1] and voltou > depois[0]
 
 func test_musica_passa_suave_e_a_da_luta_vem_por_cima() -> bool:
 	var som := _som()

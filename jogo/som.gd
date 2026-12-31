@@ -8,6 +8,7 @@ const EFEITOS := &"Efeitos"
 
 var musica_atual := ""
 var _dados: Dictionary
+var _ultima_vez: Dictionary = {} # nome -> quando tocou, em ms
 var _efeitos: Dictionary = {} # nome -> Array[AudioStream]
 var _musicas: Dictionary = {} # nome -> AudioStream
 var _do_lugar := ""
@@ -34,17 +35,23 @@ func arquivos(nome: String) -> Array:
 	return range(1, variacoes + 1).map(func(i: int) -> String: return "res://sons/efeitos/%s_%d.ogg" % [nome, i])
 
 
-## Com `ponto`, o som vem daquele lugar do mundo; sem ele, toca igual nos dois lados (menus, avisos).
+## Com `ponto`, o som vem daquele lugar do mundo e para com o jogo pausado; sem ele, toca igual nos
+## dois lados (menus, avisos). Nulo se o mesmo nome tocou há menos que o intervalo mínimo dele.
 func tocar(nome: String, ponto: Variant = null) -> Node:
 	if not _efeitos.has(nome):
 		push_error("Som desconhecido: " + nome)
 		return null
 	var ficha: Dictionary = _dados["efeitos"][nome]
+	var agora := Time.get_ticks_msec()
+	if agora - _ultima_vez.get(nome, -INF) < 1000.0 * float(ficha.get("intervalo", _dados["intervalo"])):
+		return null
+	_ultima_vez[nome] = agora
 	var som: Node
 	if ponto is Vector3:
 		som = AudioStreamPlayer3D.new()
 		som.position = ponto
 		som.unit_size = _dados["alcance"]
+		som.process_mode = Node.PROCESS_MODE_PAUSABLE
 	else:
 		som = AudioStreamPlayer.new()
 	som.stream = _efeitos[nome].pick_random()
