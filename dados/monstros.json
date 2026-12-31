@@ -55,6 +55,7 @@
 		"preparacao": 0.9,
 		"intervalo": 2.2,
 		"interrompivel": false,
+		"atordoa_no_maximo": 1.2,
 		"aparencia": {
 			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
 			"celulas_pele": ["1,1", "7,2"],

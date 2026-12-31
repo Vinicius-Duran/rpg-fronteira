@@ -11,11 +11,13 @@ var _tempo: float = 0.0
 
 ## Instancia, posiciona e preenche o número flutuante — usada por quem causa dano (golpe de
 ## espada, habilidades) para não duplicar estas quatro linhas em cada chamador.
-static func mostrar(raiz: Node, posicao: Vector3, dano: int) -> void:
+static func mostrar(raiz: Node, posicao: Vector3, dano: int, cor: Color = Color.WHITE, escala: float = 1.0) -> void:
 	var numero := CENA.instantiate()
 	raiz.add_child(numero)
 	numero.global_position = posicao + Vector3(0.0, 2.0, 0.0)
 	numero.definir(dano)
+	numero._rotulo.modulate = cor
+	numero.scale = Vector3.ONE * escala
 
 func definir(dano: int) -> void:
 	_rotulo.text = str(dano)

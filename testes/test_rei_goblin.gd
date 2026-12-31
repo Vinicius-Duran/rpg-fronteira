@@ -222,3 +222,15 @@ func test_kamehameha_para_na_parede() -> bool:
 	resultado = resultado and not _jogador.invulneravel and _jogador._anexo_mao.visible
 	await _destruir()
 	return resultado
+
+## A segunda fase pode começar com ele tonto de um aparo: as estrelas não podem ficar para trás.
+func test_segunda_fase_acaba_com_a_tontura() -> bool:
+	await _preparar()
+	await _comecar_luta()
+	_rei.atordoar(2.0)
+	var tonto := _rei._estrelas != null
+	_rei.receber_golpe(450, _jogador, false)
+	await _avancar(0.1)
+	var resultado := tonto and _rei.estado == "rugindo" and _rei._estrelas == null
+	await _destruir()
+	return resultado

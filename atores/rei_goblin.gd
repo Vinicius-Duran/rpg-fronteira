@@ -135,6 +135,7 @@ func recomecar() -> void:
 	_recarga_investida = 0.0
 	_espera = 0.0
 	_tempo_paralisia = 0.0
+	_acabar_atordoamento()
 	_dados["velocidade"] = float(_carregar_dados()[id]["velocidade"])
 	global_position = _origem
 	velocity = Vector3.ZERO
@@ -188,9 +189,6 @@ func _processar_outro(delta: float) -> void:
 				lutar()
 		"investindo":
 			_processar_investida(delta)
-		"atordoado":
-			# A paralisia já acabou (Monstro._physics_process só chega aqui sem ela).
-			lutar()
 
 func _gritar() -> void:
 	var cor := COR_FURIA if fase == 2 else Color(1.0, 0.8, 0.4)
@@ -414,6 +412,11 @@ func paralisar(segundos: float) -> void:
 	super.paralisar(minf(segundos, float(_dados["paralisia_maxima"])))
 	_ficar_atordoado("Block_Hit")
 
+func _processar_atordoado(delta: float) -> void:
+	super._processar_atordoado(delta)
+	if estado != "atordoado":
+		lutar()
+
 func _ficar_atordoado(animacao: String) -> void:
 	_cancelar_golpe()
 	estado = "atordoado"
@@ -441,6 +444,7 @@ func _virar_fase() -> void:
 	_cancelar_golpe()
 	_indice_sequencia = 0
 	_tempo_paralisia = 0.0
+	_acabar_atordoamento()
 	rugir()
 
 func _morrer() -> void:
