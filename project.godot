@@ -17,6 +17,7 @@ run/main_scene="res://interface/menu.tscn"
 [autoload]
 
 Jogo="*res://jogo/jogo.gd"
+Som="*res://jogo/som.gd"
 
 [display]
 

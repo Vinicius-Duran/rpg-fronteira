@@ -344,6 +344,7 @@ func pular() -> bool:
 		return _pulo_duplo()
 	velocity.y = VELOCIDADE_PULO
 	_no_ar = true
+	Som.tocar("pulo", global_position)
 	_tocar_animacao("Jump_Start")
 	return true
 
@@ -354,6 +355,7 @@ func _pulo_duplo() -> bool:
 	_pulou_duas = true
 	_resta_pairar = float(COMBATE.ar.pairar.duracao)
 	velocity.y = float(regra.velocidade)
+	Som.tocar("pulo", global_position)
 	_anim.play("NinjaJump_Start", 0.05)
 	_anim.seek(0.12, true)
 	_tween_corpo = create_tween()
@@ -449,6 +451,7 @@ func esquivar(direcao: Vector3) -> bool:
 	_direcao_esquiva = plano.normalized() if plano.length() > 0.0 else -_visual.basis.z
 	estado = "esquivando"
 	invulneravel = true
+	Som.tocar("esquiva", global_position)
 	_tempo_estado = 0.0
 	_visual.basis = Basis.looking_at(_direcao_esquiva, Vector3.UP) # ver achado 1 em _mover
 	var clipe := _anim.get_animation("Roll")
@@ -589,6 +592,9 @@ func _processar_ataque(delta: float) -> void:
 	_pos_golpe += delta * float(golpe.get("ritmo", 1.0)) * freio
 	# Do começo do golpe ao fim da janela: o corpo avança, gira e salta junto com a lâmina.
 	var inicio := float(golpe.get("pose", golpe["inicio"]))
+	var disparo := maxf(janela_de - 0.07, inicio)
+	if antes <= disparo and _pos_golpe > disparo:
+		Som.tocar("golpe_pesado" if golpe.get("forte", false) else "golpe_leve", global_position)
 	var feito := clampf((_pos_golpe - inicio) / (janela_ate - inicio), 0.0, 1.0)
 	var feito_antes := clampf((antes - inicio) / (janela_ate - inicio), 0.0, 1.0)
 	_visual.basis = _frente_golpe.rotated(Vector3.UP, deg_to_rad(float(golpe.get("giro", 0.0))) * smoothstep(inicio, float(golpe.get("giro_ate", janela_ate)), _pos_golpe))
@@ -704,7 +710,7 @@ func _devolver_golpe(dano: int, atacante: Node3D) -> void:
 	congelar(0.05)
 	EfeitosCombate.clarao(get_tree().root, ponto, 2.6, EfeitosCombate.COR_APARO, 0.35)
 	EfeitosCombate.faiscas(get_tree().root, ponto, Vector3.UP - _visual.basis.z, 28, EfeitosCombate.COR_APARO, 10.0)
-	EfeitosCombate.som_aparo(get_tree().root, ponto)
+	Som.tocar("aparo", ponto)
 	_tremor = 1.5
 	_aproximar_camera(12.0, 0.4)
 	Engine.time_scale = ESCALA_CAMERA_LENTA
@@ -777,6 +783,7 @@ func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = C
 	if monstro.estado == "morto":
 		return
 	monstro.receber_golpe(dano, self, interrompe)
+	Som.tocar("acerto", monstro.global_position)
 	if monstro.estado == "morto":
 		registrar_abate(monstro)
 	monstro.flash()
@@ -966,6 +973,7 @@ func usar_pocao() -> bool:
 	EfeitosCombate.cura(self)
 	vida_mudou.emit(vida, vida_maxima)
 	pocao_usada.emit()
+	Som.tocar("pocao", global_position)
 	return true
 
 ## Pública, para habilidades: desloca o corpo inteiro em linha reta até `destino`, acompanhando o
@@ -1039,5 +1047,6 @@ func ganhar_recompensa(xp: int, ouro: int) -> void:
 	var partida := Jogo.partida
 	partida.inventario.ouro += ouro
 	if partida.progressao.ganhar(xp) > 0:
+		Som.tocar("subir_nivel")
 		_sincronizar_com_partida()
 		Jogo.salvar()
