@@ -1,0 +1,274 @@
+extends RefCounted
+## O mundo fora da muralha. Nada aqui toca em user://espaco_*.json (ver test_mundo.gd).
+
+func _arvore() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree
+
+func _preparar_mundo() -> Dictionary:
+	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	_arvore().root.add_child(mundo)
+	await _arvore().process_frame
+	# A malha de navegação (5 polígonos) sincroniza com o NavigationServer de forma assíncrona;
+	# um único physics_frame bastava para o quadro único da arena, mas é curto demais aqui quando
+	# a suíte inteira já está rodando há um tempo.
+	for i in 5:
+		await _arvore().physics_frame
+	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
+	return {"mundo": mundo, "jogador": jogador}
+
+func _destruir(no: Node) -> void:
+	no.queue_free()
+	await _arvore().process_frame
+	await _arvore().physics_frame
+
+func _avancar(segundos: float) -> void:
+	var delta := 1.0 / Engine.physics_ticks_per_second
+	var quadros := ceili(segundos / delta)
+	for i in quadros:
+		await _arvore().physics_frame
+
+func test_caminho_ate_a_clareira() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var mapa := jogador.get_world_3d().get_navigation_map()
+	var caminho := NavigationServer3D.map_get_path(mapa, Mundo.PONTO_PORTAO, Mundo.PONTO_CLAREIRA, true)
+	var comprimento := 0.0
+	for i in range(1, caminho.size()):
+		comprimento += caminho[i - 1].distance_to(caminho[i])
+	# ~300 m de linha reta (spec, "O mundo"): a malha de verdade não é uma reta perfeita (duas
+	# transições mais largas), então a faixa é generosa, só para pegar um polígono mal ligado.
+	var caminho_ok := caminho.size() >= 2 and comprimento > 200.0 and comprimento < 400.0
+	# Caminhada real logo depois do portão (antes de qualquer Grupo) — pega piso ou colisor que
+	# travasse o herói de cara, em vez de só checar que o caminho existe no papel.
+	jogador.global_position = Vector3(0.0, 0.0, 42.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("tras") # pivô da câmera começa em 0°: "tras" é quem anda em +Z aqui
+	await _avancar(3.0)
+	Input.action_release("tras")
+	var andou := jogador.global_position.z > 50.0
+	await _destruir(mundo)
+	return caminho_ok and andou
+
+func test_monstro_nao_entra_na_cidade() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var grupo := mundo.get_node("Floresta/GrupoTrilha")
+	var goblin: Monstro = null
+	for filho in grupo.get_children():
+		if filho is Monstro:
+			goblin = filho
+			break
+	jogador.global_position = Vector3(0.0, 0.0, 0.0) # bem dentro de Firstia
+	goblin.global_position = Vector3(0.0, 0.0, 60.0)
+	goblin.estado = "perseguindo"
+	await _avancar(8.0)
+	var nunca_entrou: bool = mundo.local_de(goblin.global_position) != "firstia"
+	await _destruir(mundo)
+	return nunca_entrou
+
+func test_monstro_da_trilha_percebe_jogador_sozinho() -> bool:
+	# Grupo._ready() guarda _jogador uma vez só (get_first_node_in_group); com Firstia/Floresta
+	# antes de Jogador na árvore de mundo.tscn, isso rodava antes do jogador existir, e todo monstro
+	# nascia com _jogador nulo — perseguia sozinho só se alguém chamasse perseguir() na mão (como
+	# este teste fazia antes). Aqui ninguém toca em "estado": o goblin precisa perceber e perseguir
+	# por conta própria, e causar dano de verdade.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var grupo := mundo.get_node("Floresta/GrupoTrilha")
+	var goblin: Monstro = null
+	for filho in grupo.get_children():
+		if filho is Monstro:
+			goblin = filho
+			break
+	jogador.global_position = goblin.global_position + Vector3(5.0, 0.0, 0.0) # dentro de PERCEPCAO (12 m)
+	var vida_antes := jogador.vida
+	await _avancar(6.0)
+	var perseguiu := goblin.estado in ["perseguindo", "preparando", "atacando"]
+	var causou_dano := jogador.vida < vida_antes
+	await _destruir(mundo)
+	return perseguiu and causou_dano
+
+func test_grupos_da_floresta_tem_jogador_valido() -> bool:
+	# Mesma causa do teste acima: confirma que _jogador aponta pro jogador de verdade (não nulo,
+	# não outra instância) em todo grupo que nasce dentro de Floresta, não só na trilha.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var ok := true
+	for caminho in ["Floresta/GrupoCoelhos", "Floresta/GrupoGoblinsFundo", "Floresta/GrupoBrutosFundo"]:
+		var grupo := mundo.get_node(caminho)
+		var achou_algum := false
+		for filho in grupo.get_children():
+			if filho is Monstro:
+				achou_algum = true
+				if filho._jogador != jogador:
+					ok = false
+		if not achou_algum:
+			ok = false
+	await _destruir(mundo)
+	return ok
+
+func test_bau_abre_uma_vez() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var bau: Bau = mundo.get_node("Floresta/BauTrilha")
+	var ouro_antes: int = Jogo.partida.inventario.ouro
+	bau.abrir()
+	var abriu_e_pagou := bau.aberto and Jogo.partida.inventario.ouro == ouro_antes + bau.ouro
+	bau.abrir() # segunda vez na mesma sessão: não paga de novo
+	var nao_pagou_de_novo := Jogo.partida.inventario.ouro == ouro_antes + bau.ouro
+	# Salva e recarrega (sem tocar em espaco_*.json real — ver Partida.exportar/importar) e
+	# confirma que um baú novo com o mesmo id nasce aberto e não paga de novo.
+	var dados := Jogo.partida.exportar()
+	var partida2 := Partida.new(
+		JSON.parse_string(FileAccess.get_file_as_string(Jogo.CAMINHO_HABILIDADES)),
+		JSON.parse_string(FileAccess.get_file_as_string(Jogo.CAMINHO_MISSOES))
+	)
+	partida2.importar(dados)
+	Jogo.partida = partida2
+	var ouro_apos_carregar: int = Jogo.partida.inventario.ouro
+	var bau2: Bau = load("res://mundo/bau.tscn").instantiate()
+	bau2.id = "trilha"
+	mundo.add_child(bau2)
+	await _arvore().process_frame
+	var nasceu_aberto := bau2.aberto
+	bau2.abrir()
+	var nao_pagou_apos_carregar := Jogo.partida.inventario.ouro == ouro_apos_carregar
+	await _destruir(mundo)
+	return abriu_e_pagou and nao_pagou_de_novo and nasceu_aberto and nao_pagou_apos_carregar
+
+func _evento_interagir() -> InputEventAction:
+	var evento := InputEventAction.new()
+	evento.action = "interagir"
+	evento.pressed = true
+	return evento
+
+func test_bau_marca_interagir_como_tratado() -> bool:
+	# Sem set_input_as_handled, o "E" de interagir podia vazar pra outros nós depois de abrir o baú.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var bau: Bau = mundo.get_node("Floresta/BauTrilha")
+	bau._dentro = true
+	bau._unhandled_input(_evento_interagir())
+	var tratado := bau.get_viewport().is_input_handled()
+	var abriu := bau.aberto
+	await _destruir(mundo)
+	return abriu and tratado
+
+func test_bau_trilha_e_rocha_alcancaveis_andando() -> bool:
+	# Os recuos da muralha (SEGMENTOS_INVISIVEIS) precisam abrir caminho de verdade até estes dois, em
+	# vez de só encostá-los na trilha. Anda de verdade e interage pela ação "interagir"
+	# (bau._unhandled_input), não chamando abrir() direto.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var bau: Bau = mundo.get_node("Floresta/BauTrilha")
+	jogador.global_position = Vector3(0.0, 0.0, 90.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(4.0)
+	Input.action_release("direita")
+	bau._unhandled_input(_evento_interagir())
+	var bau_ok := bau.aberto
+	var rocha: Node3D = mundo.get_node("Floresta/RochaAlcancavel")
+	jogador.global_position = Vector3(0.0, 0.0, 110.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(4.0)
+	Input.action_release("esquerda")
+	var rocha_ok := jogador.global_position.distance_to(rocha.global_position) < 3.0
+	await _destruir(mundo)
+	return bau_ok and rocha_ok
+
+func test_bau_escondido_alcancavel_andando() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var bau: Bau = mundo.get_node("Floresta/BauEscondido")
+	jogador.global_position = Vector3(0.0, 0.0, 200.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(5.0)
+	Input.action_release("esquerda")
+	bau._unhandled_input(_evento_interagir())
+	var ok := bau.aberto
+	await _destruir(mundo)
+	return ok
+
+func test_bau_vista_exige_pulo_real() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var bau: Bau = mundo.get_node("Floresta/BauVista")
+	# Controle negativo: sem pular, a PlataformaVista (topo em y=1.6) barra a passagem — o herói
+	# nunca sobe nem abre o baú.
+	jogador.global_position = Vector3(10.0, 0.0, 260.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(4.0)
+	Input.action_release("direita")
+	var nao_chegou_sem_pular := not bau.aberto and jogador.global_position.y < 1.0
+	# Com pulo real: VELOCIDADE_PULO=9 e GRAVIDADE=20 (jogador.gd) sobem o herói a 1,6 m entre
+	# 0,24 s e 0,66 s de arco; pular a 4 m da plataforma (x=14, borda em x=15,5) cai nessa janela
+	# e pular() não cancela o movimento horizontal (_mover roda igual durante o salto).
+	jogador.global_position = Vector3(10.0, 0.0, 260.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(4.0 / Jogador.VELOCIDADE_ANDAR)
+	jogador.pular()
+	await _avancar(1.5)
+	Input.action_release("direita")
+	bau._unhandled_input(_evento_interagir())
+	var chegou_com_pulo := bau.aberto
+	await _destruir(mundo)
+	return nao_chegou_sem_pular and chegou_com_pulo
+
+func test_camera_ignora_muro_invisivel() -> bool:
+	# A câmera (SpringArm3D) testava a mesma camada 1 dos muros sem equivalente visual
+	# (SEGMENTOS_INVISIVEIS) e encostava num obstáculo que não existe visualmente, andando colado a
+	# ele. Camada 2 (Mundo.CAMADA_MURO_INVISIVEL) tira esses muros do alcance padrão da câmera sem
+	# tirar do jogador/monstro (collision_mask alargado em jogador.gd/monstro.gd) — diferente dos
+	# trechos que coincidem com a muralha de pedra (ver test_camera_encosta_na_muralha_da_cidade).
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	jogador.global_position = Vector3(34.5, 0.0, 325.0) # colado no muro leste da clareira (x=35)
+	jogador.velocity = Vector3.ZERO
+	var pivot := jogador.find_child("CameraPivot", true, false) as Node3D
+	pivot.rotation.y = deg_to_rad(90.0) # braço da câmera aponta pro leste (+X), na direção do muro
+	await _avancar(0.3)
+	var braco := jogador.find_child("SpringArm3D", true, false) as SpringArm3D
+	var camera_livre := is_equal_approx(braco.get_hit_length(), braco.spring_length)
+	# Controle: o corpo do jogador continua travado pelo muro — não atravessou pra fora da clareira.
+	var jogador_travado := jogador.global_position.x < 35.0
+	await _destruir(mundo)
+	return camera_livre and jogador_travado
+
+func test_muralha_sem_vao_nas_transicoes() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	# As duas transições de largura (borda→fundo em z=160, x -8→-13; fundo→clareira em z=300,
+	# x -13→-35) viram "L" de trechos retos para não deixar vão na diagonal. Empurra contra a
+	# muralha bem no meio de cada transição e confere que ela segura perto da largura estreita,
+	# em vez de deixar escorregar para fora dela.
+	var ok := true
+	jogador.global_position = Vector3(-5.0, 0.2, 157.5)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(3.0)
+	Input.action_release("esquerda")
+	if jogador.global_position.x < -10.0:
+		ok = false
+	jogador.global_position = Vector3(-10.0, 0.2, 297.5)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(3.0)
+	Input.action_release("esquerda")
+	if jogador.global_position.x < -20.0:
+		ok = false
+	await _destruir(mundo)
+	return ok
