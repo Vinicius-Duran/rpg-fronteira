@@ -1,10 +1,8 @@
 class_name HUD
 extends CanvasLayer
 
-## HUD simples desta tarefa: vida, fôlego, energia e as 5 casas (4 habilidades + suprema) — a
-## árvore e o equipamento são da Tarefa 12. Só a casa 1 tem conteúdo por ora (ponte temporária para
-## a Respiração da Água, ver `jogador.gd:habilidade_hab1`); 2-4 e R seguem vazias. Fonte padrão do
-## Godot (sem serifa).
+## HUD simples: vida, fôlego, energia e as 5 casas (4 habilidades + suprema). Casa sem habilidade
+## fica apagada; em recarga, mostra os segundos que faltam. Fonte padrão do Godot (sem serifa).
 
 const COR_VIDA := Color(0.85, 0.2, 0.25)
 const COR_FOLEGO := Color(0.25, 0.75, 0.35)
@@ -15,20 +13,22 @@ const DURACAO_AVISO_DANO := 0.45
 const DURACAO_AVISO := 3.5
 const DURACAO_ITEM := 2.5
 const INTERVALO_MISSAO := 0.25
-# Vermelho forte nas bordas e fraco no centro, para avisar sem esconder a luta.
+const COR_DANO := Color(0.85, 0.03, 0.05, 1.0)
+const COR_ESFORCO := Color(1.0, 0.62, 0.66, 0.4) # vida gasta de propósito: um rubor leve nas bordas
+# Forte nas bordas e fraco no centro, para avisar sem esconder a luta.
 const SHADER_AVISO_DANO := "shader_type canvas_item;
 uniform float forca = 0.0;
+uniform vec4 cor;
 void fragment() {
 	float borda = smoothstep(0.15, 0.75, distance(UV, vec2(0.5)));
-	COLOR = vec4(0.85, 0.03, 0.05, forca * mix(0.12, 0.85, borda));
+	COLOR = vec4(cor.rgb, cor.a * forca * mix(0.12, 0.85, borda));
 }"
 
 var _jogador: Jogador
 var _barra_vida: ProgressBar
 var _barra_folego: ProgressBar
 var _barra_energia: ProgressBar
-var _casa_hab1: PanelContainer
-var _rotulo_hab1: Label
+var _casas: Array[PanelContainer] = []
 var _aviso_dano: ShaderMaterial
 var _tween_dano: Tween
 var _interacao := Interacao.new()
@@ -68,11 +68,8 @@ func _ready() -> void:
 	habilidades.add_theme_constant_override("separation", 8)
 	raiz.add_child(habilidades)
 	for i in NUMERO_CASAS_COMUNS:
-		var casa := _criar_casa(habilidades, str(i + 1))
-		if i == 0:
-			_casa_hab1 = casa
-			_rotulo_hab1 = casa.get_child(0) as Label
-	_criar_casa(habilidades, "R")
+		_casas.append(_criar_casa(habilidades, str(i + 1)))
+	_casas.append(_criar_casa(habilidades, "R"))
 	# Ancorado ao canto inferior direito (em vez de posição calculada uma vez, que ficava fora da
 	# tela ao redimensionar a janela — code review do ciclo 0): acompanha o tamanho do viewport
 	# sozinho, sem precisar esperar um quadro para conhecer o tamanho do contêiner.
@@ -115,6 +112,7 @@ func vincular(jogador: Jogador) -> void:
 	_interacao.jogador = jogador
 	Jogo.partida.inventario.recebeu.connect(_mostrar_item)
 	_atualizar_missao()
+	jogador.vida_gasta.connect(_ao_gastar_vida)
 
 func _criar_aviso_dano(pai: Control) -> void:
 	_aviso_dano = ShaderMaterial.new()
@@ -130,10 +128,18 @@ func _criar_aviso_dano(pai: Control) -> void:
 func _ao_mudar_vida(vida: int, _maxima: int) -> void:
 	# A barra ainda mostra a vida do quadro anterior: menor que ela é dano, maior é cura.
 	if vida < _barra_vida.value:
-		if _tween_dano:
-			_tween_dano.kill()
-		_tween_dano = create_tween()
-		_tween_dano.tween_property(_aviso_dano, "shader_parameter/forca", 0.0, DURACAO_AVISO_DANO).from(1.0)
+		_piscar_bordas(COR_DANO)
+
+func _ao_gastar_vida() -> void:
+	_barra_vida.value = _jogador.vida # assim o `vida_mudou` que vem a seguir não conta como dano
+	_piscar_bordas(COR_ESFORCO)
+
+func _piscar_bordas(cor: Color) -> void:
+	_aviso_dano.set_shader_parameter("cor", cor)
+	if _tween_dano:
+		_tween_dano.kill()
+	_tween_dano = create_tween()
+	_tween_dano.tween_property(_aviso_dano, "shader_parameter/forca", 0.0, DURACAO_AVISO_DANO).from(1.0)
 
 # --- Missão atual ---
 
@@ -253,21 +259,16 @@ func _process(delta: float) -> void:
 	_barra_folego.value = _jogador.folego.atual
 	_barra_energia.max_value = _jogador.energia.maximo
 	_barra_energia.value = _jogador.energia.atual
-	_atualizar_recarga_hab1()
 	_ate_missao -= delta
 	if _ate_missao <= 0.0:
 		_ate_missao = INTERVALO_MISSAO
 		_atualizar_missao()
+	_atualizar_casas()
 
-## Casa 1: recarga da habilidade ligada a "hab1" (ponte temporária — ver `jogador.gd`). Em
-## recarga, dim a casa e troca o "1" pela contagem regressiva em segundos; pronta, volta ao normal.
-func _atualizar_recarga_hab1() -> void:
-	var habilidade := _jogador.habilidade_hab1
-	if habilidade == null or not is_instance_valid(habilidade):
-		return
-	if habilidade.restante > 0.0:
-		_rotulo_hab1.text = "%d" % ceili(habilidade.restante)
-		_casa_hab1.modulate = Color(1.0, 1.0, 1.0, 0.45)
-	else:
-		_rotulo_hab1.text = "1"
-		_casa_hab1.modulate = Color.WHITE
+func _atualizar_casas() -> void:
+	var habilidades: Array = _jogador.habilidades + [_jogador.suprema_equipada]
+	for i in _casas.size():
+		var habilidade: Habilidade = habilidades[i]
+		var recarregando := habilidade != null and habilidade.restante > 0.0
+		(_casas[i].get_child(0) as Label).text = str(ceili(habilidade.restante)) if recarregando else "1234R"[i]
+		_casas[i].modulate.a = 0.45 if habilidade == null or recarregando else 1.0

@@ -81,6 +81,7 @@ const ANIMACOES := [
 	["Sword_Block", "Sword_Block", 2, false],
 	["Melee_Hook", "Melee_Hook", 2, false],
 	["OverhandThrow", "OverhandThrow", 2, false],
+	["Shield_Dash_RM", "Shield_Dash_RM", 2, false],
 	["NinjaJump_Start", "NinjaJump_Start", 2, false],
 	["NinjaJump_Idle_Loop", "NinjaJump_Idle_Loop", 2, true],
 	["Spell_Simple_Shoot", "Spell_Simple_Shoot", 1, false],
