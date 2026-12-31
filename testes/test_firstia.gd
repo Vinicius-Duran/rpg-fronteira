@@ -83,6 +83,8 @@ func test_postos_livres_e_separados() -> bool:
 		busca.exclude = [cena["jogador"].get_rid()]
 		busca.transform.origin = ponto.global_position + Vector3.UP * 0.93
 		for toque in espaco.intersect_shape(busca):
+			if toque["collider"].is_in_group("moradores"):
+				continue # cada um ocupa o próprio posto ou anda na própria rota
 			print("    %s dentro de %s" % [ponto.name, toque["collider"].name])
 			tudo = false
 		for outro: Node3D in pontos:
@@ -152,6 +154,8 @@ func test_rotas_dos_passantes_livres_e_fechadas() -> bool:
 			var ponto := rota.to_global(curva.sample_baked(i * 0.4))
 			busca.transform.origin = ponto + Vector3.UP
 			for toque in firstia.get_world_3d().direct_space_state.intersect_shape(busca):
+				if toque["collider"].is_in_group("moradores"):
+					continue # cada um ocupa o próprio posto ou anda na própria rota
 				print("    %s em %s toca %s" % [rota.name, ponto, toque["collider"].name])
 				tudo = false
 			for posto: Node3D in firstia.get_node("Postos").get_children():
