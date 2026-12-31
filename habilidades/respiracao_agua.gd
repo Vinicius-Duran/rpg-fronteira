@@ -79,5 +79,4 @@ func _acertar() -> void:
 			continue
 		if not _jogador.no_arco_frontal(monstro.global_position, arco):
 			continue
-		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, mult)
-		_jogador.ferir(monstro, dano, false, Espada.COR_AGUA)
+		_jogador.ferir(monstro, _jogador.calcular_dano(mult), false, Espada.COR_AGUA)
