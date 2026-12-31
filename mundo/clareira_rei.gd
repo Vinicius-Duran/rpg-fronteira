@@ -53,8 +53,8 @@ func _comecar() -> void:
 		return
 	_apresentado = true
 	await _apresentar()
-	if estado == "lutando":
-		_rei.lutar()
+	await _fechar_cena()
+	if estado == "lutando": # o próprio rugido termina em _rei.lutar()
 		_mostrar_barra()
 
 func _mostrar_barra() -> void:
@@ -67,6 +67,8 @@ func _apresentar() -> void:
 	var lado := _rei.global_basis.x
 	_abrir_cena(rei + frente * 9.0 + lado * 1.5 + Vector3.UP * 0.7, rei + Vector3.UP * 1.4, 42.0)
 	await _mover_camera(rei + frente * 6.2 + lado * 2.2 + Vector3.UP * 0.6, rei + Vector3.UP * 1.7, 1.3)
+	if estado != "lutando":
+		return
 	_rei.levantar()
 	await _mover_camera(rei + frente * 5.4 + lado * 2.4 + Vector3.UP * 0.8, rei + frente * 0.6 + Vector3.UP * 2.6, 1.0)
 	if estado != "lutando":
@@ -74,7 +76,6 @@ func _apresentar() -> void:
 	_rei.rugir()
 	_cartaz(_rei._dados["nome"], _rei._dados["titulo"], 2.6, COR_REI)
 	await _mover_camera(rei + frente * 7.2 + lado * 3.0 + Vector3.UP * 1.3, rei + frente * 0.6 + Vector3.UP * 2.5, 2.0, Tween.TRANS_CUBIC)
-	await _fechar_cena()
 
 func _ao_rugir() -> void:
 	if _rei.fase != 2 or estado != "lutando":

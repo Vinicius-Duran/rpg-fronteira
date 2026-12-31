@@ -78,6 +78,7 @@
 	},
 	"rei_goblin": {
 		"nome": "Rei Goblin",
+		"chefe": true,
 		"titulo": "Soberano da Clareira",
 		"vida": 900,
 		"dano": 30,

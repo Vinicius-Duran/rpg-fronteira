@@ -56,8 +56,8 @@ func _tremer(forca: float) -> void:
 
 # --- Feitos e supremas ---
 
-## Registra os feitos e, se algum liberar uma suprema, equipa na casa vazia e salva. Devolve os
-## dados das liberadas, para anunciar quando a cena acabar: fechar o jogo no meio dela não custa nada.
+## Registra os feitos, equipa na casa vazia a suprema que algum liberar e salva. Devolve os dados das
+## liberadas, para anunciar quando a cena acabar: fechar o jogo no meio dela não custa nada.
 func _registrar_feitos(tipos: Array, alvo: String) -> Array:
 	var partida := Jogo.partida
 	var liberadas := []
@@ -71,8 +71,8 @@ func _registrar_feitos(tipos: Array, alvo: String) -> Array:
 			partida.equipar_suprema(id)
 			_jogador.reequipar()
 		liberadas.append(JSON.parse_string(FileAccess.get_file_as_string(Habilidade.CAMINHO_DADOS))["supremas"][id])
-	if not liberadas.is_empty():
-		Jogo.salvar()
+	# No fim do quadro: "matou" e a recompensa entram logo depois do sinal de morte (Jogador.ferir).
+	Jogo.salvar.call_deferred()
 	return liberadas
 
 func _anunciar_suprema(dados: Dictionary) -> void:
@@ -92,8 +92,9 @@ func _abrir_cena(olho: Vector3, mira: Vector3, abertura: float = 55.0) -> void:
 	_mira = mira
 	_mirar_camera()
 	_camera_cena.make_current()
-	_jogador.estado = "assistindo" # fora de "livre", nenhum comando do jogador é aceito
+	_jogador._encerrar_golpe() # antes de trocar o estado: um golpe com salto o deixaria no ar
 	_jogador.invulneravel = true
+	_jogador.estado = "assistindo" # fora de "livre", nenhum comando do jogador é aceito
 	_jogador.velocity = Vector3.ZERO
 	_jogador.tocar_animacao_de_golpe("Sword_Idle")
 	var hud := _hud()
@@ -130,14 +131,16 @@ func _devolver_controle() -> void:
 	_camera_cena = null
 	if not is_instance_valid(_jogador):
 		return
+	_jogador.invulneravel = false
 	if _jogador.estado == "assistindo":
 		_jogador.estado = "livre"
-	_jogador.invulneravel = false
 	var hud := _hud()
 	if hud:
 		hud.visible = true
 
 func _process(_delta: float) -> void:
+	if _camera_cena: # uma habilidade interrompida pela cena desliga isto ao terminar
+		_jogador.invulneravel = true
 	_mirar_camera()
 
 func _mirar_camera() -> void:
