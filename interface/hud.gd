@@ -17,12 +17,15 @@ const TELAS := {
 	"inventario": "res://interface/inventario.tscn",
 	"pausa": "res://interface/pausa.tscn",
 }
-# Vermelho forte nas bordas e fraco no centro, para avisar sem esconder a luta.
+const COR_DANO := Color(0.85, 0.03, 0.05, 1.0)
+const COR_ESFORCO := Color(1.0, 0.62, 0.66, 0.4) # vida gasta de propósito: um rubor leve nas bordas
+# Forte nas bordas e fraco no centro, para avisar sem esconder a luta.
 const SHADER_AVISO_DANO := "shader_type canvas_item;
 uniform float forca = 0.0;
+uniform vec4 cor;
 void fragment() {
 	float borda = smoothstep(0.15, 0.75, distance(UV, vec2(0.5)));
-	COLOR = vec4(0.85, 0.03, 0.05, forca * mix(0.12, 0.85, borda));
+	COLOR = vec4(cor.rgb, cor.a * forca * mix(0.12, 0.85, borda));
 }"
 
 var _jogador: Jogador
@@ -103,6 +106,7 @@ func vincular(jogador: Jogador) -> void:
 	Jogo.partida.inventario.recebeu.connect(_mostrar_item)
 	_nivel = Jogo.partida.progressao.nivel
 	_atualizar_missao()
+	jogador.vida_gasta.connect(_ao_gastar_vida)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -164,10 +168,18 @@ func _criar_aviso_dano() -> void:
 func _ao_mudar_vida(vida: int, _maxima: int) -> void:
 	# A barra ainda mostra a vida do quadro anterior: menor que ela é dano, maior é cura.
 	if vida < _barra_vida.value:
-		if _tween_dano:
-			_tween_dano.kill()
-		_tween_dano = create_tween()
-		_tween_dano.tween_property(_aviso_dano, "shader_parameter/forca", 0.0, DURACAO_AVISO_DANO).from(1.0)
+		_piscar_bordas(COR_DANO)
+
+func _ao_gastar_vida() -> void:
+	_barra_vida.value = _jogador.vida # assim o `vida_mudou` que vem a seguir não conta como dano
+	_piscar_bordas(COR_ESFORCO)
+
+func _piscar_bordas(cor: Color) -> void:
+	_aviso_dano.set_shader_parameter("cor", cor)
+	if _tween_dano:
+		_tween_dano.kill()
+	_tween_dano = create_tween()
+	_tween_dano.tween_property(_aviso_dano, "shader_parameter/forca", 0.0, DURACAO_AVISO_DANO).from(1.0)
 
 
 # --- Casas de luta, poção e ouro ---
@@ -214,10 +226,6 @@ func _atualizar_luta() -> void:
 		var suprema := i == Partida.NUMERO_CASAS
 		var id: String = partida.suprema if suprema else partida.equipadas[i]
 		var habilidade: Habilidade = _jogador.suprema_equipada if suprema else _jogador.habilidades[i]
-		# A tecla 1 ainda aciona a Respiração da Água direto (ver Jogador.habilidade_hab1).
-		if i == 0 and id in ["", "respiracao_agua"] and _jogador.get("habilidade_hab1") != null:
-			id = "respiracao_agua"
-			habilidade = _jogador.get("habilidade_hab1")
 		var casa := _casas[i]
 		casa.id = id
 		casa.modulate.a = 1.0 if id != "" else 0.5

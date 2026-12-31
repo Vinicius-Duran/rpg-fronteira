@@ -29,12 +29,12 @@ var _amostras: Array = [] # cada item: [cabo, ponta, idade], em posição global
 var _cor_rastro := COR_LEVE
 var _riscando := false
 var _carga := 0.0
+var _cor_carga := COR_FORTE
 
 func _ready() -> void:
 	_brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_brilho.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_luz.light_color = COR_FORTE
 	_luz.omni_range = 4.0
 	_luz.visible = false
 	add_child(_luz)
@@ -82,8 +82,10 @@ func parar_de_riscar() -> void:
 	_riscando = false
 
 ## 0 apaga; 1 é a carga cheia, que pulsa.
-func definir_carga(carga: float) -> void:
+func definir_carga(carga: float, cor: Color = COR_FORTE) -> void:
 	_carga = carga
+	_cor_carga = cor
+	_luz.light_color = cor
 	_luz.visible = carga > 0.0
 	for malha in _malhas:
 		malha.material_overlay = _brilho if carga > 0.0 else null
@@ -91,7 +93,7 @@ func definir_carga(carga: float) -> void:
 func _process(delta: float) -> void:
 	if _carga > 0.0:
 		var pulso := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.03) if _carga >= 1.0 else 1.0
-		_brilho.albedo_color = Color(COR_FORTE, _carga * pulso)
+		_brilho.albedo_color = Color(_cor_carga, _carga * pulso)
 		_luz.light_energy = _carga * 2.5 * pulso
 	for amostra in _amostras:
 		amostra[2] += delta

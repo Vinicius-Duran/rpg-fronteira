@@ -184,3 +184,127 @@ static func _sintetizar_tinido() -> AudioStreamWAV:
 	som.mix_rate = TAXA
 	som.data = bytes
 	return som
+
+static func _apagado(cor: Color, soma: bool) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if soma else BaseMaterial3D.BLEND_MODE_MIX
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = cor
+	return material
+
+## Silhueta parada do corpo (cena do modelo) na pose deste instante, que some aos poucos. É uma cópia
+## do modelo com os ossos no mesmo lugar: assar a malha na pose custava mais de 100 ms por vulto.
+static func vulto(raiz: Node, corpo: Node3D, cor: Color, duracao: float) -> void:
+	var material := _apagado(cor, false)
+	var copia: Node3D = load(corpo.scene_file_path).instantiate()
+	for malha: MeshInstance3D in copia.find_children("*", "MeshInstance3D", true, false):
+		malha.material_override = material
+		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var de: Skeleton3D = corpo.find_child("Skeleton3D", true, false)
+	var para: Skeleton3D = copia.find_child("Skeleton3D", true, false)
+	raiz.add_child(copia)
+	copia.global_transform = corpo.global_transform
+	para.transform = de.transform
+	for osso in de.get_bone_count():
+		para.set_bone_pose(osso, de.get_bone_pose(osso))
+	var tween := copia.create_tween()
+	tween.tween_property(material, "albedo_color:a", 0.0, duracao)
+	tween.tween_callback(copia.queue_free)
+
+## Riscos finos espalhados num cilindro em volta de `posicao`, todos na direção de `velocidade`.
+static func riscos(raiz: Node, posicao: Vector3, velocidade: Vector3, quantidade: int, cor: Color, comprimento: float, duracao: float, soma: bool = false, grossura: float = 0.03) -> void:
+	var p := CPUParticles3D.new()
+	p.mesh = BoxMesh.new()
+	p.mesh.size = Vector3(grossura, comprimento, grossura)
+	p.mesh.material = _apagado(Color.WHITE, soma)
+	p.color = cor
+	p.particle_flag_align_y = true
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = quantidade
+	p.lifetime = duracao
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.45, 0.8, 0.45)
+	p.direction = velocidade.normalized()
+	p.spread = 3.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = velocidade.length() * 0.4
+	p.initial_velocity_max = velocidade.length()
+	p.scale_amount_min = 0.4
+	p.scale_amount_curve = _curva_que_some()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(p)
+	p.global_position = posicao
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+static func _curva_que_some() -> Curve:
+	var curva := Curve.new()
+	curva.add_point(Vector2(0.0, 1.0))
+	curva.add_point(Vector2(1.0, 0.0))
+	return curva
+
+## Mancha redonda e macia, sempre de frente para a câmera e que some antes de cobrir a tela.
+static func _fumaca() -> StandardMaterial3D:
+	var material := _apagado(Color.WHITE, false)
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true # sem isto, as que ainda não nasceram (escala zero) aparecem
+	material.proximity_fade_enabled = true # sem corte reto onde encosta no chão
+	material.proximity_fade_distance = 0.5
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	material.distance_fade_min_distance = 1.5
+	material.distance_fade_max_distance = 4.0
+	var degrade := GradientTexture2D.new()
+	degrade.fill = GradientTexture2D.FILL_RADIAL
+	degrade.fill_from = Vector2(0.5, 0.5)
+	degrade.fill_to = Vector2(0.5, 0.0)
+	degrade.gradient = Gradient.new()
+	degrade.gradient.colors = PackedColorArray([Color.WHITE, Color(1.0, 1.0, 1.0, 0.45), Color(1.0, 1.0, 1.0, 0.0)])
+	degrade.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	material.albedo_texture = degrade
+	return material
+
+## Anel de poeira que rola para fora do ponto de impacto.
+static func poeira(raiz: Node, posicao: Vector3, raio: float) -> void:
+	var p := CPUParticles3D.new()
+	p.mesh = QuadMesh.new()
+	p.mesh.size = Vector2.ONE * 0.9
+	p.mesh.material = _fumaca()
+	p.local_coords = true # a aceleração radial conta a partir da origem das partículas
+	p.amount = 34
+	p.lifetime = 0.7
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = raio
+	p.emission_ring_inner_radius = raio * 0.6
+	p.emission_ring_height = 0.1
+	p.direction = Vector3.UP
+	p.spread = 40.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_max = 1.2
+	p.radial_accel_min = 8.0
+	p.radial_accel_max = 14.0
+	p.damping_min = 3.0
+	p.damping_max = 5.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	var cores := Gradient.new()
+	cores.set_color(0, Color(0.72, 0.66, 0.58, 0.55))
+	cores.set_color(1, Color(0.72, 0.66, 0.58, 0.0))
+	p.color_ramp = cores
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(p)
+	p.global_position = posicao + Vector3.UP * 0.3
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+## Brilhos verdes que sobem em volta de quem bebeu a poção.
+static func cura(corpo: Node3D) -> void:
+	var verde := Color(0.35, 1.0, 0.5)
+	riscos(corpo, corpo.global_position + Vector3.UP * 0.7, Vector3.UP * 2.6, 26, verde, 0.16, 0.8, true)
+	onda(corpo, Vector3.ZERO, 1.2, verde, 0.6)
+	clarao(corpo, Vector3.UP * 1.1, 1.8, verde, 0.35)

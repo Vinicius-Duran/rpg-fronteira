@@ -22,6 +22,7 @@ uniform sampler2D textura_albedo : source_color, filter_linear, hint_default_whi
 uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 // Kits que pintam por cor de vértice (a textura é só o relevo do metal). Desligado, ficam cinzas.
 uniform bool cor_do_vertice = false;
+uniform vec4 tom = vec4(1.0); // tingimento passageiro (fúria do rei)
 uniform int faixas : hint_range(2, 6) = 3;
 
 void vertex() {
@@ -48,7 +49,7 @@ void fragment() {
 		if (!FRONT_FACING && !dois_lados) {
 			discard;
 		}
-		ALBEDO = amostra.rgb;
+		ALBEDO = amostra.rgb * tom.rgb;
 		if (!FRONT_FACING) {
 			NORMAL = -NORMAL;
 		}
