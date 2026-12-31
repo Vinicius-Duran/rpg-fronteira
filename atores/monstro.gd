@@ -49,6 +49,8 @@ const FREIO_EMPURRAO := 9.0
 var vida: int
 var estado: String = "parado"
 var fator_velocidade: float = 1.0
+## Falso enquanto o golpe em andamento não puder ser aparado (só chefes mudam).
+var golpe_aparavel: bool = true
 
 var _dados: Dictionary
 var _origem: Vector3
@@ -109,7 +111,8 @@ func _physics_process(delta: float) -> void:
 		if _tempo_congelado == 0.0:
 			_anim.speed_scale = _velocidade_anim_salva
 		return
-	if is_on_floor():
+	# "velocity.y <= 0": no quadro em que é erguido o corpo ainda está no chão.
+	if is_on_floor() and velocity.y <= 0.0:
 		velocity.y = 0.0
 	else:
 		velocity.y -= _gravidade * delta
@@ -181,6 +184,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 			_tempo_congelado = 0.0
 			_anim.speed_scale = _velocidade_anim_salva
 		set_physics_process(false) # sem isso, a gravidade acumula sem colisão e o corpo afunda
+		_cair_ate_o_chao()
 		_tocar_animacao("Death_A")
 		morreu.emit(self)
 		return
@@ -194,6 +198,21 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		# Quem não é interrompido (bruto, golpe leve) também revida; se ainda estiver além de
 		# DESISTENCIA, _processar_perseguindo o manda de volta.
 		estado = "perseguindo"
+
+## Quem morre erguido no ar desce até o chão: a física já foi desligada, então a queda é por conta própria.
+func _cair_ate_o_chao() -> void:
+	var chao := raio_no_cenario(self, global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 40.0)
+	if chao.is_empty() or global_position.y - chao.position.y < 0.05:
+		return
+	var tempo := sqrt(2.0 * (global_position.y - chao.position.y) / _gravidade)
+	create_tween().tween_property(self, "global_position:y", chao.position.y, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+## O que o segmento encontra de parede ou chão; personagens não contam.
+static func raio_no_cenario(no: Node3D, de: Vector3, ate: Vector3) -> Dictionary:
+	var ignorados: Array[RID] = []
+	for personagem: CollisionObject3D in no.get_tree().get_nodes_in_group("monstros") + no.get_tree().get_nodes_in_group("jogador"):
+		ignorados.append(personagem.get_rid())
+	return no.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, ate, 1, ignorados))
 
 func paralisar(segundos: float) -> void:
 	_tempo_paralisia = maxf(_tempo_paralisia, segundos)
@@ -221,8 +240,16 @@ func aproveitar_atordoado() -> bool:
 func empurrar(impulso: Vector3) -> void:
 	_empurrao = impulso if bool(_dados.get("interrompivel", true)) else impulso * 0.25
 
+## Lançado para o alto até `metros` acima de onde está, para apanhar no ar junto com o herói.
+func erguer(metros: float) -> void:
+	if bool(_dados.get("interrompivel", true)):
+		velocity.y = sqrt(2.0 * _gravidade * maxf(metros, 0.2))
+
 func altura() -> float:
 	return (_colisao.shape as CapsuleShape3D).height
+
+func raio() -> float:
+	return (_colisao.shape as CapsuleShape3D).radius
 
 ## Interrompe o golpe em curso e devolve a vaga de ataque aos outros.
 func _largar_ataque() -> void:
@@ -278,14 +305,14 @@ func desacelerar(fator: float, segundos: float) -> void:
 	fator_velocidade = fator
 	_tempo_desaceleracao = segundos
 
+## Arrastado até `ponto` enquanto isto for chamado a cada quadro, sem conseguir agir. Chefe não é puxado.
 func puxar(ponto: Vector3) -> void:
-	# ponytail: puxão só dá um impulso na direção do ponto; sem trajetória própria.
-	# A habilidade "Azul" (Tarefa 8) é quem vai precisar de algo mais elaborado, se precisar.
+	if estado == "morto" or bool(_dados.get("chefe", false)):
+		return
 	var direcao := ponto - global_position
 	direcao.y = 0.0
-	if direcao.length() > 0.01:
-		velocity.x = direcao.normalized().x * 10.0
-		velocity.z = direcao.normalized().z * 10.0
+	paralisar(0.1)
+	_empurrao = direcao.limit_length(1.5) * 8.0
 
 func _processar_parado() -> void:
 	velocity.x = 0.0
