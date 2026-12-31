@@ -190,10 +190,14 @@ func test_vazio_paralisa() -> bool:
 	rei.position = _jogador.global_position + Vector3(-6.0, 0.0, 0.0)
 	_cena.add_child(rei)
 	rei.lutar()
-	var suprema: Habilidade = load("res://habilidades/vazio_ilimitado.tscn").instantiate()
-	_jogador.add_child(suprema)
+	_nevoa._registrar_feitos(["sobreviveu"], "lycaon")
+	var suprema := _jogador.suprema_equipada
+	var tecla := InputEventAction.new()
+	tecla.action = "suprema"
+	tecla.pressed = true
 	var mascara := _jogador._camera.cull_mask
-	var usou := suprema.usar(_jogador)
+	_jogador._unhandled_input(tecla)
+	var usou := suprema.restante == 180.0
 	var tempos := goblin._tempo_paralisia == 6.0 and rei._tempo_paralisia == 2.0 and _lycaon._tempo_paralisia == 0.0 and longe._tempo_paralisia == 0.0
 	await _avancar(1.0)
 	var livre := _jogador.estado == "livre" and _jogador._camera.cull_mask == VazioIlimitado.CAMADA
