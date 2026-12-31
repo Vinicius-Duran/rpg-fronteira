@@ -155,36 +155,6 @@ static func _ponta_estrela(i: int, raio: float) -> Vector3:
 	var angulo := PI / 2.0 + TAU * i / 10.0
 	return Vector3(cos(angulo), sin(angulo), 0.0) * (raio if i % 2 == 0 else raio * 0.45)
 
-static var _som_aparo: AudioStreamWAV
-
-## Tinido de metal: sete parciais desafinados entre si, como um sino pequeno, que somem em tempos diferentes.
-static func som_aparo(raiz: Node, posicao: Vector3) -> void:
-	if _som_aparo == null:
-		_som_aparo = _sintetizar_tinido()
-	var som := AudioStreamPlayer3D.new()
-	som.stream = _som_aparo
-	som.unit_size = 12.0
-	raiz.add_child(som)
-	som.global_position = posicao
-	som.finished.connect(som.queue_free)
-	som.play()
-
-static func _sintetizar_tinido() -> AudioStreamWAV:
-	const TAXA := 22050
-	var bytes := PackedByteArray()
-	bytes.resize(TAXA * 2)
-	for i in TAXA:
-		var t := i / float(TAXA)
-		var valor := randf_range(-0.5, 0.5) * exp(-t * 120.0)
-		for k in 7:
-			valor += sin(TAU * 1450.0 * [1.0, 1.51, 2.09, 2.73, 3.31, 4.18, 5.4][k] * t) * exp(-t * (5.0 + k * 4.0)) / (k + 2.0)
-		bytes.encode_s16(i * 2, int(clampf(valor * 0.5, -1.0, 1.0) * 32000))
-	var som := AudioStreamWAV.new()
-	som.format = AudioStreamWAV.FORMAT_16_BITS
-	som.mix_rate = TAXA
-	som.data = bytes
-	return som
-
 static func _apagado(cor: Color, soma: bool) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

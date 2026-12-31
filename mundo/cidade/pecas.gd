@@ -13,8 +13,7 @@ const TELHA := preload("res://mundo/cidade/telha.gdshader")
 const TEXTURAS_CAIXA := {"pedra": "T_Brick", "rustica": "T_UnevenBrick", "tijolo": "T_RedBrick"}
 
 ## Superfícies lisas que brilham: brasa da forja, líquido do caldeirão, água da fonte, chama de lampião.
-const BRILHOS := {"brasa": ["ff5a14", 3.0], "caldo": ["4dff6a", 1.6], "agua": ["2f7088", 0.08], "chama": ["ffb050", 2.5],
-	"papel": ["d8c79a", 0.0]}
+const BRILHOS := {"brasa": ["ff5a14", 3.0], "caldo": ["4dff6a", 1.6], "agua": ["2f7088", 0.08], "chama": ["ffb050", 2.5]}
 
 ## Ficam rentes à parede ou são miúdas: a sombra delas não se vê e custava metade do tempo de sombra.
 const SEM_SOMBRA := ["Window_", "Shutters", "DoorFrame", "Door_", "Corner_", "Vine", "BottomCover", "Border", "Floor_",
@@ -120,6 +119,8 @@ static func _forma_simples(nome: String) -> PrimitiveMesh:
 	match nome:
 		"caixa":
 			return BoxMesh.new()
+		"papel":
+			return QuadMesh.new()
 		"cilindro":
 			var cilindro := CylinderMesh.new()
 			cilindro.height = 1.0
@@ -159,6 +160,11 @@ static func material_de_caixa(nome: String) -> StandardMaterial3D:
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 0.4
+		elif nome.begins_with("aviso_"):
+			# Papel do quadro de missões (ver ferramentas/gerar_avisos.py).
+			m.albedo_texture = load("res://modelos/cidade/%s.png" % nome)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		else:
 			m.albedo_color = Color(BRILHOS[nome][0])
 			m.roughness = 0.1

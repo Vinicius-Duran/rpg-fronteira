@@ -432,7 +432,7 @@ func _pedra(p: Vector2) -> void:
 	var limite := _ler(_relevo.d_limite, p)
 	if p.y < 44.0 or limite > 14.0 or _ler(_relevo.d_caminho, p) < 4.5 or _ocupado(p, 1.0) or p.distance_to(Relevo.LYCAON) < 26.0:
 		return
-	if p.distance_to(Relevo.ARENA) < 41.0:
+	if p.distance_to(Relevo.ARENA) < 48.0: # na beira do paredão a pedra ficaria pendurada sobre o trono
 		return
 	var no_paredao := limite > -2.5
 	if maxf(_inclinacao(p), _inclinacao(p - Vector2.ONE)) > 0.9:

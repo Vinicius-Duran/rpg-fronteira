@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://mundo/floresta.gd" id="0_script"]
 [ext_resource type="Script" path="res://mundo/grupo.gd" id="1_grupo"]
 [ext_resource type="PackedScene" path="res://mundo/bau.tscn" id="2_bau"]
 [ext_resource type="PackedScene" path="res://mundo/carroca.tscn" id="3_carroca"]
+[ext_resource type="PackedScene" path="res://mundo/clareira_rei.tscn" id="4_clareira_rei"]
+[ext_resource type="PackedScene" path="res://mundo/nevoa.tscn" id="5_nevoa"]
 
 [node name="Floresta" type="Node3D"]
 script = ExtResource("0_script")
@@ -139,5 +141,9 @@ rotation = Vector3(0, 2.4435, 0)
 [node name="PontoRei" type="Marker3D" parent="."]
 position = Vector3(0, 0, 446)
 
+[node name="ClareiraRei" parent="PontoRei" instance=ExtResource("4_clareira_rei")]
+
 [node name="PontoLycaon" type="Marker3D" parent="."]
 position = Vector3(-27, 0, 350)
+
+[node name="Nevoa" parent="PontoLycaon" instance=ExtResource("5_nevoa")]
