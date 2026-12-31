@@ -19,6 +19,8 @@ const VAO_PORTA := 1.2
 const ALTURA_PORTA := 2.4
 ## Subida do telhado por metro, do beiral à cumeeira (medida nas peças).
 const INCLINACAO := 1.26
+## Quanto o forro fica abaixo das telhas.
+const FOLGA_FORRO := 0.4
 
 ## p porta, j janela larga, f janela fina, l parede lisa, d parede com escora, g treliça, . vão livre
 const VAOS := "pjfldga."
@@ -250,6 +252,21 @@ func _telhado(ficha: Dictionary, topo: Transform3D) -> void:
 				_pecas.por("vila/Roof_Front_Brick%d" % planta.x, topo * Transform3D(Basis(Vector3.UP, lado * PI), Vector3.ZERO)
 					* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, planta.y / 2.0)) * escala, cores)
 			_colisao_telhado(ficha, topo, planta, INCLINACAO * achatar)
+			if ficha.get("aberto", false) and ficha.has("lucarnas"):
+				_forro(topo, planta, INCLINACAO * achatar)
+
+
+## Tábuas por baixo do telhado: a moldura de trás da lucarna atravessa as telhas e apareceria solta.
+func _forro(topo: Transform3D, planta: Vector2, inclinacao: float) -> void:
+	var agua := Vector2(planta.x / 2.0, planta.x / 2.0 * inclinacao).length()
+	var fileiras := ceili(agua / MODULO)
+	for lado in 2:
+		var plano := topo * Transform3D(Basis(Vector3.UP, lado * PI), Vector3.ZERO) \
+			* Transform3D(Basis(Vector3.BACK, -atan(inclinacao)), Vector3(0.0, planta.x / 2.0 * inclinacao - FOLGA_FORRO, 0.0))
+		for i in fileiras:
+			for z in int(planta.y / MODULO):
+				_pecas.por("vila/Floor_WoodDark", plano * Transform3D(Basis.from_scale(Vector3(agua / fileiras / MODULO, 1.0, 1.0)),
+					Vector3((i + 0.5) * agua / fileiras, 0.0, -planta.y / 2.0 + 1.0 + z * MODULO)))
 
 
 func _ameias(topo: Transform3D, planta: Vector2, cores: Dictionary) -> void:
@@ -275,7 +292,8 @@ func _colisao_telhado(ficha: Dictionary, topo: Transform3D, planta: Vector2, inc
 		_convexa(topo, [Vector3(-meia, beira, -beiral), Vector3(meia, beira, -beiral), Vector3(0.0, cume, -beiral),
 			Vector3(-meia, beira, beiral), Vector3(meia, beira, beiral), Vector3(0.0, cume, beiral)])
 		return
-	var grossura := 0.4
+	# Grossa o bastante para a câmera parar antes do forro.
+	var grossura := 0.7
 	for lado: float in [-1.0, 1.0]:
 		var agua := []
 		for z: float in [-beiral, beiral]:
