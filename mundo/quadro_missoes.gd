@@ -18,6 +18,11 @@ func rotulo_interacao() -> String:
 	return Conversa.TEXTOS.interacao[chave]
 
 
+## Para onde a câmera da conversa olha: os papéis do quadro, ou o colchão.
+func altura_do_rosto() -> float:
+	return global_position.y + (2.0 if chave == "quadro" else 0.9)
+
+
 func interagir(_quem: Node3D) -> void:
 	Conversa.abrir(self)
 

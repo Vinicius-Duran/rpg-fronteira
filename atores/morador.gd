@@ -3,7 +3,8 @@ extends AnimatableBody3D
 
 ## Gente de Firstia: corpo e cabelo VRoid montados pelo que dados/moradores.json diz, animação de
 ## espera própria, olhar que segue o herói e falas que mudam com a hora e com as missões. Não luta e
-## não apanha. Quem decide o que a conversa oferece é interface/conversa.gd.
+## não apanha. O corpo fica na camada dos muros invisíveis: barra o herói sem espremer a câmera dele.
+## Quem decide o que a conversa oferece é interface/conversa.gd.
 
 const PASTA := "res://modelos/moradores/"
 const CAMINHO_DADOS := "res://dados/moradores.json"

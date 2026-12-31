@@ -7,6 +7,7 @@ extends CanvasLayer
 
 const LETRAS_POR_SEGUNDO := 55.0
 const LARGURA := 960.0
+const FOLGA_CAMERA := 0.25
 
 static var TEXTOS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/textos.json"))
 
@@ -38,11 +39,11 @@ func _ready() -> void:
 	_jogador = get_tree().get_first_node_in_group("jogador")
 	if _jogador:
 		_jogador.caiu.connect(fechar)
+		_enquadrar()
 	_montar()
 	if _quem is Morador:
 		if _jogador:
 			_quem.comecar_conversa(_jogador)
-			_enquadrar()
 		_inicio(_quem.proxima_fala())
 	else:
 		_abrir_servico()
@@ -58,15 +59,33 @@ func _enquadrar() -> void:
 	var para_ca := _jogador.global_position - _quem.global_position
 	para_ca.y = 0.0
 	para_ca = para_ca.normalized() if para_ca.length() > 0.1 else -_quem.global_basis.z
+	if not _quem is Morador:
+		para_ca = _quem.global_basis.z # o quadro só tem papéis de um lado
 	var camera := Camera3D.new()
 	camera.fov = 45.0
 	add_child(camera)
-	var lado := para_ca.cross(Vector3.UP)
+	# De um lado ou do outro, o que tiver mais espaço livre.
+	var lado := para_ca.cross(Vector3.UP) * 0.75
+	var de_frente := para_ca * 1.9 + Vector3.UP * 0.1
+	var a := _ate_a_parede(rosto, de_frente + lado)
+	var b := _ate_a_parede(rosto, de_frente - lado)
 	# Mira abaixo do rosto: o painel cobre a metade de baixo da tela.
-	camera.look_at_from_position(rosto + para_ca * 1.9 + lado * 0.75 + Vector3.UP * 0.1, rosto + Vector3.DOWN * 0.38)
+	camera.look_at_from_position(rosto + (b if b.length() > a.length() + 0.01 else a), rosto + Vector3.DOWN * 0.38)
 	_camera_anterior = get_viewport().get_camera_3d()
 	camera.make_current()
 	_jogador.visible = false
+
+
+## `ida` encurtada para parar antes do que for sólido, na camada 1 ou na dos pilares e moradores.
+func _ate_a_parede(rosto: Vector3, ida: Vector3) -> Vector3:
+	var raio := PhysicsRayQueryParameters3D.create(rosto, rosto + ida, 1 | Mundo.CAMADA_MURO_INVISIVEL, [_jogador.get_rid()])
+	var dono: Node = _quem if _quem is Morador else _quem.get_parent()
+	if dono is CollisionObject3D:
+		raio.exclude = [_jogador.get_rid(), dono.get_rid()]
+	var batida := _jogador.get_world_3d().direct_space_state.intersect_ray(raio)
+	if batida.is_empty():
+		return ida
+	return ida.normalized() * maxf(rosto.distance_to(batida.position) - FOLGA_CAMERA, FOLGA_CAMERA)
 
 
 func _montar() -> void:

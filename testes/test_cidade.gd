@@ -274,3 +274,68 @@ func test_passantes_em_sentidos_opostos_nao_se_atravessam() -> bool:
 		await _destruir(m)
 	await _destruir(jogador)
 	return cruzaram and menor > 0.6
+
+func test_nao_conversa_pelos_fundos_da_loja() -> bool:
+	_partida()
+	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	_arvore().root.add_child(mundo)
+	for i in 5:
+		await _arvore().physics_frame
+	var aviso: Interacao = mundo.get_node("HUD")._interacao
+	var jogador: Jogador = mundo.get_node("%Jogador")
+	var tudo := true
+	for caso: Array in [["alquimista", 2.1], ["armeiro", 2.2]]: # distância até a rua de trás
+		var dono: Morador = mundo.get_node("Moradores/" + caso[0])
+		var frente := -dono.global_basis.z
+		jogador.global_position = dono.global_position - frente * float(caso[1])
+		tudo = tudo and aviso.mais_perto() == null
+		jogador.global_position = dono.global_position + frente * 1.8 # do outro lado do balcão
+		tudo = tudo and aviso.mais_perto() == dono
+	await _destruir(mundo)
+	return tudo
+
+func test_camera_da_conversa_para_antes_da_parede() -> bool:
+	var jogador := await _jogador()
+	var nina := Morador.criar("camponesa")
+	nina.position = Vector3(0, 0, -2)
+	_arvore().root.add_child(nina)
+	var parede := StaticBody3D.new() # entre os dois, a 1 m do rosto e larga para os dois lados
+	parede.collision_layer = Mundo.CAMADA_MURO_INVISIVEL
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(8.0, 6.0, 0.2)
+	parede.add_child(forma)
+	parede.position = Vector3(0, 0, -0.9)
+	_arvore().root.add_child(parede)
+	for i in 3:
+		await _arvore().physics_frame
+	var tela := Conversa.abrir(nina)
+	var z := _arvore().root.get_camera_3d().global_position.z
+	tela.fechar()
+	for no: Node in [parede, nina, jogador]:
+		await _destruir(no)
+	return z > -2.0 and z < -1.05
+
+func test_quadro_e_cama_escondem_o_heroi() -> bool:
+	var jogador := await _jogador()
+	var tudo := true
+	for chave in ["quadro", "cama"]:
+		var ponto := QuadroMissoes.new()
+		ponto.chave = chave
+		_arvore().root.add_child(ponto)
+		var tela := Conversa.abrir(ponto)
+		tudo = tudo and not jogador.visible and not jogador._camera.is_current()
+		tela.fechar()
+		tudo = tudo and jogador.visible and jogador._camera.is_current()
+		await _destruir(ponto)
+	await _destruir(jogador)
+	return tudo
+
+func test_morador_barra_o_heroi_sem_espremer_a_camera() -> bool:
+	var jogador := await _jogador()
+	var nina := Morador.criar("camponesa")
+	var braco: SpringArm3D = jogador._braco
+	var ok := nina.collision_layer & jogador.collision_mask != 0 and nina.collision_layer & braco.collision_mask == 0
+	nina.free()
+	await _destruir(jogador)
+	return ok
