@@ -9,6 +9,8 @@ const COR_MADEIRA := Color(0.27, 0.18, 0.12)
 const COR_FOGO := Color(1.0, 0.45, 0.08)
 const ESCALA_SAQUE := 4.0
 
+var corpo: StaticBody3D = StaticBody3D.new()
+
 func _ready() -> void:
 	_trono()
 	for lado in [-1.0, 1.0]:
@@ -31,12 +33,11 @@ func _trono() -> void:
 		var alto := 3.9 - absf(i - 3) * 0.42
 		AparenciaGoblin.peca(self, Malhas.tubo([Vector3(x, 0.0, 1.5), Vector3(x * 1.15, alto * 0.8, 1.6), Vector3(x * 1.3, alto, 1.65)],
 			[Vector2(0.19, 0.16), Vector2(0.16, 0.14), Vector2.ZERO], Vector3.RIGHT, 6), COR_MADEIRA.lightened(0.05 * (i % 3)))
-	var corpo := StaticBody3D.new()
 	var colisao := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(3.2, 3.6, 1.0)
+	caixa.size = Vector3(3.6, 3.6, 2.6)
 	colisao.shape = caixa
-	colisao.position = Vector3(0.0, 1.8, 1.45)
+	colisao.position = Vector3(0.0, 1.8, 0.65)
 	corpo.add_child(colisao)
 	add_child(corpo)
 
