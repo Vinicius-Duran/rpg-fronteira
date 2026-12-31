@@ -179,6 +179,10 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 func paralisar(segundos: float) -> void:
 	_tempo_paralisia = maxf(_tempo_paralisia, segundos)
 
+## Consequência de ter o golpe aparado pelo jogador. Chefes sobrescrevem com a própria duração.
+func atordoar(segundos: float) -> void:
+	paralisar(segundos)
+
 func congelar(segundos: float) -> void:
 	# Golpe que mata já desliga a física (ver receber_golpe) antes de chegar aqui — se ainda
 	# congelasse, _tempo_congelado nunca mais decairia e a animação de morte travaria pausada.

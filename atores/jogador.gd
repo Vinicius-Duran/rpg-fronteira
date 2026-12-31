@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 signal vida_mudou(vida: int, maxima: int)
 signal caiu
+signal pocao_usada
 
 const VELOCIDADE_ANDAR := 3.5
 const VELOCIDADE_CORRER := 6.0
@@ -60,6 +61,10 @@ var energia: Recurso = Recurso.new(100.0, 5.0)
 var invulneravel: bool = false
 var estado: String = "livre"
 var alvo: Monstro = null
+
+## Casas 1 a 4 e a suprema (R): Habilidade ou null. Ver `reequipar`.
+var habilidades: Array = [null, null, null, null]
+var suprema_equipada: Habilidade = null
 
 var habilidade_hab1: Habilidade
 var _anexo_mao: BoneAttachment3D
@@ -514,6 +519,23 @@ func _sincronizar_com_partida() -> void:
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
 	var espada: Dictionary = itens.espadas[partida.inventario.espada - 1]
 	dano_base = int(espada.dano)
+
+## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
+func reequipar() -> void:
+	for antiga in habilidades + [suprema_equipada]:
+		if antiga != null:
+			antiga.queue_free()
+	for i in habilidades.size():
+		habilidades[i] = _criar_habilidade(Jogo.partida.equipadas[i])
+	suprema_equipada = _criar_habilidade(Jogo.partida.suprema)
+
+func _criar_habilidade(id: String) -> Habilidade:
+	var caminho := "res://habilidades/%s.tscn" % id
+	if id == "" or not ResourceLoader.exists(caminho):
+		return null
+	var nova: Habilidade = load(caminho).instantiate()
+	add_child(nova)
+	return nova
 
 ## Pública: tanto o golpe de espada (`_tentar_acertar`) quanto habilidades que também matam (ex.:
 ## Respiração da Água, em `respiracao_agua.gd::_acertar`) chamam isto quando o golpe delas mata —

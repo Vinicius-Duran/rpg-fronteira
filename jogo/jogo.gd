@@ -15,6 +15,8 @@ const ESPACO_MAXIMO := 3
 
 var partida: Partida
 var espaco: int = 0
+## Verdadeiro enquanto conversa, loja, árvore ou menu está aberto: o jogador ignora comandos.
+var tela_aberta: bool = false
 
 ## espaco 0 é só em memória (treino) — não existe "espaco_0.json", e `salvar()` recusa esse espaço.
 func nova(p_espaco: int) -> void:
