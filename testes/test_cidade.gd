@@ -248,3 +248,29 @@ func test_cada_posto_tem_o_seu_morador() -> bool:
 		ok = ok and morador != null and morador.global_position.distance_to(posto.global_position) < 0.01
 	await _destruir(mundo)
 	return ok
+
+func test_passantes_em_sentidos_opostos_nao_se_atravessam() -> bool:
+	var jogador := await _jogador()
+	jogador.position = Vector3(6, 0, 0)
+	var ida := Curve3D.new()
+	var volta := Curve3D.new()
+	for z: float in [-9.0, 9.0]:
+		ida.add_point(Vector3(0, 0, z))
+		volta.add_point(Vector3(0, 0, -z))
+	var passantes: Array[Morador] = []
+	for curva: Curve3D in [ida, volta]:
+		var m := Morador.criar("passante_%d" % (passantes.size() + 1))
+		m.rota = curva
+		m.percorrido = 6.0
+		_arvore().root.add_child(m)
+		passantes.append(m)
+	var menor := INF
+	for i in 5 * Engine.physics_ticks_per_second:
+		await _arvore().physics_frame
+		if i > Engine.physics_ticks_per_second: # depois de virar para o caminho
+			menor = minf(menor, passantes[0].position.distance_to(passantes[1].position))
+	var cruzaram := passantes[0].position.z > passantes[1].position.z
+	for m in passantes:
+		await _destruir(m)
+	await _destruir(jogador)
+	return cruzaram and menor > 0.6

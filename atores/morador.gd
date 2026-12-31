@@ -13,6 +13,8 @@ const DISTANCIA_OLHAR := 5.0
 const DISTANCIA_SONO := 45.0
 const DISTANCIA_VISIVEL := 90.0
 const VELOCIDADE_PASSEIO := 1.25
+## Todo passante anda à direita da linha: quem vem em sentido contrário passa ao lado.
+const DESVIO_DIREITA := 0.35
 
 static var _dados: Dictionary = {}
 
@@ -171,7 +173,7 @@ func _physics_process(delta: float) -> void:
 	if rota == null or conversando or _jogador == null:
 		return
 	var adiante := rota.sample_baked(fposmod(percorrido + 0.6, rota.get_baked_length()))
-	var direcao := adiante - position
+	var direcao := adiante - rota.sample_baked(percorrido)
 	direcao.y = 0.0
 	# Com o herói no caminho, espera ele passar em vez de empurrá-lo.
 	var ate_heroi := _jogador.global_position - global_position
@@ -182,7 +184,7 @@ func _physics_process(delta: float) -> void:
 	if barrado:
 		return
 	percorrido = fposmod(percorrido + VELOCIDADE_PASSEIO * delta, rota.get_baked_length())
-	position = rota.sample_baked(percorrido)
+	position = rota.sample_baked(percorrido) + basis.x.normalized() * DESVIO_DIREITA
 	if direcao.length() > 0.05:
 		_giro_alvo = Basis.looking_at(direcao).get_euler().y
 
