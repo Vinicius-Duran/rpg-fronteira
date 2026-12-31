@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://mundo/mundo.gd" id="1_mundo"]
 [ext_resource type="PackedScene" path="res://mundo/firstia.tscn" id="2_firstia"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://mundo/ceu.gd" id="4_ceu"]
 [ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="5_jogador"]
 [ext_resource type="PackedScene" path="res://interface/hud.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://mundo/som_do_mundo.gd" id="7_som"]
 
 [node name="Mundo" type="Node3D"]
 script = ExtResource("1_mundo")
@@ -30,3 +31,6 @@ shadow_enabled = true
 [node name="Ambiente" type="WorldEnvironment" parent="Ceu"]
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
+
+[node name="SomDoMundo" type="Node" parent="."]
+script = ExtResource("7_som")

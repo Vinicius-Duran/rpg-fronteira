@@ -54,6 +54,7 @@ func _ao_mudar(quem: Node3D, abrir: bool) -> void:
 	if not quem.is_in_group("jogador") or not is_inside_tree():
 		return
 	_trava.set_deferred("disabled", abrir)
+	Som.tocar("porta_abrir" if abrir else "porta_fechar", global_position)
 	if _giro:
 		_giro.kill()
 	_giro = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
