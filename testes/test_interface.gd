@@ -30,6 +30,7 @@ func _fechar_menu(menu: Menu) -> void:
 	menu.free()
 	Jogo.tela_aberta = false
 	Jogo.partida = null
+	Jogo.espaco = 0
 	_apagar()
 
 
@@ -72,13 +73,21 @@ func test_comprar_atualiza_pontos() -> bool:
 func test_suprema_liberada_so_cabe_na_casa_r() -> bool:
 	Jogo.nova(0)
 	var partida := Jogo.partida
+	partida.progressao.nivel = 2
+	partida.feitos.registrar("venceu_sem_pocao", "rei_goblin", "clareira", 1)
 	var tela: TelaArvore = await _tela("arvore")
 	tela._usar_no("respiracao_agua")
 	tela._selecionar("respiracao_agua")
+	var ok: bool = "respiracao_agua" in partida.arvore.compradas and partida.equipadas[0] == "respiracao_agua"
 	tela._usar_casa(Partida.NUMERO_CASAS)
-	var ok: bool = partida.suprema == ""
+	ok = ok and partida.suprema == ""
 	tela._usar_casa(0) # já está ali: esvazia
 	ok = ok and partida.equipadas[0] == ""
+	tela._selecionar("kamehameha")
+	tela._usar_casa(0)
+	ok = ok and partida.equipadas[0] == "" and partida.suprema == ""
+	tela._usar_casa(Partida.NUMERO_CASAS)
+	ok = ok and partida.suprema == "kamehameha" and tela._casas[Partida.NUMERO_CASAS].id == "kamehameha"
 	tela.fechar()
 	return ok
 
@@ -147,19 +156,22 @@ func test_espaco_danificado_aparece_ocupado() -> bool:
 
 func test_config_grava_e_prende_na_faixa() -> bool:
 	var caminho := "user://teste_config.cfg"
-	var antes := [Config.volume, Config.sensibilidade, Config.tela_cheia]
-	Config.volume = 0.4
+	var antes := [Config.musica, Config.efeitos, Config.sensibilidade, Config.tela_cheia]
+	Config.musica = 0.4
+	Config.efeitos = 0.7
 	Config.sensibilidade = 99.0
 	Config.tela_cheia = false
 	Config.gravar(caminho)
-	Config.volume = 1.0
+	Config.musica = 1.0
+	Config.efeitos = 1.0
 	Config.tela_cheia = true
 	Config.carregar(caminho)
-	var ok: bool = is_equal_approx(Config.volume, 0.4) and Config.sensibilidade == Config.SENSIBILIDADE_MAXIMA and not Config.tela_cheia
+	var ok: bool = is_equal_approx(Config.musica, 0.4) and is_equal_approx(Config.efeitos, 0.7) and Config.sensibilidade == Config.SENSIBILIDADE_MAXIMA and not Config.tela_cheia
 	DirAccess.remove_absolute(caminho)
-	Config.volume = antes[0]
-	Config.sensibilidade = antes[1]
-	Config.tela_cheia = antes[2]
+	Config.musica = antes[0]
+	Config.efeitos = antes[1]
+	Config.sensibilidade = antes[2]
+	Config.tela_cheia = antes[3]
 	return ok
 
 
@@ -176,4 +188,89 @@ func test_tudo_tem_texto_e_icone() -> bool:
 		ok = ok and Casa.icone_de("espada_%d" % (i + 1)) != null
 	for local in ["firstia", "borda", "fundo", "clareira"]:
 		ok = ok and Conversa.TEXTOS.regioes.has(local)
+	return ok
+
+
+## Sem partida para exportar, `Jogo.salvar()` falha sem chegar perto do disco.
+func test_falha_ao_gravar_fica_na_pausa() -> bool:
+	Jogo.nova(0)
+	var tela: TelaPausa = await _tela("pausa")
+	var guardada := Jogo.partida
+	Jogo.partida = null
+	Jogo.espaco = 1
+	tela._ir_ao_menu()
+	var ficou: bool = not tela.is_queued_for_deletion() and Conversa.TEXTOS.pausa.falha in _textos_de(tela)
+	ficou = ficou and (tela._lista.get_child(-1) as Button).text == Conversa.TEXTOS.pausa.sem_guardar
+	ficou = ficou and Mundo.guardar_e_sair(true) # insistir sai assim mesmo
+	Jogo.partida = guardada
+	Jogo.espaco = 0
+	tela.fechar()
+	return ficou
+
+
+## Na arena, a falha não pode trocar o treino pela partida de verdade.
+func test_falha_ao_gravar_na_arena_mantem_o_treino() -> bool:
+	var antes := [Mundo._partida_guardada, Mundo._espaco_guardado]
+	Jogo.nova(0)
+	var treino := Jogo.partida
+	var falsa := Partida.new({"comuns": {}, "supremas": {}}, [])
+	Mundo._partida_guardada = falsa
+	Mundo._espaco_guardado = 9 # espaço que não existe: `Jogo.salvar()` recusa sem tocar em disco
+	var ok: bool = not Mundo.guardar_e_sair() and Jogo.partida == treino and Jogo.espaco == 0 and Mundo._partida_guardada == falsa
+	Mundo._partida_guardada = antes[0]
+	Mundo._espaco_guardado = antes[1]
+	return ok
+
+
+func test_menus_nao_abrem_na_cena_de_chefe() -> bool:
+	Jogo.nova(0)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	_raiz().add_child(jogador)
+	var hud: HUD = load("res://interface/hud.tscn").instantiate()
+	_raiz().add_child(hud)
+	hud.vincular(jogador)
+	var tecla := InputEventAction.new()
+	tecla.pressed = true
+	var ok: bool = true
+	jogador.estado = "assistindo"
+	for acao: String in HUD.TELAS:
+		tecla.action = acao
+		hud._unhandled_input(tecla)
+		ok = ok and not Jogo.tela_aberta
+	jogador.estado = "livre"
+	hud._unhandled_input(tecla)
+	ok = ok and Jogo.tela_aberta
+	(_raiz().get_child(-1) as Tela).fechar()
+	hud.free()
+	jogador.free()
+	return ok
+
+
+func test_sem_placa_para_rei_no_trono_nem_lycaon() -> bool:
+	Jogo.nova(0)
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	var placas := Placas.new()
+	var heroi: Jogador = load("res://atores/jogador.tscn").instantiate()
+	_raiz().add_child(heroi)
+	placas.jogador = heroi
+	var ok: bool = true
+	for caso: Array in [["rei_goblin", "trono", false], ["rei_goblin", "perseguindo", true], ["lycaon", "perseguindo", false]]:
+		var monstro: Monstro = load("res://atores/%s.tscn" % caso[0]).instantiate()
+		_raiz().add_child(monstro)
+		monstro.estado = caso[1]
+		ok = ok and placas.mostra(monstro) == caso[2]
+		monstro.free()
+	placas.free()
+	heroi.free()
+	return ok
+
+
+func test_casa_esvaziada_perde_a_contagem() -> bool:
+	var casa := Casa.criar(72.0, "1", "shunpo")
+	casa.mostrar_recarga(3.0, 6.0)
+	var contava := casa.restante == 3.0
+	casa.id = ""
+	var ok: bool = contava and casa.restante == 0.0
+	casa.free()
 	return ok

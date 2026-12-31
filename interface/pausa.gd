@@ -5,6 +5,7 @@ extends Tela
 var _textos: Dictionary = Conversa.TEXTOS.pausa
 var _lista: VBoxContainer
 var _lado: VBoxContainer
+var _falhou: bool = false # a gravação já falhou uma vez: o próximo aperto sai sem guardar
 var _aberto: Button = null # botão cujo painel tem o foco, para onde Esc volta
 
 
@@ -79,7 +80,14 @@ func _mostrar_controles() -> void:
 
 
 func _ir_ao_menu() -> void:
-	Mundo.guardar_e_sair()
+	if not Mundo.guardar_e_sair(_falhou):
+		_falhou = true
+		som("menu_erro")
+		(_lista.get_child(-1) as Button).text = _textos.sem_guardar
+		esvaziar(_lado)
+		rotulo(_lado, _textos.falha, "Titulo")
+		paragrafo(_lado, _textos.falha_texto, "", 700.0)
+		return
 	fechar()
 	mouse_livre(true)
 	get_tree().change_scene_to_file("res://interface/menu.tscn")

@@ -57,9 +57,19 @@ static func tem_espaco() -> bool:
 
 
 ## Para voltar ao menu: vale também de dentro da arena, onde a partida de verdade está esperando.
-static func guardar_e_sair() -> void:
-	_restaurar_guardada()
-	Jogo.salvar()
+## Falso se havia onde gravar e não deu: nada muda, e quem chamou decide. Com `mesmo_sem_gravar`, sai assim mesmo.
+static func guardar_e_sair(mesmo_sem_gravar: bool = false) -> bool:
+	var treino := Jogo.partida
+	var espaco_treino := Jogo.espaco
+	var da_arena := _restaurar_guardada()
+	if Jogo.salvar() or mesmo_sem_gravar or not tem_espaco():
+		return true
+	if da_arena:
+		_partida_guardada = Jogo.partida
+		_espaco_guardado = Jogo.espaco
+		Jogo.partida = treino
+		Jogo.espaco = espaco_treino
+	return false
 
 
 func _decidir_espaco_inicial() -> void:

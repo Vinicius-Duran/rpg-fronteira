@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	atual = null
-	if is_instance_valid(jogador) and not Jogo.tela_aberta and jogador.estado != "caido":
+	if is_instance_valid(jogador) and not Jogo.tela_aberta and not jogador.estado in ["caido", "assistindo"]:
 		atual = mais_perto()
 	visible = atual != null
 	if visible:

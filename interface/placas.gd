@@ -22,9 +22,10 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## Quem merece placa: vivo, perto, e já na briga (desperto, ferido ou na mira).
+## Quem merece placa: vivo, perto, e já na briga (desperto, ferido ou na mira). O rei no trono ainda não
+## luta; Lycaon nunca perde vida, e a placa o denunciaria debaixo do chão.
 func mostra(monstro: Monstro) -> bool:
-	if monstro == chefe or monstro.estado == "morto" or monstro.global_position.distance_to(jogador.global_position) > ALCANCE:
+	if monstro == chefe or monstro is Lycaon or monstro.estado in ["morto", "trono"] or monstro.global_position.distance_to(jogador.global_position) > ALCANCE:
 		return false
 	return monstro.estado != "parado" or monstro.vida < float(monstro._dados.vida) or monstro == jogador.alvo
 

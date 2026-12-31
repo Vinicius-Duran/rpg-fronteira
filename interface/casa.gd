@@ -10,6 +10,7 @@ var id: String = "":
 		if novo == id:
 			return
 		id = novo
+		restante = 0.0 # a contagem era da habilidade que saiu
 		_icone = icone_de(id)
 		queue_redraw()
 var tecla: String = ""

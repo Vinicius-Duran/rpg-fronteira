@@ -110,7 +110,7 @@ func vincular(jogador: Jogador) -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if Jogo.tela_aberta or _jogador == null or _jogador.estado == "caido":
+	if Jogo.tela_aberta or _jogador == null or _jogador.estado in ["caido", "assistindo"]:
 		return
 	for acao: String in TELAS:
 		if evento.is_action_pressed(acao):
