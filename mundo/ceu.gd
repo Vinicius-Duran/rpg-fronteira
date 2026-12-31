@@ -20,6 +20,8 @@ const COR_CEU_NOITE_TOPO := Color(0.03, 0.05, 0.14)
 const COR_CEU_NOITE_HORIZONTE := Color(0.10, 0.14, 0.28)
 const COR_NEBLINA_DIA := Color(0.78, 0.84, 0.80)
 const COR_NEBLINA_NOITE := Color(0.12, 0.16, 0.30)
+const COR_AMBIENTE_DIA := Color(0.55, 0.62, 0.72)
+const COR_AMBIENTE_NOITE := Color(0.10, 0.13, 0.25)
 
 const ROTACAO_DIA := Vector3(-55.0, 35.0, 0.0)
 const ROTACAO_NOITE := Vector3(-18.0, 35.0, 0.0)
@@ -35,12 +37,18 @@ func _ready() -> void:
 	var material := ProceduralSkyMaterial.new()
 	ambiente.sky = Sky.new()
 	ambiente.sky.sky_material = material
-	# A cor do céu muda a cada quadro (fade dia/noite), então o modo automático escolhe REALTIME e
-	# recalcula o cubemap de irradiância inteiro todo quadro — caríssimo (medido: ~12 fps com 8
-	# monstros ativos). INCREMENTAL espalha esse recálculo em vários quadros; a transição leva 60 s
-	# de jogo, então o atraso de alguns quadros no reflexo/luz ambiente é imperceptível.
+	# A cor do céu muda a cada quadro (fade dia/noite): o modo automático escolhe REALTIME e
+	# recalcula o cubemap de irradiância inteiro todo quadro, caro com vários monstros ativos.
+	# INCREMENTAL espalha esse recálculo em vários quadros — mas, como ele só converge depois de
+	# alguns quadros, a luz ambiente dependente do céu (AMBIENT_SOURCE_SKY) saía preta em partes à
+	# sombra logo após a cena carregar, antes do cubemap terminar de convergir. AMBIENT_SOURCE_COLOR
+	# abaixo tira a luz ambiente dessa dependência (ela já não precisa do cubemap do céu, só da cor
+	# interpolada em _atualizar); o próprio céu (o que se vê ao olhar para cima) continua vindo do
+	# ProceduralSkyMaterial normalmente.
 	ambiente.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
-	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.ambient_light_color = COR_AMBIENTE_DIA
+	ambiente.ambient_light_energy = 1.0
 	ambiente.fog_enabled = true
 	ambiente.fog_mode = Environment.FOG_MODE_DEPTH
 	ambiente.fog_depth_begin = DISTANCIA_NEBLINA_INICIO
@@ -82,3 +90,4 @@ func _atualizar(fator_noite: float) -> void:
 	material.ground_horizon_color = material.sky_horizon_color
 	ambiente.fog_light_color = COR_NEBLINA_DIA.lerp(COR_NEBLINA_NOITE, fator_noite)
 	ambiente.fog_light_energy = lerpf(1.0, 0.5, fator_noite)
+	ambiente.ambient_light_color = COR_AMBIENTE_DIA.lerp(COR_AMBIENTE_NOITE, fator_noite)
