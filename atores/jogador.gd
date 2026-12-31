@@ -4,6 +4,7 @@ extends CharacterBody3D
 signal vida_mudou(vida: int, maxima: int)
 signal caiu
 signal pocao_usada
+signal aparou(atacante: Node3D)
 
 const VELOCIDADE_ANDAR := 3.5
 const VELOCIDADE_CORRER := 6.0
@@ -25,13 +26,26 @@ const FATOR_DESACELERACAO_ESQUIVA_PERFEITA := 0.3
 const DURACAO_DESACELERACAO_ESQUIVA_PERFEITA := 1.0
 
 const ALCANCE_LEVE := 2.0
-const ALCANCE_PESADO := 2.4
 const ARCO_JOGADOR := deg_to_rad(120.0)
 const ALCANCE_MIRA := 15.0
 const DURACAO_CONGELAMENTO := 0.06
 const DURACAO_CONGELAMENTO_PESADO := 0.1
-const DURACAO_GUARDA_CLIQUE := 0.2
 const BONUS_ENERGIA_LEVE_ACERTADO := 4.0
+
+# Com o botão ainda apertado o golpe leve desacelera a partir daqui, para a lâmina não acertar antes
+# de se saber se é clique ou carga. Um clique comum dura menos que isto e não sente nada.
+const TEMPO_CLIQUE_CURTO := 0.15
+const RITMO_SEGURANDO := 0.3
+# Sem mira travada, o golpe vira sozinho para o inimigo mais próximo quase à frente.
+const ALCANCE_AJUDA := 3.5
+const ARCO_AJUDA := deg_to_rad(110.0)
+const DISTANCIA_DE_PARAR := 1.0
+const ESCALA_CAMERA_LENTA := 0.35
+const DURACAO_CAMERA_LENTA := 0.35
+const CAMPO_DE_VISAO := 75.0
+# Ângulo entre o polegar e os dedos em que a lâmina sai do punho.
+const INCLINACAO_ESPADA := deg_to_rad(30.0)
+const DURACAO_MAXIMA_FERIDO := 0.6
 
 const CAMINHO_MONSTROS := "res://dados/monstros.json"
 const CAMINHO_ITENS := "res://dados/itens.json"
@@ -41,16 +55,11 @@ const CAMINHO_ITENS := "res://dados/itens.json"
 # reaparecer usa camera_ve para não reaparecer monstro debaixo do nariz do jogador).
 const DISTANCIA_MAXIMA_VISAO := 50.0
 
-# Tempos dos golpes, medidos na animação original (ver plano, "Valores iniciais"). "inicio" é
-# onde a reprodução começa a tocar (o leve 3 pula os primeiros 0,25 s); "janela_de"/"janela_ate"
-# e "livre" também estão em tempo de animação original — por isso descontam "inicio" na hora de
-# comparar com o tempo decorrido desde o clique (ver `_processar_ataque`).
-const GOLPES := {
-	"leve1": {"anim": "Sword_Regular_A", "inicio": 0.0, "janela_de": 0.22, "janela_ate": 0.28, "livre": 0.43, "mult": 1.0},
-	"leve2": {"anim": "Sword_Regular_B", "inicio": 0.0, "janela_de": 0.22, "janela_ate": 0.30, "livre": 0.53, "mult": 1.0},
-	"leve3": {"anim": "Sword_Regular_C", "inicio": 0.25, "janela_de": 0.62, "janela_ate": 0.67, "livre": 0.95, "mult": 1.4},
-	"pesado": {"anim": "Sword_Attack", "inicio": 0.0, "janela_de": 0.38, "janela_ate": 0.47, "livre": 0.90, "mult": 1.8},
-}
+## Números de combate. Em cada golpe, "inicio", "pose" (onde a carga segura), "janela_de",
+## "janela_ate" e "livre" são instantes da animação original, medidos pela velocidade da lâmina;
+## "ritmo" é a velocidade em que ela toca. "avanco" e "salto" em metros, "giro" em graus.
+static var COMBATE: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/combate.json"))
+static var GOLPES: Dictionary = COMBATE.golpes
 
 var vida: int = 100
 var vida_maxima: int = 100
@@ -68,14 +77,23 @@ var suprema_equipada: Habilidade = null
 
 var habilidade_hab1: Habilidade
 var _anexo_mao: BoneAttachment3D
-var _lamina: MeshInstance3D
+var _espada: Espada
+var _contador: ContadorGolpes
 var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
-var _combo_leve: int = 0
+var _combo: int = 0 # golpes leves já dados na sequência
+var _tempo_sem_atacar: float = 0.0
+var _segurando: float = -1.0 # há quanto tempo o botão de ataque está apertado; negativo: solto
+var _carga: float = 0.0
+var _pos_golpe: float = 0.0 # instante da animação original em que o golpe está
+var _frente_golpe: Basis
+var _tempo_protegido: float = 0.0
+var _direcao_passo: Vector3 = Vector3.ZERO
 var _golpe_atual: Dictionary = {}
 var _alvos_acertados: Array[Monstro] = []
 var _clique_guardado: String = ""
 var _tempo_clique_guardado: float = 0.0
+var _tween_camera: Tween
 var _tempo_congelado: float = 0.0
 var _velocidade_anim_salva: float = 1.0
 var _tremor: float = 0.0
@@ -104,14 +122,17 @@ func _ready() -> void:
 	# save real (code review da Tarefa 7, achado 3).
 	if Jogo.partida == null:
 		Jogo.nova(0)
+	_equipar_espada()
 	_sincronizar_com_partida()
 	vida = vida_maxima
 	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
 	_anim.animation_finished.connect(_ao_terminar_animacao)
 	_braco.add_excluded_object(get_rid())
-	_equipar_espada()
+	_contador = ContadorGolpes.new()
+	add_child(_contador)
 	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
-		Aparencia.aplicar(malha)
+		if not _espada.is_ancestor_of(malha):
+			Aparencia.aplicar(malha)
 	# A Partida (com partida.equipadas) só existe a partir da Tarefa 7/8; até lá, a tecla hab1
 	# aciona direto a Respiração da Água, para o autor poder testar a habilidade no portão desta
 	# tarefa (ver "Decisões tomadas" do IMPLEMENTACAO.md). Pública (sem "_") para o HUD ler a
@@ -129,29 +150,28 @@ func _equipar_espada() -> void:
 	anexo.bone_name = "J_Bip_R_Hand"
 	skel.add_child(anexo)
 	_anexo_mao = anexo
-	var lamina := MeshInstance3D.new()
-	var malha := BoxMesh.new()
-	malha.size = Vector3(0.9, 0.05, 0.03)
-	lamina.mesh = malha
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.75, 0.76, 0.78)
-	material.metallic = 0.8
-	material.roughness = 0.3
-	lamina.material_override = material
-	# A espada estende a partir da palma (origem do osso da mão) ao longo do eixo local que
-	# aponta para os dedos (ver ferramentas/_debugmao2.gd: filhos da mão têm local.x ≈ +0,07).
-	lamina.position = Vector3(0.47, 0.0, 0.0)
-	anexo.add_child(lamina)
-	_lamina = lamina
+	_espada = Espada.new()
+	# Na mão, +X aponta para os dedos e -Z para o polegar: a lâmina (+Y da espada) sai do punho pelo
+	# lado do polegar, com o fio voltado para onde os dedos apontam.
+	var lamina := Vector3(sin(INCLINACAO_ESPADA), 0.0, -cos(INCLINACAO_ESPADA))
+	_espada.basis = Basis(Vector3(cos(INCLINACAO_ESPADA), 0.0, sin(INCLINACAO_ESPADA)), lamina, Vector3.UP)
+	_espada.position = Vector3(0.06, -0.02, 0.0) + lamina * 0.08
+	anexo.add_child(_espada)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0 # sair da cena no meio da câmera lenta do aparo não pode deixar o jogo lento
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Jogo.tela_aberta:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
 		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE
 	if event.is_action_pressed("leve"):
+		_segurando = 0.0
 		atacar("leve")
-	elif event.is_action_pressed("pesado"):
-		atacar("pesado")
+	elif event.is_action_pressed("aparar"):
+		aparar(_direcao_entrada())
 	elif event.is_action_pressed("esquiva"):
 		esquivar(_direcao_movimento_atual())
 	elif event.is_action_pressed("pular"):
@@ -162,6 +182,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		habilidade_hab1.usar(self)
 
 func _physics_process(delta: float) -> void:
+	# Consultado aqui, e não pelo evento de soltar: ele se perde se a janela perder o foco.
+	if _segurando >= 0.0:
+		_segurando = _segurando + delta if Input.is_action_pressed("leve") and not Jogo.tela_aberta else -1.0
 	if _tempo_congelado > 0.0:
 		_tempo_congelado = maxf(_tempo_congelado - delta, 0.0)
 		if _tempo_congelado == 0.0:
@@ -171,6 +194,7 @@ func _physics_process(delta: float) -> void:
 		_tempo_clique_guardado = maxf(_tempo_clique_guardado - delta, 0.0)
 		if _tempo_clique_guardado == 0.0:
 			_clique_guardado = ""
+	_tempo_protegido = maxf(_tempo_protegido - delta, 0.0)
 	folego.avancar(delta)
 	energia.avancar(delta)
 	# "velocity.y <= 0": no quadro do pulo o corpo ainda está no chão, e zerar aqui o cancelaria.
@@ -180,12 +204,25 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVIDADE * delta
 	match estado:
 		"livre":
+			_tempo_sem_atacar += delta
+			if _tempo_sem_atacar > float(COMBATE.sequencia_zera):
+				_combo = 0
 			_mover(delta)
 		"esquivando":
 			_processar_esquiva(delta)
 		"atacando":
-			_processar_ataque(delta)
 			_parar_no_chao()
+			_processar_ataque(delta)
+		"carregando":
+			_parar_no_chao()
+			_processar_carga(delta)
+		"aparando":
+			_processar_aparo(delta)
+		"ferido":
+			_parar_no_chao()
+			_tempo_estado += delta
+			if _tempo_estado > DURACAO_MAXIMA_FERIDO:
+				estado = "livre"
 		_:
 			_parar_no_chao()
 	move_and_slide()
@@ -213,28 +250,26 @@ func _parar_no_chao() -> void:
 		velocity.z = 0.0
 
 func _direcao_movimento_atual() -> Vector3:
-	var entrada := Vector2(
-		Input.get_action_strength("direita") - Input.get_action_strength("esquerda"),
-		Input.get_action_strength("tras") - Input.get_action_strength("frente")
-	)
-	if entrada.length() == 0.0:
-		return -_visual.basis.z
+	var direcao := _direcao_entrada()
+	return direcao if direcao != Vector3.ZERO else -_visual.basis.z
+
+## Para onde as teclas de andar apontam, em relação à câmera. Zero se nenhuma estiver apertada.
+func _direcao_entrada() -> Vector3:
+	if Jogo.tela_aberta:
+		return Vector3.ZERO
+	var entrada := Input.get_vector("esquerda", "direita", "frente", "tras")
 	return (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 
 func _mover(delta: float) -> void:
-	var entrada := Vector2(
-		Input.get_action_strength("direita") - Input.get_action_strength("esquerda"),
-		Input.get_action_strength("tras") - Input.get_action_strength("frente")
-	)
-	if entrada.length() == 0.0:
+	var direcao := _direcao_entrada()
+	if direcao == Vector3.ZERO:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if _no_ar:
 			_animar_no_ar()
-		elif not _tocando("Jump_Land"):
+		elif not _tocando("Jump_Land") and not _terminando_golpe():
 			_tocar_animacao("Sword_Idle", true)
 		return
-	var direcao := (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
 	var velocidade := VELOCIDADE_CORRER if correndo else VELOCIDADE_ANDAR
 	velocity.x = direcao.x * velocidade
@@ -248,6 +283,10 @@ func _mover(delta: float) -> void:
 	else:
 		_tocar_animacao("Jog_Fwd" if correndo else "Walk", true)
 
+## Parado depois do golpe, o corpo termina o movimento em vez de cortar para a postura de espera.
+func _terminando_golpe() -> bool:
+	return not _golpe_atual.is_empty() and _tocando(_golpe_atual["anim"])
+
 func _animar_no_ar() -> void:
 	if not _tocando("Jump_Start"):
 		_tocar_animacao("Jump_Loop", true)
@@ -256,7 +295,7 @@ func _tocando(nome: StringName) -> bool:
 	return _anim.is_playing() and _anim.current_animation == nome
 
 func pular() -> bool:
-	if estado == "atacando":
+	if estado in ["atacando", "aparando", "esquivando"]:
 		_guardar_clique("pular")
 		return false
 	if estado != "livre" or not is_on_floor():
@@ -273,13 +312,17 @@ func _processar_esquiva(delta: float) -> void:
 	velocity.x = _direcao_esquiva.x * VELOCIDADE_ESQUIVA
 	velocity.z = _direcao_esquiva.z * VELOCIDADE_ESQUIVA
 	if _tempo_estado >= DURACAO_ESQUIVA:
-		estado = "livre"
+		_liberar()
 
 func esquivar(direcao: Vector3) -> bool:
-	if estado != "livre" or _no_ar:
+	if _comprometido():
+		_guardar_clique("esquiva")
+		return false
+	if not estado in ["livre", "atacando", "carregando"] or _no_ar:
 		return false
 	if not folego.gastar(CUSTO_ESQUIVA):
 		return false
+	_encerrar_golpe()
 	var plano := Vector3(direcao.x, 0.0, direcao.z)
 	_direcao_esquiva = plano.normalized() if plano.length() > 0.0 else -_visual.basis.z
 	estado = "esquivando"
@@ -292,92 +335,301 @@ func esquivar(direcao: Vector3) -> bool:
 	return true
 
 func atacar(tipo: String) -> bool:
-	if estado == "atacando":
+	if estado in ["atacando", "aparando", "esquivando"]:
 		_guardar_clique(tipo)
 		return false
 	if estado != "livre":
 		return false
-	_iniciar_golpe(tipo)
+	if tipo == "leve":
+		_combo += 1
+		_iniciar_golpe("leve%d" % _combo)
+		_combo %= 5
+	else:
+		_iniciar_golpe(_finalizador())
+		_combo = 0
 	return true
+
+## Segurar no meio da sequência dá um golpe pesado diferente conforme quantos leves já saíram.
+func _finalizador() -> String:
+	return COMBATE.finalizadores[_combo]
+
+## Golpe pesado com a lâmina ainda por descer: nem esquiva nem aparo o cancelam.
+func _comprometido() -> bool:
+	return estado == "atacando" and _golpe_atual.get("pesado", false) and _pos_golpe <= float(_golpe_atual["janela_ate"])
 
 func _guardar_clique(acao: String) -> void:
 	_clique_guardado = acao
-	_tempo_clique_guardado = DURACAO_GUARDA_CLIQUE
+	_tempo_clique_guardado = float(COMBATE.guarda_clique)
 
-func _iniciar_golpe(tipo: String) -> void:
-	var chave := tipo
-	if tipo == "leve":
-		chave = "leve%d" % (_combo_leve + 1)
-		_combo_leve = (_combo_leve + 1) % 3
-	else:
-		_combo_leve = 0
+## Devolve o controle e executa o que o jogador apertou enquanto não podia agir.
+func _liberar() -> void:
+	_encerrar_golpe()
+	estado = "livre"
+	_tempo_sem_atacar = 0.0
+	var guardado := _clique_guardado
+	_clique_guardado = ""
+	_tempo_clique_guardado = 0.0
+	match guardado:
+		"pular":
+			pular()
+		"esquiva":
+			esquivar(_direcao_movimento_atual())
+		"aparar":
+			aparar(_direcao_entrada())
+		"leve":
+			if _segurando >= float(COMBATE.segurar) and is_on_floor():
+				_iniciar_carga()
+			else:
+				atacar("leve")
+		"pesado":
+			atacar("pesado")
+
+## Desfaz o que o golpe mexeu no corpo. Todo caminho que sai de um golpe passa por aqui.
+func _encerrar_golpe() -> void:
+	if estado in ["atacando", "carregando"]:
+		_visual.basis = _frente_golpe
+	_visual.position.y = 0.0
+	_anim.speed_scale = 1.0
+	_velocidade_anim_salva = 1.0
+	_carga = 0.0
+	_espada.definir_carga(0.0)
+	_espada.parar_de_riscar()
+
+func _virar_para_o_golpe() -> void:
+	var direcao := _direcao_movimento_atual()
+	var mirado := alvo if alvo != null and is_instance_valid(alvo) and alvo.estado != "morto" else _inimigo_a_frente(direcao)
+	if mirado != null:
+		direcao = mirado.global_position - global_position
+		direcao.y = 0.0
+	if direcao.length() > 0.01:
+		_visual.basis = Basis.looking_at(direcao, Vector3.UP) # ver achado 1 em _mover
+	_frente_golpe = _visual.basis
+
+func _inimigo_a_frente(direcao: Vector3) -> Monstro:
+	var melhor: Monstro = null
+	var menor := ALCANCE_AJUDA
+	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
+		var ate := monstro.global_position - global_position
+		ate.y = 0.0
+		if monstro.estado != "morto" and ate.length() < menor and ate.angle_to(direcao) <= ARCO_AJUDA / 2.0:
+			menor = ate.length()
+			melhor = monstro
+	return melhor
+
+func _iniciar_golpe(chave: String, carga: float = 0.0) -> void:
 	var golpe: Dictionary = GOLPES[chave]
+	var da_pose := estado == "carregando"
+	_encerrar_golpe()
 	estado = "atacando"
-	_tempo_estado = 0.0
 	_golpe_atual = golpe
+	_carga = carga
 	_alvos_acertados.clear()
-	# Mira travada: vira para o alvo ao iniciar o golpe. Sem isso, o arco de 120° quase nunca
-	# alcançaria o inimigo travado (decisão registrada em "Decisões tomadas").
-	if alvo != null and is_instance_valid(alvo) and alvo.estado != "morto":
-		var direcao_alvo := alvo.global_position - global_position
-		direcao_alvo.y = 0.0
-		if direcao_alvo.length() > 0.01:
-			_visual.basis = Basis.looking_at(direcao_alvo, Vector3.UP) # ver achado 1 em _mover
-	_tocar_animacao(golpe["anim"])
-	var inicio: float = golpe["inicio"]
-	if inicio > 0.0:
-		_anim.seek(inicio, true)
+	if chave == "aparo":
+		_frente_golpe = _visual.basis # já virado para quem foi aparado
+	else:
+		_virar_para_o_golpe()
+	_pos_golpe = float(golpe["pose"] if da_pose else golpe["inicio"])
+	_anim.play(golpe["anim"], 0.1, float(golpe.get("ritmo", 1.0)))
+	_anim.seek(_pos_golpe, true)
 
 func _processar_ataque(delta: float) -> void:
-	_tempo_estado += delta
-	var golpe: Dictionary = _golpe_atual
-	var inicio: float = golpe["inicio"]
-	var janela_de: float = golpe["janela_de"] - inicio
-	var janela_ate: float = golpe["janela_ate"] - inicio
-	var livre: float = golpe["livre"] - inicio
-	if _tempo_estado >= janela_de and _tempo_estado <= janela_ate:
-		var mult: float = golpe["mult"]
-		_tentar_acertar(mult, mult >= 1.8)
-	if _tempo_estado >= livre:
-		estado = "livre"
-		if _clique_guardado != "":
-			var guardado := _clique_guardado
-			_clique_guardado = ""
-			_tempo_clique_guardado = 0.0
-			if guardado == "pular":
-				pular()
-			else:
-				atacar(guardado)
+	var golpe := _golpe_atual
+	var janela_de := float(golpe["janela_de"])
+	var janela_ate := float(golpe["janela_ate"])
+	var freio := 1.0
+	if _segurando > TEMPO_CLIQUE_CURTO and _pos_golpe < janela_de and not golpe.get("pesado", false) and is_on_floor():
+		if _segurando >= float(COMBATE.segurar) and golpe != GOLPES.aparo:
+			_combo = posmod(_combo - 1, 5) # o leve que virou carga não conta na sequência
+			_iniciar_carga()
+			return
+		freio = RITMO_SEGURANDO
+	_anim.speed_scale = freio
+	var antes := _pos_golpe
+	_pos_golpe += delta * float(golpe.get("ritmo", 1.0)) * freio
+	# Do começo do golpe ao fim da janela: o corpo avança, gira e salta junto com a lâmina.
+	var inicio := float(golpe.get("pose", golpe["inicio"]))
+	var feito := clampf((_pos_golpe - inicio) / (janela_ate - inicio), 0.0, 1.0)
+	var feito_antes := clampf((antes - inicio) / (janela_ate - inicio), 0.0, 1.0)
+	_visual.basis = _frente_golpe.rotated(Vector3.UP, deg_to_rad(float(golpe.get("giro", 0.0))) * smoothstep(inicio, float(golpe.get("giro_ate", janela_ate)), _pos_golpe))
+	_visual.position.y = float(golpe.get("salto", 0.0)) * sin(PI * minf(feito * 1.15, 1.0))
+	if is_on_floor() and feito > feito_antes and not _colado_no_inimigo():
+		var avanco := -_frente_golpe.z * float(golpe.get("avanco", 0.0)) * (feito - feito_antes) / delta
+		velocity.x = avanco.x
+		velocity.z = avanco.z
+	# Compara com o quadro anterior: numa janela curta, um quadro lento pularia por cima dela inteira.
+	if _pos_golpe >= janela_de and antes <= janela_ate:
+		_tentar_acertar(golpe)
+	if golpe.has("onda") and antes < janela_ate and _pos_golpe >= janela_ate:
+		_tremor = 2.0
+		EfeitosCombate.onda(get_tree().root, global_position, float(golpe["onda"]), Espada.COR_FORTE)
+	# O rastro só nasce quando a lâmina dispara; o recuo do braço não risca nada.
+	if _pos_golpe >= janela_de - 0.07 and antes < janela_ate:
+		_espada.riscar(Espada.COR_FORTE if golpe.get("forte", false) else Espada.COR_LEVE)
+	elif _pos_golpe >= janela_ate + 0.05:
+		_espada.parar_de_riscar()
+	if _pos_golpe >= float(golpe["livre"]):
+		_liberar()
 
-func _tentar_acertar(mult: float, interrompe: bool) -> void:
-	# A espada atinge todo inimigo vivo dentro do alcance e do arco de 120° à frente — com ou sem
-	# mira travada. A mira só decide o alvo da câmera/UI e, pelo `_iniciar_golpe`, para onde o
-	# personagem vira ao golpear; ela nunca restringe quem a lâmina alcança (ver "Decisões
-	# tomadas").
-	var alcance := ALCANCE_PESADO if interrompe else ALCANCE_LEVE
-	for monstro in get_tree().get_nodes_in_group("monstros"):
+## O avanço do golpe para antes de empurrar quem está na frente.
+func _colado_no_inimigo() -> bool:
+	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
+		var ate := monstro.global_position - global_position
+		if monstro.estado != "morto" and ate.length() < DISTANCIA_DE_PARAR and ate.dot(-_frente_golpe.z) > 0.0:
+			return true
+	return false
+
+func _iniciar_carga() -> void:
+	_encerrar_golpe()
+	estado = "carregando"
+	_golpe_atual = GOLPES[_finalizador()]
+	_virar_para_o_golpe()
+	_anim.play(_golpe_atual["anim"], 0.12, 0.0)
+	_anim.seek(float(_golpe_atual["pose"]), true)
+
+func _processar_carga(delta: float) -> void:
+	var antes := _carga
+	_carga = minf(_carga + delta / float(COMBATE.carga_cheia), 1.0)
+	_espada.definir_carga(_carga)
+	_virar_para_o_golpe()
+	if _carga == 1.0 and antes < 1.0:
+		EfeitosCombate.clarao(_espada, Vector3.UP * _espada.comprimento * 0.7, 1.4, Espada.COR_FORTE, 0.3)
+	if _segurando < 0.0:
+		var chave := _finalizador()
+		_combo = 0
+		_iniciar_golpe(chave, _carga)
+
+## Botão direito: um passo rápido na direção das teclas, ou a guarda firme no lugar sem direção. O
+## golpe recebido nos primeiros instantes é devolvido (ver `_devolver_golpe`); errar custa fôlego e
+## deixa o herói exposto até o fim do movimento.
+func aparar(direcao: Vector3) -> bool:
+	if _comprometido():
+		_guardar_clique("aparar")
+		return false
+	if not estado in ["livre", "atacando", "carregando"]:
+		return false
+	if not folego.gastar(float(COMBATE.aparo.custo_folego)):
+		return false
+	_encerrar_golpe()
+	estado = "aparando"
+	_tempo_estado = 0.0
+	_direcao_passo = direcao
+	var ameaca := _inimigo_mais_perto(ALCANCE_AJUDA)
+	var frente := ameaca.global_position - global_position if ameaca else direcao
+	frente.y = 0.0
+	if frente.length() > 0.01:
+		_visual.basis = Basis.looking_at(frente, Vector3.UP)
+	_anim.play("Sword_Block", 0.05, 1.6)
+	_anim.seek(0.08, true)
+	EfeitosCombate.clarao(_espada, Vector3.UP * _espada.comprimento * 0.6, 0.6, Espada.COR_LEVE, 0.2)
+	return true
+
+func _inimigo_mais_perto(alcance: float) -> Monstro:
+	var melhor: Monstro = null
+	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
+		var distancia := global_position.distance_to(monstro.global_position)
+		if monstro.estado != "morto" and distancia < alcance:
+			alcance = distancia
+			melhor = monstro
+	return melhor
+
+func _processar_aparo(delta: float) -> void:
+	_tempo_estado += delta
+	_parar_no_chao()
+	var resta := 1.0 - _tempo_estado / float(COMBATE.aparo.duracao_passo)
+	if resta > 0.0 and is_on_floor():
+		velocity.x = _direcao_passo.x * float(COMBATE.aparo.velocidade_passo)
+		velocity.z = _direcao_passo.z * float(COMBATE.aparo.velocidade_passo)
+	if _tempo_estado >= float(COMBATE.aparo.duracao):
+		_liberar()
+
+func _devolver_golpe(dano: int, atacante: Node3D) -> void:
+	var regra: Dictionary = COMBATE.aparo
+	folego.repor(float(regra.custo_folego))
+	energia.repor(float(regra.energia))
+	_tempo_protegido = float(regra.protegido)
+	var ponto := global_position + Vector3.UP * 1.2 - _visual.basis.z * 0.6
+	if atacante != null:
+		var direcao := atacante.global_position - global_position
+		direcao.y = 0.0
+		if direcao.length() > 0.01:
+			_visual.basis = Basis.looking_at(direcao, Vector3.UP)
+			ponto = global_position + Vector3.UP * 1.2 + direcao.limit_length(0.7)
+	_iniciar_golpe("aparo")
+	if atacante is Monstro:
+		atacante.atordoar(float(regra.atordoa))
+		atacante.empurrar(-_visual.basis.z * float(regra.empurrao))
+		ferir(atacante, roundi(dano * float(regra.devolucao)), false, EfeitosCombate.COR_APARO)
+		atacante.congelar(0.05)
+	congelar(0.05)
+	EfeitosCombate.clarao(get_tree().root, ponto, 2.6, EfeitosCombate.COR_APARO, 0.35)
+	EfeitosCombate.faiscas(get_tree().root, ponto, Vector3.UP - _visual.basis.z, 28, EfeitosCombate.COR_APARO, 10.0)
+	EfeitosCombate.som_aparo(get_tree().root, ponto)
+	_tremor = 1.5
+	_aproximar_camera(12.0, 0.4)
+	Engine.time_scale = ESCALA_CAMERA_LENTA
+	get_tree().create_timer(DURACAO_CAMERA_LENTA, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	aparou.emit(atacante)
+
+## Fecha o campo de visão num golpe e volta devagar.
+func _aproximar_camera(graus: float, duracao: float) -> void:
+	if _tween_camera:
+		_tween_camera.kill()
+	_tween_camera = create_tween().set_ignore_time_scale()
+	_tween_camera.tween_property(_camera, "fov", CAMPO_DE_VISAO - graus, duracao * 0.2).set_ease(Tween.EASE_OUT)
+	_tween_camera.tween_property(_camera, "fov", CAMPO_DE_VISAO, duracao * 0.8).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+
+func _tentar_acertar(golpe: Dictionary) -> void:
+	# A espada atinge todo inimigo vivo dentro do alcance e do arco à frente — com ou sem mira
+	# travada. A mira só decide o alvo da câmera/UI e para onde o personagem vira ao golpear; ela
+	# nunca restringe quem a lâmina alcança (ver "Decisões tomadas").
+	var alcance := float(golpe.get("alcance", ALCANCE_LEVE))
+	var arco := deg_to_rad(float(golpe.get("arco_graus", rad_to_deg(ARCO_JOGADOR))))
+	var pesado: bool = golpe.get("pesado", false)
+	var interrompe: bool = golpe.get("interrompe", false)
+	var girado := _visual.basis
+	_visual.basis = _frente_golpe # o arco conta a partir da frente do golpe, não do corpo girando
+	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto" or monstro in _alvos_acertados:
 			continue
 		if global_position.distance_to(monstro.global_position) > alcance:
 			continue
-		if not _no_arco(monstro.global_position):
+		if not no_arco_frontal(monstro.global_position, arco):
 			continue
 		_alvos_acertados.append(monstro)
-		var dano := Combate.dano(dano_base, nivel, mult)
-		monstro.receber_golpe(dano, self, interrompe)
-		if monstro.estado == "morto":
-			registrar_abate(monstro)
+		var mult := float(golpe["mult"]) * (1.0 + _carga * float(COMBATE.bonus_carga))
+		var critico := pesado and monstro.aproveitar_atordoado()
+		if critico:
+			mult *= float(COMBATE.dano_em_atordoado)
+		var direcao := monstro.global_position - global_position
+		direcao.y = 0.0
+		monstro.empurrar(direcao.normalized() * float(golpe.get("empurrao", 0.0)))
+		var forte: bool = golpe.get("forte", false)
+		var cor := Espada.COR_FORTE if forte else Espada.COR_LEVE
+		ferir(monstro, Combate.dano(dano_base, nivel, mult), interrompe, cor if forte else Color.WHITE, 1.8 if critico else 1.0)
 		if not interrompe:
 			energia.repor(BONUS_ENERGIA_LEVE_ACERTADO)
-		var duracao := DURACAO_CONGELAMENTO_PESADO if interrompe else DURACAO_CONGELAMENTO
+		var duracao := DURACAO_CONGELAMENTO_PESADO if forte else DURACAO_CONGELAMENTO
 		congelar(duracao)
 		monstro.congelar(duracao)
-		monstro.flash()
-		_tremor = 1.0
-		NumeroDano.mostrar(get_tree().root, monstro.global_position, dano)
+		_tremor = 1.6 if forte else 1.0
+		if critico:
+			_aproximar_camera(8.0, 0.35)
+		var ponto := monstro.global_position + Vector3.UP * minf(1.1, monstro.altura() * 0.6) - direcao.normalized() * 0.3
+		EfeitosCombate.clarao(get_tree().root, ponto, 1.7 if forte else 1.0, cor, 0.22)
+		EfeitosCombate.faiscas(get_tree().root, ponto, direcao.normalized() + Vector3.UP * 0.4, 16 if forte else 8, cor)
+	_visual.basis = girado
 
-func _no_arco(alvo_global: Vector3) -> bool:
-	return no_arco_frontal(alvo_global, ARCO_JOGADOR)
+## Pública: o único caminho do dano do herói a um monstro (espada, aparo e habilidades). Fere, pisca,
+## mostra o número, conta o golpe e registra o abate.
+func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = Color.WHITE, escala_numero: float = 1.0) -> void:
+	if monstro.estado == "morto":
+		return
+	monstro.receber_golpe(dano, self, interrompe)
+	if monstro.estado == "morto":
+		registrar_abate(monstro)
+	monstro.flash()
+	NumeroDano.mostrar(get_tree().root, monstro.global_position, dano, cor, escala_numero)
+	_contador.somar(dano)
 
 ## Pública para habilidades (ex.: Respiração da Água, com arco próprio de 180°) reaproveitarem o
 ## mesmo cone frontal do golpe de espada, sem duplicar a conta do ângulo.
@@ -416,9 +668,8 @@ func anexar_na_mao(no: Node3D) -> void:
 ## da Água) sem duplicar o controle do AnimationPlayer em cada habilidade. `inicio` pula os
 ## primeiros segundos da animação, como o próprio combo do jogador já faz para o leve 3 (GOLPES).
 func tocar_animacao_de_golpe(nome: StringName, inicio: float = 0.0) -> void:
-	_tocar_animacao(nome)
-	if inicio > 0.0:
-		_anim.seek(inicio, true)
+	_anim.play(nome) # sem _tocar_animacao: o fim do golpe anterior pode ser esta mesma animação
+	_anim.seek(inicio, true)
 
 ## Pública para habilidades saberem em que ponto da animação do golpe atual o jogador está (ex.:
 ## a Respiração da Água decide a janela de acerto e quando devolver o controle por isso — ver
@@ -430,15 +681,9 @@ func tocar_animacao_de_golpe(nome: StringName, inicio: float = 0.0) -> void:
 func posicao_na_animacao() -> float:
 	return _anim.current_animation_position
 
-## Pública para habilidades desenharem um rastro real da lâmina (ex.: a fita da Respiração da
-## Água — ver code review do ciclo 1, achado 3): hilt e ponta em posição global, lidos da mesma
-## espada montada em `_equipar_espada`, para o rastro acompanhar o braço de verdade quadro a
-## quadro, em vez de ficar preso a um plano fixo do osso.
-func pontos_lamina() -> Array[Vector3]:
-	var meio_comprimento: float = (_lamina.mesh as BoxMesh).size.x / 2.0
-	var centro: float = _lamina.position.x
-	var t := _anexo_mao.global_transform
-	return [t * Vector3(centro - meio_comprimento, 0.0, 0.0), t * Vector3(centro + meio_comprimento, 0.0, 0.0)]
+## Pública: a espada na mão, para habilidades riscarem o rastro dela na cor que quiserem.
+func espada() -> Espada:
+	return _espada
 
 func congelar(segundos: float) -> void:
 	if _tempo_congelado <= 0.0:
@@ -470,12 +715,18 @@ func _travar_mira() -> void:
 	alvo = melhor
 
 func receber_golpe(dano: int, origem: Node3D) -> void:
+	if estado == "aparando" and _tempo_estado <= float(COMBATE.aparo.janela):
+		_devolver_golpe(dano, origem)
+		return
 	if estado == "esquivando" and _tempo_estado <= JANELA_ESQUIVA_PERFEITA:
 		energia.repor(BONUS_ENERGIA_ESQUIVA_PERFEITA)
 		if origem is Monstro:
 			origem.desacelerar(FATOR_DESACELERACAO_ESQUIVA_PERFEITA, DURACAO_DESACELERACAO_ESQUIVA_PERFEITA)
-	if invulneravel or estado == "caido":
+	if invulneravel or _tempo_protegido > 0.0 or estado == "caido":
 		return
+	_encerrar_golpe()
+	_combo = 0
+	_contador.zerar()
 	vida = maxi(vida - dano, 0)
 	_tremor = 1.5
 	vida_mudou.emit(vida, vida_maxima)
@@ -485,12 +736,14 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 		caiu.emit()
 	else:
 		estado = "ferido"
+		_tempo_estado = 0.0
 		_tocar_animacao("Hit_Chest")
 
 ## Pública: Mundo.levar_para_pousada() chama isto na derrota e ao carregar uma partida salva —
 ## cura cheio e tira do estado "caido", emitindo vida_mudou (senão a barra do HUD não atualiza).
 func curar_completamente() -> void:
 	vida = vida_maxima
+	_encerrar_golpe()
 	estado = "livre"
 	_tocar_animacao("Sword_Idle", true)
 	vida_mudou.emit(vida, vida_maxima)
@@ -519,6 +772,7 @@ func _sincronizar_com_partida() -> void:
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
 	var espada: Dictionary = itens.espadas[partida.inventario.espada - 1]
 	dano_base = int(espada.dano)
+	_espada.vestir(espada)
 
 ## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
 func reequipar() -> void:
