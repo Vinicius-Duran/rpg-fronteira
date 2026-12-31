@@ -307,3 +307,31 @@ func test_sair_no_meio_da_cacada_tira_a_musica_de_chefe() -> bool:
 		print(ouvidas)
 		return false
 	return true
+
+func test_monstros_comuns_tem_voz() -> bool:
+	for cena_de: Array in [["goblin", "monstro"], ["bruto", "bruto"], ["coelho", "coelho"]]:
+		var arena: Node3D = load("res://mundo/arena.tscn").instantiate()
+		_arvore().root.add_child(arena)
+		await _avancar(0.1)
+		for outro in _arvore().get_nodes_in_group("monstros"):
+			outro.free()
+		var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
+		jogador.invulneravel = true
+		var monstro: Monstro = load("res://atores/%s.tscn" % cena_de[1]).instantiate()
+		monstro.position = jogador.global_position + Vector3(0.0, 0.0, 1.5)
+		arena.add_child(monstro)
+		_som()._ultima_vez.clear()
+		var ouvidos := _anotar()
+		for i in 600:
+			await _arvore().physics_frame
+			if not ouvidos.is_empty():
+				break
+		monstro.receber_golpe(1, jogador, false)
+		monstro.receber_golpe(99999, jogador, false)
+		_parar_de_anotar()
+		await _destruir(arena)
+		var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789"))
+		if vozes != [cena_de[0] + "_ataque", cena_de[0] + "_dor", cena_de[0] + "_morte"]:
+			print(cena_de[0], vozes)
+			return false
+	return true
