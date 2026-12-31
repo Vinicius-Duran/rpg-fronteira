@@ -12,6 +12,10 @@ script = ExtResource("1_mundo")
 
 [node name="Navegacao" type="NavigationRegion3D" parent="."]
 
+[node name="Jogador" parent="." instance=ExtResource("5_jogador")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 25)
+
 [node name="Firstia" parent="." instance=ExtResource("2_firstia")]
 
 [node name="Floresta" parent="." instance=ExtResource("3_floresta")]
@@ -24,9 +28,5 @@ transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81
 shadow_enabled = true
 
 [node name="Ambiente" type="WorldEnvironment" parent="Ceu"]
-
-[node name="Jogador" parent="." instance=ExtResource("5_jogador")]
-unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 25)
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
