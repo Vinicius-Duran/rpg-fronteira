@@ -7,6 +7,7 @@ radius = 0.3
 height = 1.7
 
 [node name="Morador" type="AnimatableBody3D"]
+collision_layer = 2
 sync_to_physics = false
 script = ExtResource("1")
 
