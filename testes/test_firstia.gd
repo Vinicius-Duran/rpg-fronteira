@@ -75,6 +75,7 @@ func test_postos_livres_e_separados() -> bool:
 	var pontos: Array = firstia.get_node("Postos").get_children()
 	var tudo := pontos.size() == 10
 	pontos.append(firstia.get_node("PontoPousada"))
+	pontos.append(firstia.get_node("Cama"))
 	for ponto: Node3D in pontos:
 		var busca := PhysicsShapeQueryParameters3D.new()
 		busca.shape = corpo
@@ -129,3 +130,33 @@ func test_camera_encosta_na_muralha_da_cidade() -> bool:
 	var no_portao: bool = await encurtou.call(Vector3(0.0, 0.0, 39.5), 0.0)
 	await _destruir(cena["mundo"])
 	return por_dentro and por_fora and not no_portao
+
+func test_rotas_dos_passantes_livres_e_fechadas() -> bool:
+	var cena := await _preparar_mundo()
+	var firstia: Node3D = cena["mundo"].get_node("Firstia")
+	cena["jogador"].global_position = Vector3(0.0, 0.0, 60.0)
+	await _avancar(0.1)
+	var folga := CylinderShape3D.new()
+	folga.radius = 0.6
+	folga.height = 1.6
+	var busca := PhysicsShapeQueryParameters3D.new()
+	busca.shape = folga
+	busca.collision_mask = 3
+	var rotas: Array = firstia.get_node("Rotas").get_children()
+	var tudo := rotas.size() == 6
+	for rota: Path3D in rotas:
+		var curva := rota.curve
+		if curva.get_baked_length() < 30.0 or curva.get_point_position(0) != curva.get_point_position(curva.point_count - 1):
+			tudo = false
+		for i in int(curva.get_baked_length() / 0.4):
+			var ponto := rota.to_global(curva.sample_baked(i * 0.4))
+			busca.transform.origin = ponto + Vector3.UP
+			for toque in firstia.get_world_3d().direct_space_state.intersect_shape(busca):
+				print("    %s em %s toca %s" % [rota.name, ponto, toque["collider"].name])
+				tudo = false
+			for posto: Node3D in firstia.get_node("Postos").get_children():
+				if posto.global_position.distance_to(ponto) < 1.0:
+					print("    %s em %s passa por cima de %s" % [rota.name, ponto, posto.name])
+					tudo = false
+	await _destruir(cena["mundo"])
+	return tudo

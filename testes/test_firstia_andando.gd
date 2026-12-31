@@ -78,6 +78,10 @@ func test_escada_da_pousada_leva_ao_quarto() -> bool:
 	var jogador: Jogador = cena["jogador"]
 	await _andar(jogador, Vector3(-11.85, 0.0, 12.9), 180.0, 2.4)
 	var subiu := jogador.global_position.y > 2.9 and jogador.is_on_floor()
+	# Do alto da escada até a cama: um passo para dentro do quarto e depois para o lado.
+	await _andar(jogador, jogador.global_position, -90.0, 0.8)
+	var cama: Vector3 = cena["mundo"].get_node("Firstia/Cama").global_position
+	subiu = subiu and jogador.global_position.distance_to(cama) < 1.5
 	await _destruir(cena["mundo"])
 	return subiu
 
