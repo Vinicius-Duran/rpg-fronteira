@@ -1,0 +1,138 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://mundo/grupo.gd" id="1_grupo"]
+[ext_resource type="PackedScene" path="res://mundo/bau.tscn" id="2_bau"]
+[ext_resource type="PackedScene" path="res://mundo/carroca.tscn" id="3_carroca"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_borda"]
+albedo_color = Color(0.32, 0.5, 0.26, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_borda"]
+material = SubResource("StandardMaterial3D_borda")
+size = Vector3(90, 0.4, 115)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_borda"]
+size = Vector3(90, 0.4, 115)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fundo"]
+albedo_color = Color(0.22, 0.4, 0.22, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fundo"]
+material = SubResource("StandardMaterial3D_fundo")
+size = Vector3(110, 0.4, 140)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fundo"]
+size = Vector3(110, 0.4, 140)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_clareira"]
+albedo_color = Color(0.4, 0.58, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_clareira"]
+material = SubResource("StandardMaterial3D_clareira")
+size = Vector3(140, 0.4, 55)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_clareira"]
+size = Vector3(140, 0.4, 55)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pedra"]
+albedo_color = Color(0.45, 0.44, 0.42, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rocha"]
+material = SubResource("StandardMaterial3D_pedra")
+size = Vector3(2.2, 1.8, 2.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rocha"]
+size = Vector3(2.2, 1.8, 2.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_plataforma"]
+material = SubResource("StandardMaterial3D_pedra")
+size = Vector3(3.0, 1.6, 3.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_plataforma"]
+size = Vector3(3.0, 1.6, 3.0)
+
+[node name="Floresta" type="Node3D"]
+
+[node name="ChaoBorda" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 97.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ChaoBorda"]
+mesh = SubResource("BoxMesh_borda")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChaoBorda"]
+shape = SubResource("BoxShape3D_borda")
+
+[node name="ChaoFundo" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 225)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ChaoFundo"]
+mesh = SubResource("BoxMesh_fundo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChaoFundo"]
+shape = SubResource("BoxShape3D_fundo")
+
+[node name="ChaoClareira" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 322.5)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="ChaoClareira"]
+mesh = SubResource("BoxMesh_clareira")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChaoClareira"]
+shape = SubResource("BoxShape3D_clareira")
+
+[node name="GrupoTrilha" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 70)
+script = ExtResource("1_grupo")
+ids = Array[String](["goblin", "goblin"])
+nome_grupo = "trilha"
+
+[node name="GrupoCoelhos" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 90)
+script = ExtResource("1_grupo")
+ids = Array[String](["coelho", "coelho", "coelho", "coelho", "coelho"])
+nome_grupo = "coelhos_borda"
+
+[node name="GrupoGoblinsFundo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 190)
+script = ExtResource("1_grupo")
+ids = Array[String](["goblin", "goblin"])
+nome_grupo = "goblins_fundo"
+
+[node name="GrupoBrutosFundo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 250)
+script = ExtResource("1_grupo")
+ids = Array[String](["bruto", "bruto"])
+nome_grupo = "brutos_fundo"
+
+[node name="BauTrilha" parent="." instance=ExtResource("2_bau")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 90)
+id = "trilha"
+
+[node name="PlataformaVista" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.8, 260)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="PlataformaVista"]
+mesh = SubResource("BoxMesh_plataforma")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlataformaVista"]
+shape = SubResource("BoxShape3D_plataforma")
+
+[node name="BauVista" parent="." instance=ExtResource("2_bau")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 1.6, 260)
+id = "vista"
+
+[node name="BauEscondido" parent="." instance=ExtResource("2_bau")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 200)
+id = "escondido"
+
+[node name="Carroca" parent="." instance=ExtResource("3_carroca")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 235)
+
+[node name="RochaAlcancavel" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.9, 110)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="RochaAlcancavel"]
+mesh = SubResource("BoxMesh_rocha")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RochaAlcancavel"]
+shape = SubResource("BoxShape3D_rocha")

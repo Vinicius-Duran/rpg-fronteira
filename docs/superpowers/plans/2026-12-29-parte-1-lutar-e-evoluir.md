@@ -19,7 +19,7 @@
 - Modelos, animações e sons gratuitos, de preferência CC0, listados em `CREDITOS.md` com origem e licença. Nada extraído de jogos ou animes.
 - Nada de online, cavernas, profissões, reputação, roubo ou ataque a moradores.
 - Trabalho na branch `feat/parte-1`, nunca na `main`.
-- Teste: `godot --headless --path . -s testes/rodar.gd`. `godot` aqui é o caminho do `Godot_v4.8-stable_win64_console.exe`. Depois de criar arquivo com `class_name`, rode antes `godot --headless --path . --import`.
+- Teste: `godot --headless --path . -s testes/rodar.gd`. `godot` aqui é `.ferramentas/godot/Godot_v4.8-stable_win64_console.exe`. Depois de criar arquivo com `class_name`, rode antes `godot --headless --path . --import`.
 
 ## Review Focus
 
@@ -35,6 +35,9 @@
 - Os testes de cena (Tarefas 2 em diante) estão em tabela, sem código, porque dependem de cenas que ainda não existem e não puderam ser executados.
 - KayKit Adventurers 1.0 (CC0): 5 personagens, mesmo esqueleto de 41 ossos, 76 animações cada. Importa no Godot.
 - `Wolf.fbx` (Quaternius, CC0) importa, mas só tem `Idle` e `Walking`. Os ataques de Lycaon são movidos por código.
+- Herói (decisão do autor em 29/12/2026): `HairSample_Male`, do VRoid Project, CC0 gravado no arquivo. Cabelo preto, moletom claro, 24.858 triângulos, 54 ossos humanos. O `.vrm` importa renomeado para `.glb`, sem plugin.
+- Animações do herói: Universal Animation Library 1 e 2, de Quaternius (CC0). A transferência para o esqueleto do herói foi testada com imagem na tela. O Godot tira `_Loop` do nome ao importar: `Jog_Fwd_Loop` vira `Jog_Fwd`.
+- Os arquivos já baixados estão em `.ferramentas/modelos-baixados/`, fora do git, com o script de transferência que funcionou (`transferencia_exemplo.gd`).
 - Não foi encontrado coelho nem goblin gratuitos com animação: o coelho é montado com formas simples, e os goblins são personagens KayKit recoloridos.
 
 ## Valores iniciais
@@ -51,8 +54,31 @@ Calculados por script e ajustáveis depois que o autor jogar. Dano: `round(round
 
 - **Espadas:** dano 12, 18 e 26; preço 0, 120 e 350. **Poção:** 15 de ouro, cura 50. **Devolver pontos:** 100.
 - **Sequência leve:** ×1,0, ×1,0, ×1,4. **Pesado:** ×1,8, interrompe inimigos comuns.
+- **Pulo:** sobe 2 m e dura 0,9 s, com controle no ar. Muros e bordas que devam barrar o herói precisam de colisão acima disso.
 - **Esquiva:** dura 0,45 s, com 0,25 s invulnerável. Perfeita se um golpe chegaria nos primeiros 0,15 s: inimigo a 30% da velocidade por 1 s e +20 de energia. Golpe leve acertado: +4.
 - **Energia:** Água 20, Shunpo 15, Chidori 35, Getsuga 30, Azul 35, Segunda Marcha 40. **Recarga em segundos:** 3, 2, 8, 5, 10, 25.
+- **Velocidade, alcance e preparação dos monstros** (o goblin foi decidido pelo autor; os demais são proposta):
+
+| Monstro | Velocidade (m/s) | Alcance (m) | Preparação (s) | Intervalo entre ataques (s) | Interrompível |
+|---|---|---|---|---|---|
+| coelho | 5,0 | 3,0 (salto) | 0,5 | 1,8 | sim |
+| goblin | 4,2 | 1,8 | 0,5 | 1,5 | sim |
+| bruto | 2,8 | 2,4 | 0,9 | 2,2 | não |
+| rei_goblin | 3,4 | 3,0 | 0,8 | 1,6 | não |
+| lycaon | 7,0 | 3,5 | 0,6 | 1,2 | não |
+
+- **Percepção:** monstros notam o jogador a 12 m e desistem a 20 m do ponto de origem. O dano sai no fim da preparação se o jogador ainda estiver no alcance e num cone de 90° à frente.
+- **Espada do jogador:** alcance 2,0 m no leve e 2,4 m no pesado, arco de 120°. Mira trava até 15 m, no inimigo mais perto do centro da tela.
+- **Tempos dos golpes**, medidos nas animações (a janela é quando a espada passa de metade da velocidade máxima):
+
+| Golpe | Animação | Começa em (s) | Janela de acerto (s) | Livre para agir em (s) |
+|---|---|---|---|---|
+| leve 1 | `Sword_Regular_A` | 0 | 0,22 a 0,28 | 0,43 |
+| leve 2 | `Sword_Regular_B` | 0 | 0,22 a 0,30 | 0,53 |
+| leve 3 | `Sword_Regular_C` | 0,25 | 0,62 a 0,67 | 0,95 |
+| pesado | `Sword_Attack` | 0 | 0,38 a 0,47 | 0,90 |
+
+Os tempos contam a partir do início da animação original. O leve 3 pula os primeiros 0,25 s.
 - O ouro da rota de referência soma cerca de 849 até o nível 10, e as duas espadas custam 470.
 
 ## Estrutura de arquivos
@@ -80,7 +106,7 @@ testes/      rodar.gd e test_*.gd
 - `Combate.dano(base: int, nivel: int, mult: float) -> int` (estática)
 - `Recurso.new(maximo: float, por_segundo: float)`: `atual`, `gastar(q) -> bool`, `repor(q)`, `avancar(delta)`. Serve para fôlego (100, 25) e energia (100, 5)
 
-- [ ] **Step 1:** `git init`, commit inicial na `main` só com `docs/` e `.gitignore` (`.godot/`, `build/`), depois `git switch -c feat/parte-1`. Ative LFS para as cinco extensões.
+- [ ] **Step 1:** O repositório, a branch `feat/parte-1` e o `.gitignore` já existem. Criar `.gitattributes` com Git LFS para as cinco extensões.
 - [ ] **Step 2:** Criar `project.godot` (nome "Fronteira", 1920x1080, renderizador Forward+) e as ações de entrada da tabela de teclas da spec, chamadas `frente, tras, esquerda, direita, correr, leve, pesado, esquiva, mira, hab1..hab4, suprema, pocao, interagir, arvore, inventario, pausa`.
 - [ ] **Step 3:** Escrever `testes/rodar.gd`:
 
@@ -168,21 +194,22 @@ func test_nao_passa_do_maximo() -> bool:
 
 - [ ] **Step 3:** Rodar e ver falhar.
 - [ ] **Step 4:** Implementar. Câmera em `SpringArm3D` com mouse. Andar 3,5 m/s, correr 6 m/s gastando 10 de fôlego por segundo. Animações: `Idle`, `Walking_A`, `Running_A`, `Dodge_Forward/Backward/Left/Right`, `Hit_A`, `Death_A`.
-- [ ] **Step 5:** Rodar (`11 testes, 0 falhas`), abrir a arena, conferir na tela que a câmera não atravessa parede. Commit.
+- [ ] **Step 5:** Rodar (`13 testes, 0 falhas`), abrir a arena, conferir na tela que a câmera não atravessa parede. Commit.
 
 ### Task 3: Golpes, travar mira e o primeiro goblin
 
-**Files:** Create `atores/monstro.gd`, `atores/monstro.tscn`, `dados/monstros.json`, `mundo/numero_dano.tscn`. Modify `atores/jogador.gd`, `mundo/arena.tscn`. Test: `testes/test_golpes.gd`.
+**Files:** Create `modelos/personagens/heroi.glb`, `modelos/animacoes/heroi.res`, `ferramentas/transferir_animacoes.gd`, `modelos/personagens/Rogue.glb`, `atores/monstro.gd`, `atores/monstro.tscn`, `dados/monstros.json`, `mundo/numero_dano.tscn`. Modify `atores/jogador.gd`, `mundo/arena.tscn`. Test: `testes/test_golpes.gd`.
 
 **Interfaces:**
 - Consumes: `Jogador`, `Combate`, `Recurso`.
 - Produces: `Monstro` (`CharacterBody3D`, grupo `monstros`): `id: String`, `vida: int`, `estado: String` (`parado`, `perseguindo`, `preparando`, `atacando`, `ferido`, `morto`), `receber_golpe(dano: int, origem: Node3D, interrompe: bool)`, `paralisar(segundos: float)`, `desacelerar(fator: float, segundos: float)`, `puxar(ponto: Vector3)`, sinal `morreu(monstro: Monstro)`. Em `Jogador`: `atacar(tipo: String) -> bool`, `alvo: Monstro`, `dano_base: int`.
-- `dados/monstros.json`: por id, `nome, vida, dano, xp, ouro, velocidade, alcance, preparacao, interrompivel`.
+- `dados/monstros.json`: por id, `nome, vida, dano, xp, ouro, velocidade, alcance, preparacao, intervalo, interrompivel`.
 
 - [ ] **Step 1:** Escrever os testes:
 
 | Teste | Verifica |
 |---|---|
+| `test_heroi_tem_as_animacoes` | `heroi.res` contém `Sword_Idle, Walk, Jog_Fwd, Sprint, Roll, Hit_Chest, Death01, Sword_Regular_A, Sword_Regular_B, Sword_Regular_C, Sword_Attack`, e cada uma move o braço direito |
 | `test_sequencia_de_tres` | Três leves no goblin (vida 55) causam 12, 12 e 17; vida final 14 |
 | `test_um_acerto_por_golpe` | Um golpe não atinge o mesmo inimigo duas vezes |
 | `test_preparacao_antes_do_dano` | O goblin passa por `preparando` por pelo menos 0,4 s antes de ferir |
@@ -190,9 +217,10 @@ func test_nao_passa_do_maximo() -> bool:
 | `test_morto_nao_ataca` | Goblin morto durante `preparando` não causa dano e emite `morreu` uma vez |
 
 - [ ] **Step 2:** Rodar e ver falhar.
-- [ ] **Step 3:** Implementar. Leves: `1H_Melee_Attack_Slice_Diagonal`, `1H_Melee_Attack_Slice_Horizontal`, `1H_Melee_Attack_Chop`; pesado: `2H_Melee_Attack_Chop`. Clique durante um golpe fica guardado por 0,2 s. Goblin: `Rogue.glb` a 75% da altura, pele verde e orelhas de cone. Perseguição por `NavigationAgent3D`.
-- [ ] **Step 4:** Impacto: congelar os dois por 0,06 s (0,1 s no pesado), tremor leve de câmera, clarão branco no alvo e número de dano.
-- [ ] **Step 5:** Rodar (`16 testes, 0 falhas`), jogar uma luta na arena. Commit.
+- [ ] **Step 3:** Trocar o personagem. `transferir_animacoes.gd` grava as 11 animações em `heroi.res` no esqueleto do herói, a 30 quadros por segundo, com a conta já testada em `transferencia_exemplo.gd`: rotação global da origem em relação ao repouso, girada 180° em Y (o herói olha para −Z), aplicada ao repouso do herói; o quadril também recebe a posição, na proporção da altura. Ajustar a cápsula de colisão à altura do modelo. Esquiva: `Roll` acelerado para caber em 0,45 s de deslocamento, com a saída misturada ao andar. Espada longa simples na mão direita. Apagar `Rogue_Hooded.glb` e atualizar `CREDITOS.md`. Os 13 testes anteriores continuam passando.
+- [ ] **Step 4:** Implementar os golpes com a tabela "Tempos dos golpes". Clique durante um golpe fica guardado por 0,2 s. Goblin: `Rogue.glb` a 75% da altura, pele verde e orelhas de cone. Perseguição por `NavigationAgent3D`.
+- [ ] **Step 5:** Impacto: congelar os dois por 0,06 s (0,1 s no pesado), tremor leve de câmera, clarão branco no alvo e número de dano.
+- [ ] **Step 6:** Rodar (`19 testes, 0 falhas`), jogar uma luta na arena. Commit.
 
 ### Task 4: Respiração da Água, aparência de anime e primeiro `.exe`
 
@@ -205,7 +233,7 @@ func test_nao_passa_do_maximo() -> bool:
 - [ ] **Step 3:** Shader em faixas (3 tons) com contorno escuro, aplicado a personagem e goblin. Efeito da Água: fita azul e branca com espuma desenhada, seguindo a lâmina.
 - [ ] **Step 4:** Arena com 1 goblin, depois 3, e tecla F5 para recomeçar.
 - [ ] **Step 5:** Instalar os modelos de exportação 4.8 (download de 1.288 MB), exportar com `godot --headless --path . --export-release "Windows Desktop" build/Fronteira.exe` e abrir o `.exe`.
-- [ ] **Step 6:** Rodar (`19 testes, 0 falhas`). Commit.
+- [ ] **Step 6:** Rodar (`22 testes, 0 falhas`). Commit.
 
 > **PORTÃO: o autor joga a arena.** Parar aqui e entregar o `.exe`. Perguntar se bater e desviar está gostoso e se a aparência agrada. Ajustar até o autor aprovar. Nenhuma tarefa seguinte começa antes disso.
 
@@ -299,7 +327,7 @@ func test_sair_ou_morrer_encerra() -> bool:
 ```
 
 - [ ] **Step 3:** Rodar e ver falhar. Implementar as quatro classes.
-- [ ] **Step 4:** Rodar (`29 testes, 0 falhas`). Commit.
+- [ ] **Step 4:** Rodar (`32 testes, 0 falhas`). Commit.
 
 ### Task 6: Inventário, missões e relógio
 
@@ -380,7 +408,7 @@ func test_dormir() -> bool:
 ```
 
 - [ ] **Step 3:** Rodar e ver falhar. Implementar.
-- [ ] **Step 4:** Rodar (`36 testes, 0 falhas`). Commit.
+- [ ] **Step 4:** Rodar (`39 testes, 0 falhas`). Commit.
 
 ### Task 7: Partida e salvamento
 
@@ -462,7 +490,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 - [ ] **Step 2:** Rodar e ver falhar.
 - [ ] **Step 3:** Implementar. `gravar` escreve em `.tmp`, move o arquivo atual para `.bak` **só se ele for legível**, e renomeia o `.tmp`. `carregar` usa o `.bak` quando o principal não abre. JSON devolve números com vírgula: converter para `int` ao importar.
 - [ ] **Step 4:** Ligar `Jogador` à `Partida`: vida máxima, nível e dano da espada. Matar dá experiência, ouro e o feito `matou`. Chamar `Jogo.salvar()` ao subir de nível, liberar suprema e entregar missão; dormir e entrar na cidade salvam nas Tarefas 10 e 11. Carregar sempre põe o jogador na pousada.
-- [ ] **Step 5:** Rodar (`43 testes, 0 falhas`). Commit.
+- [ ] **Step 5:** Rodar (`46 testes, 0 falhas`). Commit.
 
 ### Task 8: As outras cinco habilidades comuns
 
@@ -480,7 +508,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 
 - [ ] **Step 1:** Testes: `test_shunpo_para_na_parede`, `test_chidori_para_na_parede`, `test_getsuga_atravessa` (2 goblins em fila feridos), `test_azul_junta` (3 goblins terminam a até 1,5 m do ponto), `test_segunda_marcha_nao_mata` (com 1 de vida, continua com 1), `test_so_usa_equipada`.
 - [ ] **Step 2:** Rodar e ver falhar. Implementar as cinco.
-- [ ] **Step 3:** Rodar (`49 testes, 0 falhas`), ver cada uma na arena, gravar uma imagem de cada para o autor. Commit.
+- [ ] **Step 3:** Rodar (`52 testes, 0 falhas`), ver cada uma na arena, gravar uma imagem de cada para o autor. Commit.
 
 ### Task 9: Coelho Vorpal, bruto, grupos e reaparecimento
 
@@ -490,7 +518,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 
 - [ ] **Step 1:** Testes: `test_grupo_reaparece_longe` e `test_grupo_nao_reaparece_na_vista` (com relógio acelerado), `test_bruto_nao_e_interrompido`, `test_so_dois_atacam_juntos` (de 4 goblins, no máximo 2 em `preparando` ou `atacando`), `test_grupo_da_trilha_registra_feito`.
 - [ ] **Step 2:** Rodar e ver falhar. Implementar. Coelho: esferas, cápsulas, orelhas longas e lâmina, com salto animado por `Tween`. Bruto: `Barbarian.glb` a 130%, pele verde.
-- [ ] **Step 3:** Rodar (`54 testes, 0 falhas`), lutar contra cada um. Commit.
+- [ ] **Step 3:** Rodar (`57 testes, 0 falhas`), lutar contra cada um. Commit.
 
 ### Task 10: Mundo contínuo, dia e noite
 
@@ -502,7 +530,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 - [ ] **Step 2:** Rodar e ver falhar. Montar o terreno. Casas, muralha e portão: KayKit Medieval Hexagon 1.0 (CC0), ampliados. Árvores, plantas e pedras: Stylized Nature MegaKit Standard, de Quaternius (CC0, em glTF, baixado do OpenGameArt). Copiar só os arquivos usados: clonar o pacote KayKit inteiro falha no Windows por caminho longo.
 - [ ] **Step 3:** Três pontos fora da trilha com baú, um deles com vista para a clareira. Árvores em `MultiMeshInstance3D`.
 - [ ] **Step 4:** Sol, céu e neblina seguindo `Relogio`. A noite fica azulada, mas legível.
-- [ ] **Step 5:** Rodar (`59 testes, 0 falhas`), andar da pousada à clareira de dia e de noite. Commit.
+- [ ] **Step 5:** Rodar (`62 testes, 0 falhas`), andar da pousada à clareira de dia e de noite. Commit.
 
 ### Task 11: Vida em Firstia
 
@@ -511,8 +539,8 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 **Interfaces:** Consumes `Inventario`, `Missoes`, `Relogio`, `Partida.devolver_pontos`. Produces `Loja.comprar(id: String) -> bool`, `Pousada.dormir(periodo: String)`: cura, avança o relógio, renova o chefe e salva.
 
 - [ ] **Step 1:** Testes: `test_sexta_pocao_nao_cobra`, `test_espada_nao_regride` (com a espada 3, a 2 não é vendida), `test_vender_item`, `test_entregar_missao_paga_uma_vez`, `test_dormir_cura_e_salva`.
-- [ ] **Step 2:** Rodar e ver falhar. Implementar com 8 moradores, 2 ou 3 falas cada. Pelo menos um insinua Lycaon e outro o Rei Goblin, sem entregar a condição.
-- [ ] **Step 3:** Rodar (`64 testes, 0 falhas`), fazer a primeira missão do início ao fim. Commit.
+- [ ] **Step 2:** Rodar e ver falhar. Implementar com 8 moradores, 2 ou 3 falas cada, usando outros modelos VRoid CC0 e as mesmas animações do herói. Pelo menos um insinua Lycaon e outro o Rei Goblin, sem entregar a condição.
+- [ ] **Step 3:** Rodar (`67 testes, 0 falhas`), fazer a primeira missão do início ao fim. Commit.
 
 ### Task 12: Árvore, inventário e menu
 
@@ -521,7 +549,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 - [ ] **Step 1:** Buscar no Refero e no 21st.dev referências de interface de jogo e abrir as imagens. Registrar em `DIRECAO.md` paleta, tipografia e layout com a origem de cada um. Sem serifa decorativa e sem roxo com degradê.
 - [ ] **Step 2:** Testes: `test_suprema_bloqueada_mostra_pista` ("???" e a pista, nunca o nome), `test_comprar_atualiza_pontos`, `test_menu_pausa_o_mundo`, `test_espaco_vazio_nao_carrega`, `test_nova_partida_pede_confirmacao` (em espaço ocupado).
 - [ ] **Step 3:** Rodar e ver falhar. Implementar. Menu com 3 espaços, volume, sensibilidade do mouse e tela cheia. Tudo navegável por teclado, com foco visível.
-- [ ] **Step 4:** Rodar (`69 testes, 0 falhas`), conferir em 1920x1080 e 1280x720. Commit.
+- [ ] **Step 4:** Rodar (`72 testes, 0 falhas`), conferir em 1920x1080 e 1280x720. Commit.
 
 ### Task 13: Rei Goblin e Kamehameha
 
@@ -532,7 +560,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 - [ ] **Step 1:** Testes: `test_segunda_fase_em_metade_da_vida` (em 450, chama 2 goblins uma vez), `test_vitoria_sem_pocao_libera`, `test_vitoria_com_pocao_nao_libera`, `test_fugir_recomeca_a_luta`, `test_volta_ao_dormir`, `test_kamehameha_recarga` (180 s, ×1,5 a cada 0,25 s por 3 s, 20 m).
 - [ ] **Step 2:** Rodar e ver falhar. Implementar. Rei: `Barbarian.glb` a 170%, coroa e capa. Três ataques com preparação distinta: machadada, giro e investida. Na segunda fase, 25% mais rápido.
 - [ ] **Step 3:** Kamehameha: 1,2 s de carga com luz crescente nas mãos, feixe azul com núcleo branco. Aviso grande ao liberar a suprema.
-- [ ] **Step 4:** Rodar (`75 testes, 0 falhas`), vencer com e sem poção. Commit.
+- [ ] **Step 4:** Rodar (`78 testes, 0 falhas`), vencer com e sem poção. Commit.
 
 ### Task 14: Lycaon e Vazio Ilimitado
 
@@ -543,7 +571,7 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 - [ ] **Step 1:** Testes: `test_so_aparece_a_noite`, `test_pausa_nao_conta_tempo`, `test_sobreviver_registra_e_libera` (tempo acelerado), `test_nao_morre` (10.000 de dano, continua em pé), `test_alcanca_parado_em_qualquer_ponto` (jogador imóvel em 8 pontos da área é ferido em até 10 s), `test_amanhecer_nao_interrompe`, `test_vazio_paralisa` (goblin 6 s, Rei Goblin 2 s, Lycaon 0 s).
 - [ ] **Step 2:** Rodar e ver falhar. Implementar. `Wolf.fbx` a 300%, preto-azulado, olhos acesos e fumaça. Mordida, salto e sumiço nas sombras, movidos por `Tween`, cada um com aviso visível.
 - [ ] **Step 3:** Vazio Ilimitado: raio de 12 m, o mundo vira espaço escuro com riscos de luz por 6 s. Transição de 0,4 s, sem piscar em sequência.
-- [ ] **Step 4:** Rodar (`82 testes, 0 falhas`), sobreviver uma vez de verdade. Commit.
+- [ ] **Step 4:** Rodar (`85 testes, 0 falhas`), sobreviver uma vez de verdade. Commit.
 
 ### Task 15: Som, desempenho e entrega
 
@@ -553,4 +581,4 @@ func test_devolver_pontos_cobra_e_desequipa() -> bool:
 - [ ] **Step 2:** `medir_quadros.gd`: fundo da floresta, 8 monstros ativos, 60 s em 1920x1080 na RTX 3050. Esperado: 99% dos quadros em até 16,7 ms, com a sincronização vertical desligada na medição.
 - [ ] **Step 3:** Se não atingir: reduzir, nesta ordem, sombras distantes, densidade da vegetação e neblina volumétrica. Medir de novo.
 - [ ] **Step 4:** Exportar e, no `.exe`, jogar do nível 1 ao Rei Goblin. Fechar e abrir no meio e conferir os 5 itens de "Pronto quando" da spec, um por um.
-- [ ] **Step 5:** Rodar toda a suíte (`82 testes, 0 falhas`). Commit.
+- [ ] **Step 5:** Rodar toda a suíte (`85 testes, 0 falhas`). Commit.

@@ -1,0 +1,8 @@
+{
+	"espadas": [
+		{"dano": 12, "preco": 0},
+		{"dano": 18, "preco": 120},
+		{"dano": 26, "preco": 350}
+	],
+	"pocao": {"preco": 15, "cura": 50}
+}

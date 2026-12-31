@@ -1,0 +1,32 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://mundo/mundo.gd" id="1_mundo"]
+[ext_resource type="PackedScene" path="res://mundo/firstia.tscn" id="2_firstia"]
+[ext_resource type="PackedScene" path="res://mundo/floresta.tscn" id="3_floresta"]
+[ext_resource type="Script" path="res://mundo/ceu.gd" id="4_ceu"]
+[ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="5_jogador"]
+[ext_resource type="PackedScene" path="res://interface/hud.tscn" id="6_hud"]
+
+[node name="Mundo" type="Node3D"]
+script = ExtResource("1_mundo")
+
+[node name="Navegacao" type="NavigationRegion3D" parent="."]
+
+[node name="Jogador" parent="." instance=ExtResource("5_jogador")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 25)
+
+[node name="Firstia" parent="." instance=ExtResource("2_firstia")]
+
+[node name="Floresta" parent="." instance=ExtResource("3_floresta")]
+
+[node name="Ceu" type="Node3D" parent="."]
+script = ExtResource("4_ceu")
+
+[node name="Sol" type="DirectionalLight3D" parent="Ceu"]
+transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ambiente" type="WorldEnvironment" parent="Ceu"]
+
+[node name="HUD" parent="." instance=ExtResource("6_hud")]

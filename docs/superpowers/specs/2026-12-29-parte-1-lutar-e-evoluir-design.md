@@ -75,7 +75,8 @@ Tempo real, câmera atrás do personagem, teclado e mouse. **[autor: tempo real 
 |---|---|
 | Mover, correr | WASD, Shift |
 | Ataque leve (sequência de 3), ataque pesado | Botão esquerdo, botão direito |
-| Esquiva | Espaço |
+| Pulo | Espaço **[autor]** |
+| Esquiva | Ctrl **[autor]** |
 | Travar mira | Tab |
 | Habilidades comuns equipadas (até 4) | 1 a 4 |
 | Suprema equipada (até 1) | R |
@@ -85,6 +86,8 @@ Tempo real, câmera atrás do personagem, teclado e mouse. **[autor: tempo real 
 - **Vida:** 100 no nível 1, mais 15 por nível.
 - **Fôlego:** 100. Esquiva custa 25 e correr gasta aos poucos; recupera 25 por segundo. Permite 4 esquivas seguidas.
 - **Energia:** 100. Paga as habilidades; recupera 5 por segundo e um pouco a cada golpe acertado.
+- **[autor]** O herói pula, e o combate também acontece no ar: pulo duplo, pairar e ataque aéreo entram como habilidades, inspiradas em Shangri-La Frontier. O pulo simples sobe 2 m e tira o herói do alcance do goblin.
+- **[autor]** Tomar dano pisca as bordas da tela em vermelho e treme a câmera.
 - A esquiva tem um instante de invulnerabilidade. Esquivar no último momento desacelera o inimigo e devolve energia.
 - Todo ataque inimigo tem preparação visível. Golpes fortes interrompem inimigos comuns.
 - Acertos têm pausa curta, som, reação do inimigo e número de dano.
