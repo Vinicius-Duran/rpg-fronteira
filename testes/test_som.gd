@@ -213,3 +213,35 @@ func test_luta_com_o_rei_tem_musica_e_voz() -> bool:
 	await _destruir(cena)
 	var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789"))
 	return musicas == ["chefe", "", ""] and vozes == ["rei_goblin_dor", "rei_goblin_ataque", "rei_goblin_rugido", "rei_goblin_morte"]
+
+func test_cacada_do_lycaon_tem_musica_e_voz() -> bool:
+	var cena := Node3D.new()
+	_arvore().root.add_child(cena)
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	jogador.position = Vector3(0.0, 0.0, -60.0)
+	cena.add_child(jogador)
+	var nevoa: NevoaLycaon = load("res://mundo/nevoa.tscn").instantiate()
+	cena.add_child(nevoa)
+	nevoa._apresentado = true
+	await _avancar(0.1)
+	var ouvidos := _anotar()
+	var musicas := []
+	nevoa._comecar()
+	musicas.append(_som().musica_atual)
+	nevoa.lycaon.receber_golpe(1, jogador, false)
+	nevoa.lycaon.golpeou.emit("mordida")
+	nevoa._encerrar()
+	musicas.append(_som().musica_atual)
+	nevoa._comecar()
+	Engine.time_scale = 4.0
+	nevoa._reconhecer()
+	musicas.append(_som().musica_atual)
+	await _avancar(3.0) # 12 s da cena: o uivo vem aos 6
+	_parar_de_anotar()
+	Engine.time_scale = 1.0
+	await _destruir(cena)
+	var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789")).filter(func(n: String) -> bool: return n.begins_with("lycaon"))
+	if musicas != ["chefe", "", ""] or vozes != ["lycaon_dor", "lycaon_ataque", "lycaon_uivo"]:
+		print(musicas, ouvidos)
+		return false
+	return true

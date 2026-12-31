@@ -84,6 +84,7 @@ func _progresso() -> float:
 func _comecar() -> void:
 	encontro = EncontroLycaon.new()
 	_recuar_camera(RECUO_CAMERA)
+	Som.musica_de_luta("chefe")
 	estado = "chegando"
 	# Do outro lado da área, no fundo da névoa.
 	var direcao := (global_position - _jogador.global_position).slide(Vector3.UP)
@@ -111,6 +112,7 @@ func _apresentar(direcao: Vector3) -> void:
 		return
 	_abrir_cena(heroi + direcao * 1.5 + lado * 5.6 + Vector3.UP * 0.7, lycaon.global_position + Vector3.UP * 2.2 - direcao * 1.0, 56.0)
 	lycaon.corpo.ir("uivar", 0.5)
+	Som.tocar("lycaon_uivo", lycaon.global_position)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["titulo"], 2.6, COR_LYCAON)
 	Efeitos.onda(self, lycaon.global_position, 14.0, COR_LYCAON, 1.0)
 	_tremer(3.0)
@@ -120,11 +122,13 @@ func _encerrar() -> void:
 	estado = "encerrado"
 	encontro = null
 	_recuar_camera(0.0)
+	Som.musica_de_luta("")
 	lycaon.ir_embora()
 
 ## Ele para, chega perto, baixa a cabeça e uiva: a névoa se abre e a lua entra.
 func _reconhecer() -> void:
 	estado = "despedindo"
+	Som.musica_de_luta("")
 	_dia_reconhecido = Jogo.partida.relogio.dia
 	var liberadas := _registrar_feitos(["sobreviveu"], lycaon.id)
 	lycaon.assistir()
@@ -149,6 +153,7 @@ func _reconhecer() -> void:
 	create_tween().tween_method(lycaon.corpo.cor_dos_olhos, CorpoLobo.COR_CACA, CorpoLobo.COR_PAZ, 1.4)
 	await _mover_camera(meio + lado * 5.2 + Vector3.UP * 1.3, meio + Vector3.UP * 1.4, 2.8)
 	lycaon.corpo.ir("uivar", 0.7)
+	Som.tocar("lycaon_uivo", lycaon.global_position)
 	_abrir_cena(heroi - lado * 5.0 - direcao * 1.6 + Vector3.UP * 0.6, heroi + direcao * 3.2 + Vector3.UP * 2.0, 60.0)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["reconhece"], 3.0, COR_LYCAON)
 	create_tween().tween_property(self, "_dissipar", 1.0, 2.4)

@@ -51,6 +51,7 @@ func _ready() -> void:
 	_anim.play("WolfArmature|Idle")
 	_anim.get_animation("WolfArmature|Idle").loop_mode = Animation.LOOP_LINEAR
 	desaparecer()
+	golpeou.connect(func(_nome: String) -> void: Som.tocar("lycaon_ataque", global_position))
 
 func _montar_aparencia() -> void:
 	corpo = CorpoLobo.vestir(self, _visual)
@@ -118,6 +119,7 @@ func receber_golpe(_dano: int, origem: Node3D, _interrompe: bool) -> void:
 		return
 	var de_quem := (origem.global_position - global_position).slide(Vector3.UP).normalized()
 	Efeitos.poeira(get_parent(), global_position + Vector3.UP * 1.5 + de_quem * 0.8, 0.8, 5, Color(0.10, 0.13, 0.24))
+	Som.tocar("lycaon_dor", global_position)
 
 func paralisar(_segundos: float) -> void:
 	pass
