@@ -58,6 +58,7 @@ var _barra_chefe: Barra
 var _chefe: Node = null
 var _caixa_regiao: VBoxContainer
 var _tween_regiao: Tween
+var _teclas: Control
 
 
 func _ready() -> void:
@@ -365,17 +366,19 @@ func mostrar_regiao(local: String) -> void:
 
 ## As teclas principais, para quem acabou de começar.
 func mostrar_teclas() -> void:
-	var linha := Tela.teclas(_raiz, Conversa.TEXTOS.hud.teclas, "SoltoTexto")
-	_raiz.remove_child(linha)
-	_prender(linha, Control.PRESET_BOTTOM_LEFT)
-	var sumir := linha.create_tween()
+	_teclas = Tela.teclas(_raiz, Conversa.TEXTOS.hud.teclas, "SoltoTexto")
+	_raiz.remove_child(_teclas)
+	_prender(_teclas, Control.PRESET_BOTTOM_LEFT)
+	var sumir := _teclas.create_tween()
 	sumir.tween_interval(DURACAO_TECLAS)
-	sumir.tween_property(linha, "modulate:a", 0.0, 0.5)
-	sumir.tween_callback(linha.queue_free)
+	sumir.tween_property(_teclas, "modulate:a", 0.0, 0.5)
+	sumir.tween_callback(_teclas.queue_free)
 
 
 func _process(delta: float) -> void:
 	_luta.visible = not Jogo.tela_aberta # o painel da conversa passa por ali
+	if is_instance_valid(_teclas):
+		_teclas.visible = not Jogo.tela_aberta
 	if _caixa_chefe.visible:
 		if is_instance_valid(_chefe):
 			_barra_chefe.value = _chefe.vida

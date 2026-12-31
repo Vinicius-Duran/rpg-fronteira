@@ -90,6 +90,7 @@ func mostrar_inicio() -> void:
 	_opcao(_textos.jogar, mostrar_espacos)
 	_opcao(_textos.opcoes, mostrar_opcoes)
 	_opcao(_textos.sair, get_tree().quit)
+	Tela.dar_a_volta(_conteudo.get_child(0), _conteudo.get_child(-1))
 	_focar_primeiro()
 
 

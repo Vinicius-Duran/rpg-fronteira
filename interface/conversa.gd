@@ -156,6 +156,7 @@ func _mostrar(lista: Array, foco: int = 0) -> void:
 		var b := botao(_opcoes, linha[0], linha[1])
 		if linha.size() > 2:
 			_por_preco(b, TEXTOS.conversa.preco % linha[2])
+	dar_a_volta(_opcoes.get_child(0), _opcoes.get_child(-1))
 	(_opcoes.get_child(mini(foco, lista.size() - 1)) as Button).grab_focus()
 
 

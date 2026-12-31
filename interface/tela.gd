@@ -136,6 +136,12 @@ static func seguir_mouse(b: Control) -> Control:
 	return b
 
 
+## Lista em que subir do primeiro leva ao último, e descer do último volta ao primeiro.
+static func dar_a_volta(primeiro: Control, ultimo: Control) -> void:
+	primeiro.focus_neighbor_top = primeiro.get_path_to(ultimo)
+	ultimo.focus_neighbor_bottom = ultimo.get_path_to(primeiro)
+
+
 ## Teclas e o que fazem, no rodapé. `pares`: [["E", "confirma"], ...].
 static func teclas(pai: Node, pares: Array, tipo: String = "Fraco") -> HBoxContainer:
 	var linha := linha_em(pai, 28)
