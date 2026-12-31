@@ -283,6 +283,9 @@ func test_nao_conversa_pelos_fundos_da_loja() -> bool:
 		await _arvore().physics_frame
 	var aviso: Interacao = mundo.get_node("HUD")._interacao
 	var jogador: Jogador = mundo.get_node("%Jogador")
+	for morador: Node in mundo.get_node("Moradores").get_children():
+		if morador is Morador and morador.rota: # quem passa pela rua de trás é sorteado, e com ele se conversa
+			morador.remove_from_group("interagiveis")
 	var tudo := true
 	for caso: Array in [["alquimista", 2.1], ["armeiro", 2.2]]: # distância até a rua de trás
 		var dono: Morador = mundo.get_node("Moradores/" + caso[0])
