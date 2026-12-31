@@ -254,7 +254,7 @@ func _montar_ruas() -> void:
 	pecas.montar(self)
 
 
-## Além das peças dos kits: "@nome" (conjunto de dados.conjuntos), "caixa/material",
+## Além das peças dos kits: "@nome" (conjunto de dados.conjuntos), "caixa/material", "papel/aviso_nome",
 ## "cilindro/material", "anel/material", "solido" (só colisão), "luz/tipo", "fogo" e "fumaca".
 func _por(item: Array, base: Transform3D, pecas: Pecas) -> void:
 	var peca: String = item[0]
