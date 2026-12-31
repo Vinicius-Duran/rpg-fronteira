@@ -1,0 +1,104 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://mundo/fogo.gd" id="1"]
+
+[sub_resource type="Gradient" id="g_forma"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="t_forma"]
+gradient = SubResource("g_forma")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="m_chama"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("t_forma")
+billboard_mode = 3
+billboard_keep_scale = true
+disable_receive_shadows = true
+
+[sub_resource type="QuadMesh" id="q_chama"]
+material = SubResource("m_chama")
+size = Vector2(0.75, 0.95)
+
+[sub_resource type="QuadMesh" id="q_faisca"]
+material = SubResource("m_chama")
+size = Vector2(0.06, 0.06)
+
+[sub_resource type="Gradient" id="g_cor"]
+offsets = PackedFloat32Array(0, 0.25, 0.65, 1)
+colors = PackedColorArray(1, 0.85, 0.4, 0, 1, 0.65, 0.2, 0.8, 0.9, 0.22, 0.05, 0.5, 0.3, 0.05, 0.02, 0)
+
+[sub_resource type="GradientTexture1D" id="t_cor"]
+gradient = SubResource("g_cor")
+
+[sub_resource type="Curve" id="c_tamanho"]
+_data = [Vector2(0, 0.7), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.15), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="ct_tamanho"]
+curve = SubResource("c_tamanho")
+
+[sub_resource type="ParticleProcessMaterial" id="p_chama"]
+emission_shape = 1
+emission_sphere_radius = 0.22
+direction = Vector3(0, 1, 0)
+spread = 10.0
+initial_velocity_min = 0.9
+initial_velocity_max = 1.7
+gravity = Vector3(0, 0.6, 0)
+scale_curve = SubResource("ct_tamanho")
+color_ramp = SubResource("t_cor")
+
+[sub_resource type="ParticleProcessMaterial" id="p_faisca"]
+emission_shape = 1
+emission_sphere_radius = 0.25
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 1.2
+initial_velocity_max = 2.6
+gravity = Vector3(0, 0.3, 0)
+turbulence_enabled = true
+turbulence_noise_strength = 0.6
+color = Color(1, 0.7, 0.25, 1)
+
+[node name="Fogo" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Chama" type="Node3D" parent="."]
+
+[node name="Labareda" type="GPUParticles3D" parent="Chama"]
+position = Vector3(0, 0.35, 0)
+cast_shadow = 0
+amount = 22
+lifetime = 0.9
+visibility_range_end = 120.0
+visibility_aabb = AABB(-1.5, -0.5, -1.5, 3, 4, 3)
+local_coords = true
+process_material = SubResource("p_chama")
+draw_pass_1 = SubResource("q_chama")
+
+[node name="Faiscas" type="GPUParticles3D" parent="Chama"]
+position = Vector3(0, 0.5, 0)
+cast_shadow = 0
+amount = 14
+lifetime = 1.8
+visibility_range_end = 60.0
+visibility_aabb = AABB(-2, -0.5, -2, 4, 6, 4)
+process_material = SubResource("p_faisca")
+draw_pass_1 = SubResource("q_faisca")
+
+[node name="Luz" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.62, 0.28, 1)
+omni_range = 12.0
+omni_attenuation = 1.3
+distance_fade_enabled = true
+distance_fade_begin = 90.0
+distance_fade_length = 30.0

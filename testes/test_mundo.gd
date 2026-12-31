@@ -34,11 +34,12 @@ func _avancar(segundos: float) -> void:
 func test_local_de_identifica_regioes() -> bool:
 	var mundo: Mundo = load("res://mundo/mundo.tscn").instantiate()
 	var firstia_ok := mundo.local_de(Vector3(0.0, 0.0, 0.0)) == "firstia"
-	var borda_ok := mundo.local_de(Vector3(0.0, 0.0, 80.0)) == "borda"
-	var fundo_ok := mundo.local_de(Vector3(0.0, 0.0, 200.0)) == "fundo"
+	var campos_ok := mundo.local_de(Vector3(0.0, 0.0, 80.0)) == "campos"
+	var borda_ok := mundo.local_de(Vector3(0.0, 0.0, 200.0)) == "borda"
+	var fundo_ok := mundo.local_de(Vector3(0.0, 0.0, 330.0)) == "fundo"
 	var clareira_ok := mundo.local_de(Mundo.PONTO_CLAREIRA) == "clareira"
 	mundo.free()
-	return firstia_ok and borda_ok and fundo_ok and clareira_ok
+	return firstia_ok and campos_ok and borda_ok and fundo_ok and clareira_ok
 
 func test_queda_volta_ao_chao() -> bool:
 	var cena := await _preparar_mundo()

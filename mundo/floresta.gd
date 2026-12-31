@@ -1,212 +1,134 @@
 class_name Floresta
 extends Node3D
 
-## Tudo o que fica fora da muralha: limites, navegação dos monstros e vegetação.
+## Tudo o que fica fora da muralha. O cenário (terreno, água, construções, plantas e colisão) vem
+## pronto de `terreno/cenario.scn`, calculado por `ferramentas/mundo/assar.gd`; aqui ele ganha
+## material de planta, navegação e movimento. Grupos, baús e marcadores moram em floresta.tscn com
+## y = 0: o relevo é somado na entrada, para a cena não depender de altura escrita à mão.
 
-const Z_PORTAO := Mundo.Z_PORTAO
-const Z_FUNDO := Mundo.Z_FUNDO
-const Z_CLAREIRA := Mundo.Z_CLAREIRA
-const Z_FIM := Mundo.Z_FIM
+const CENARIO := preload("res://mundo/terreno/cenario.scn")
+const SHADER_FOLHAGEM := preload("res://mundo/terreno/folhagem.gdshader")
 
-@onready var _navegacao: NavigationRegion3D = $"../Navegacao"
+## Camadas de navegação: goblin e bruto só usam a da floresta, então não descem aos campos.
+const NAVEGACAO_FLORESTA := 1
+const NAVEGACAO_CAMPOS := 2
+
+const VOLTAS_DO_MOINHO := 0.35 # radianos por segundo
+
+const VERDE_CLARO := [Color(0.12, 0.30, 0.10), Color(0.42, 0.66, 0.20), Color(0.62, 0.68, 0.22)]
+const VERDE_PINHO := [Color(0.05, 0.17, 0.12), Color(0.16, 0.40, 0.24), Color(0.20, 0.38, 0.30)]
+const VERDE_SOMBRIO := [Color(0.06, 0.15, 0.15), Color(0.20, 0.38, 0.30), Color(0.44, 0.22, 0.24)]
+const VERDE_MOITA := [Color(0.10, 0.24, 0.08), Color(0.34, 0.56, 0.17), Color(0.48, 0.55, 0.17)]
+const VERDE_CAPIM := [Color(0.18, 0.34, 0.10), Color(0.52, 0.72, 0.26), Color(0.70, 0.74, 0.32)]
+const OURO := [Color(0.46, 0.33, 0.10), Color(0.94, 0.76, 0.32), Color(0.98, 0.84, 0.44)]
+const HORTA := [Color(0.08, 0.22, 0.10), Color(0.30, 0.56, 0.24), Color(0.38, 0.60, 0.30)]
+
+## Por espécie: cores (de baixo, de cima, variação) ou vazio para usar a textura; altura do modelo;
+## vento; distância em que some (0 = 270 m, coberta pela neblina); se faz sombra.
+const PLANTAS := {
+	"CommonTree": {"cores": VERDE_CLARO, "altura": 8.0, "vento": 0.10, "some": 0.0, "sombra": true},
+	"Pine": {"cores": VERDE_PINHO, "altura": 8.0, "vento": 0.07, "some": 0.0, "sombra": true},
+	"TwistedTree": {"cores": VERDE_SOMBRIO, "altura": 16.0, "vento": 0.12, "some": 0.0, "sombra": true},
+	"DeadTree": {"cores": [], "altura": 12.0, "vento": 0.0, "some": 0.0, "sombra": true},
+	"Rock": {"cores": [], "altura": 2.0, "vento": 0.0, "some": 0.0, "sombra": true},
+	"Bush": {"cores": VERDE_MOITA, "altura": 1.3, "vento": 0.04, "some": 95.0, "sombra": true},
+	"Fern": {"cores": [], "altura": 2.4, "vento": 0.10, "some": 60.0, "sombra": false},
+	"Plant_1_Big": {"cores": [], "altura": 3.7, "vento": 0.12, "some": 60.0, "sombra": false},
+	"Plant_1": {"cores": HORTA, "altura": 1.0, "vento": 0.03, "some": 75.0, "sombra": false},
+	"Plant_7": {"cores": [], "altura": 0.4, "vento": 0.02, "some": 45.0, "sombra": false},
+	"Flower": {"cores": [], "altura": 2.0, "vento": 0.12, "some": 60.0, "sombra": false},
+	"Clover": {"cores": [], "altura": 1.2, "vento": 0.05, "some": 45.0, "sombra": false},
+	"Mushroom": {"cores": [], "altura": 0.5, "vento": 0.0, "some": 50.0, "sombra": false},
+	"Grass_Common_Tall": {"cores": OURO, "altura": 1.8, "vento": 0.16, "some": 110.0, "sombra": false},
+	"Grass": {"cores": VERDE_CAPIM, "altura": 1.3, "vento": 0.10, "some": 46.0, "sombra": false},
+}
+
+static var _malhas := {} # espécie -> malha já com os materiais, para não refazer a cada mundo
+
+var _pas: Node3D
+
+
+func _enter_tree() -> void:
+	# O pai entra na árvore antes dos filhos: quando o Grupo cria os monstros, já está no chão.
+	for filho in get_children():
+		if filho.get_child_count() > 0 and filho is Node3D and filho.name == "PostosGuarda":
+			for marca: Node3D in filho.get_children():
+				marca.position.y += Mundo.altura_em(marca.position.x, marca.position.z)
+		elif filho is Node3D:
+			filho.position.y += Mundo.altura_em(filho.position.x, filho.position.z)
 
 
 func _ready() -> void:
-	_montar_navegacao()
-	for segmento in SEGMENTOS_INVISIVEIS:
-		Mundo.muro_invisivel(self, segmento[0], segmento[1])
-	_popular_vegetacao()
+	var cenario := CENARIO.instantiate()
+	add_child(cenario)
+	_pas = cenario.get_node("Moinho/Pas")
+	for lote: MultiMeshInstance3D in cenario.get_node("Vegetacao").get_children():
+		_vestir(lote)
+	# Triângulos miúdos em volta dos troncos: com a grade padrão, arestas vizinhas caem na mesma casa.
+	NavigationServer3D.map_set_merge_rasterizer_cell_scale(get_world_3d().get_navigation_map(), 0.01)
+	_criar_regiao("campos", NAVEGACAO_CAMPOS)
+	_criar_regiao("floresta", NAVEGACAO_FLORESTA)
 
 
-# --- Navegação (monstros nunca entram em Firstia; navmesh termina no portão) ---
-
-func _montar_navegacao() -> void:
-	var malha := NavigationMesh.new()
-	var vertices := PackedVector3Array([
-		Vector3(-8.0, 0.0, Z_PORTAO), Vector3(8.0, 0.0, Z_PORTAO),
-		Vector3(8.0, 0.0, Z_FUNDO), Vector3(-8.0, 0.0, Z_FUNDO),
-		Vector3(13.0, 0.0, Z_FUNDO + 5.0), Vector3(-13.0, 0.0, Z_FUNDO + 5.0),
-		Vector3(13.0, 0.0, Z_CLAREIRA), Vector3(-13.0, 0.0, Z_CLAREIRA),
-		Vector3(35.0, 0.0, Z_CLAREIRA + 5.0), Vector3(-35.0, 0.0, Z_CLAREIRA + 5.0),
-		Vector3(35.0, 0.0, Z_FIM), Vector3(-35.0, 0.0, Z_FIM),
-	])
-	malha.vertices = vertices
-	malha.add_polygon(PackedInt32Array([0, 1, 2, 3]))
-	malha.add_polygon(PackedInt32Array([3, 2, 4, 5]))
-	malha.add_polygon(PackedInt32Array([5, 4, 6, 7]))
-	malha.add_polygon(PackedInt32Array([7, 6, 8, 9]))
-	malha.add_polygon(PackedInt32Array([9, 8, 10, 11]))
-	_navegacao.navigation_mesh = malha
+func _process(delta: float) -> void:
+	_pas.rotate_object_local(Vector3.BACK, VOLTAS_DO_MOINHO * delta)
 
 
-## Quatro trechos (RochaAlcancavel, BauTrilha, BauEscondido, BauVista/PlataformaVista) abrem um
-## nicho real fora da trilha — a parede salta para fora, corre ao lado do ponto e volta, em vez de
-## só alargar a faixa inteira — e cada nicho fica dentro do chão visual/colisão da própria região
-## (ChaoBorda cobre ±13 m, ChaoFundo ±20 m: ver floresta.tscn), com folga para o raio do herói. Sem
-## equivalente visual nenhum destes — só camada 2 (ver CAMADA_MURO_INVISIVEL).
-const SEGMENTOS_INVISIVEIS := [
-	# Borda (z 40-160): nicho da RochaAlcancavel (x=-10, z=110) à esquerda...
-	[Vector2(-8.0, 40.0), Vector2(-8.0, 104.0)],
-	[Vector2(-8.0, 104.0), Vector2(-13.0, 104.0)],
-	[Vector2(-13.0, 104.0), Vector2(-13.0, 116.0)],
-	[Vector2(-13.0, 116.0), Vector2(-8.0, 116.0)],
-	[Vector2(-8.0, 116.0), Vector2(-8.0, 160.0)],
-	# ...e nicho do BauTrilha (x=10, z=90) à direita.
-	[Vector2(8.0, 40.0), Vector2(8.0, 84.0)],
-	[Vector2(8.0, 84.0), Vector2(13.0, 84.0)],
-	[Vector2(13.0, 84.0), Vector2(13.0, 96.0)],
-	[Vector2(13.0, 96.0), Vector2(8.0, 96.0)],
-	[Vector2(8.0, 96.0), Vector2(8.0, 160.0)],
-	[Vector2(-8.0, 160.0), Vector2(-13.0, 160.0)],
-	[Vector2(8.0, 160.0), Vector2(13.0, 160.0)],
-	# Fundo (z 160-300): nicho do BauEscondido (x=-16, z=200) à esquerda...
-	[Vector2(-13.0, 160.0), Vector2(-13.0, 196.0)],
-	[Vector2(-13.0, 196.0), Vector2(-19.0, 196.0)],
-	[Vector2(-19.0, 196.0), Vector2(-19.0, 204.0)],
-	[Vector2(-19.0, 204.0), Vector2(-13.0, 204.0)],
-	[Vector2(-13.0, 204.0), Vector2(-13.0, 300.0)],
-	# ...e nicho do BauVista/PlataformaVista (x=17, z=260) à direita.
-	[Vector2(13.0, 160.0), Vector2(13.0, 252.0)],
-	[Vector2(13.0, 252.0), Vector2(19.5, 252.0)],
-	[Vector2(19.5, 252.0), Vector2(19.5, 268.0)],
-	[Vector2(19.5, 268.0), Vector2(13.0, 268.0)],
-	[Vector2(13.0, 268.0), Vector2(13.0, 300.0)],
-	[Vector2(-13.0, 300.0), Vector2(-35.0, 300.0)],
-	[Vector2(13.0, 300.0), Vector2(35.0, 300.0)],
-	[Vector2(-35.0, 300.0), Vector2(-35.0, 350.0)],
-	[Vector2(35.0, 300.0), Vector2(35.0, 350.0)],
-	[Vector2(-35.0, 350.0), Vector2(35.0, 350.0)],
-]
+func _criar_regiao(nome: String, camada: int) -> void:
+	var regiao := NavigationRegion3D.new()
+	regiao.name = "Navegacao" + nome.capitalize()
+	regiao.navigation_layers = camada
+	regiao.navigation_mesh = load("res://mundo/terreno/navegacao_%s.res" % nome)
+	add_child(regiao)
 
 
-# --- Vegetação (árvores, pedras e plantas em MultiMeshInstance3D, sem colisão) ---
+# --- Plantas ---
 
-const ESCALA_NATUREZA := 1.6
-const TAMANHO_FAIXA_VEGETACAO := 50.0 # ver comentário em _popular_especies
-
-# ponytail: densidade/área fixas aqui; se precisar de mais variedade, mover para dados/.
-# Densidade medida na prática: a meta é "parecer floresta cheia nas imagens de referência" (ver
-# .tarefas/11/imagens) sem derrubar a taxa de quadros com 8 monstros ativos — ver IMPLEMENTACAO.md,
-# "Verificação", para o número medido mais recente.
-const ESPECIES := {
-	"CommonTree_1": 38, "CommonTree_3": 31, "CommonTree_5": 28,
-	"Pine_2": 28, "Pine_4": 22, "TwistedTree_2": 16, "DeadTree_3": 11,
-	"Rock_Medium_1": 22, "Rock_Medium_2": 16, "Rock_Medium_3": 16,
-	"Bush_Common": 44, "Fern_1": 38, "Grass_Common_Tall": 56,
-	"Flower_3_Group": 28, "Clover_1": 28, "Pebble_Round_1": 22,
-}
-
-# Segunda fileira, fora de qualquer parede/muralha (trilha, fundo e clareira) — só pano de fundo,
-# nunca pisável, pensada para esconder o chão acabando no vazio quando se olha para o lado. Poucas
-# espécies e baixa densidade: é parede de fundo, não precisa da mesma variedade da trilha.
-const ESPECIES_EXTERNAS := {
-	"CommonTree_1": 18, "Pine_2": 14, "Pine_4": 10, "Bush_Common": 14, "DeadTree_3": 8,
-}
-
-var _rng := RandomNumberGenerator.new()
+static func _ficha(especie: String) -> Dictionary:
+	if PLANTAS.has(especie):
+		return PLANTAS[especie]
+	for familia: String in PLANTAS:
+		if especie.begins_with(familia):
+			return PLANTAS[familia]
+	return {}
 
 
-func _popular_vegetacao() -> void:
-	_rng.seed = 11
-	_popular_especies(ESPECIES, _ponto_de_vegetacao)
-	_popular_especies(ESPECIES_EXTERNAS, _ponto_de_vegetacao_externa)
-
-
-## Monta um MultiMeshInstance3D por (espécie, faixa de 50 m em z): visibility_range_end mede a
-## distância até o centro da AABB do nó inteiro, não de cada instância do MultiMesh — um nó
-## cobrindo os ~250 m da floresta inteira teria o centro longe de quase qualquer ponto real da
-## própria floresta (ex.: na ponta da clareira, de costas para o fundo, as árvores mais próximas
-## sumiam, porque o centro da malha inteira ficava a 150+ m). Agrupar por faixa de z mantém a AABB
-## de cada nó pequena, então a distância até o centro se aproxima da distância até as árvores de
-## verdade.
-func _popular_especies(especies: Dictionary, gerar_ponto: Callable) -> void:
-	for especie in especies:
-		var quantidade: int = especies[especie]
-		var cena: PackedScene = load("res://modelos/natureza/%s.gltf" % especie)
-		var modelo := cena.instantiate()
-		var resultado := Mundo.primeira_malha(modelo)
-		var malha: Mesh = resultado[0]
-		var transform_malha: Transform3D = resultado[1]
-		modelo.queue_free()
-		if malha == null:
+static func _malha_vestida(especie: String) -> Mesh:
+	if _malhas.has(especie):
+		return _malhas[especie]
+	var ficha := _ficha(especie)
+	var modelo: Node = load("res://modelos/natureza/%s.gltf" % especie).instantiate()
+	var malha: Mesh = Mundo.primeira_malha(modelo)[0].duplicate()
+	modelo.free()
+	for i in malha.get_surface_count():
+		var original := malha.surface_get_material(i) as BaseMaterial3D
+		var nome := original.resource_name
+		if nome.begins_with("Bark") or nome.begins_with("Rock") or nome.begins_with("Mush"):
 			continue
-		var pontos_por_faixa: Dictionary = {}
-		for i in quantidade:
-			var ponto: Vector3 = gerar_ponto.call()
-			var faixa: int = floori(ponto.z / TAMANHO_FAIXA_VEGETACAO)
-			if not pontos_por_faixa.has(faixa):
-				pontos_por_faixa[faixa] = []
-			(pontos_por_faixa[faixa] as Array).append(ponto)
-		for faixa in pontos_por_faixa:
-			var pontos: Array = pontos_por_faixa[faixa]
-			var multi := MultiMesh.new()
-			multi.transform_format = MultiMesh.TRANSFORM_3D
-			multi.mesh = malha
-			multi.instance_count = pontos.size()
-			for i in pontos.size():
-				var t := Transform3D(Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU), pontos[i])
-				t = t.scaled_local(Vector3.ONE * ESCALA_NATUREZA) * transform_malha
-				multi.set_instance_transform(i, t)
-			var instancia := MultiMeshInstance3D.new()
-			instancia.multimesh = multi
-			# A neblina (ver ceu.gd, DISTANCIA_NEBLINA_FIM) já esconde tudo visualmente depois de
-			# 65 m; alinhar o alcance de visibilidade a isso faz o motor parar de desenhar o que a
-			# neblina já apaga.
-			instancia.visibility_range_end = 70.0
-			instancia.visibility_range_end_margin = 10.0
-			instancia.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-			instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(instancia)
+		var cores: Array = ficha["cores"]
+		var material := ShaderMaterial.new()
+		material.shader = SHADER_FOLHAGEM
+		material.set_shader_parameter("recorte", original.albedo_texture)
+		material.set_shader_parameter("recorta", nome != "Grass")
+		material.set_shader_parameter("usa_textura", cores.is_empty() or nome == "Flowers")
+		if not cores.is_empty():
+			material.set_shader_parameter("cor_baixo", cores[0])
+			material.set_shader_parameter("cor_alto", cores[1])
+			material.set_shader_parameter("cor_outra", cores[2])
+		material.set_shader_parameter("altura", ficha["altura"])
+		material.set_shader_parameter("vento", ficha["vento"])
+		material.set_shader_parameter("some_em", ficha["some"])
+		material.set_shader_parameter("normal_para_cima", nome == "Grass")
+		malha.surface_set_material(i, material)
+	_malhas[especie] = malha
+	return malha
 
 
-# Caixas aproximadas dos quatro recuos da muralha (ver SEGMENTOS_INVISIVEIS): a faixa normal de
-# vegetação (_ponto_de_vegetacao) cobre justamente a largura que os recuos abrem para o baú/rocha
-# fora da trilha — sem esta exclusão, uma árvore nascia bem em cima (ou na frente) de quem o recuo
-# existe para liberar, como só ficou visível depois que o recuo passou a ser alcançável de verdade.
-const RECUOS_VEGETACAO := [
-	Rect2(8.0, 84.0, 5.0, 12.0), # BauTrilha
-	Rect2(-13.0, 104.0, 5.0, 12.0), # RochaAlcancavel
-	Rect2(-19.0, 196.0, 6.0, 8.0), # BauEscondido
-	Rect2(13.0, 252.0, 6.5, 16.0), # BauVista/PlataformaVista
-]
-
-func _fora_dos_recuos(ponto: Vector3) -> bool:
-	for caixa in RECUOS_VEGETACAO:
-		if caixa.has_point(Vector2(ponto.x, ponto.z)):
-			return false
-	return true
-
-func _ponto_de_vegetacao() -> Vector3:
-	# Faixa a partir da borda da trilha até o limite de colisão, só na borda e no fundo — a malha
-	# de navegação da clareira cobre o chão inteiro até a muralha (±35, sem faixa livre sobrando),
-	# então qualquer árvore ali nasceria dentro da área jogável, sem colisão. A clareira fica vazia
-	# de propósito, por dentro da muralha (ver "Decisões tomadas") — a fileira externa (ver
-	# _ponto_de_vegetacao_externa) cobre a vista de fora dela.
-	var ponto := Vector3.ZERO
-	for tentativa in 20: # rejection sampling: mais barato que recortar a faixa em torno de cada recuo
-		var z := _rng.randf_range(Z_PORTAO + 3.0, Z_CLAREIRA - 1.0)
-		var largura_livre: float = 8.0 if z < Z_FUNDO else 13.0
-		var limite: float = 12.0 if z < Z_FUNDO else 20.0
-		var lado := 1.0 if _rng.randf() < 0.5 else -1.0
-		var x := lado * _rng.randf_range(largura_livre, limite)
-		ponto = Vector3(x, 0.0, z)
-		if _fora_dos_recuos(ponto):
-			break
-	return ponto
-
-
-## Fileira só decorativa, sempre fora de qualquer muro/muralha jogável (trilha, fundo e clareira
-## juntos, num único passe) — por isso o limite interno muda com a região, mas nunca entra na área
-## pisável.
-func _ponto_de_vegetacao_externa() -> Vector3:
-	var z := _rng.randf_range(Z_PORTAO + 3.0, Z_FIM - 1.0)
-	var limite_interno: float
-	if z < Z_FUNDO:
-		limite_interno = 13.0 # além do nicho mais largo da borda (RochaAlcancavel/BauTrilha)
-	elif z < Z_CLAREIRA:
-		limite_interno = 20.0 # além do nicho mais largo do fundo (BauVista) e do chão visual
-	else:
-		limite_interno = 36.0 # além da muralha da clareira (±35)
-	var lado := 1.0 if _rng.randf() < 0.5 else -1.0
-	var x := lado * _rng.randf_range(limite_interno, limite_interno + 25.0)
-	return Vector3(x, 0.0, z)
+func _vestir(lote: MultiMeshInstance3D) -> void:
+	var especie: String = lote.get_meta("especie")
+	var ficha := _ficha(especie)
+	lote.multimesh.mesh = _malha_vestida(especie)
+	# A planta encolhe sozinha no shader; o lote some um pouco depois, já invisível.
+	lote.visibility_range_end = ficha["some"] + 30.0 if ficha["some"] > 0.0 else 270.0
+	if not ficha["sombra"]:
+		lote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

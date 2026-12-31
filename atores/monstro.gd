@@ -328,7 +328,8 @@ func _ponto_de_cerco() -> Vector3:
 ## Anda em direção a "alvo" pela malha de navegação — usado tanto para perseguir o jogador quanto
 ## para cercar ou voltar à origem.
 func _mover_para(alvo: Vector3) -> void:
-	_nav.target_position = alvo
+	if alvo.distance_squared_to(_nav.target_position) > 0.25: # cada troca de alvo refaz a rota
+		_nav.target_position = alvo
 	var proximo := _nav.get_next_path_position()
 	var direcao := proximo - global_position
 	direcao.y = 0.0
