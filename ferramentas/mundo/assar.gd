@@ -559,8 +559,11 @@ func _navegacao() -> void:
 	modelo.agent_max_climb = 0.25 # o herói não sobe degrau maior sem pular
 	modelo.agent_max_slope = 42.0
 	modelo.border_size = 2.0
-	modelo.detail_sample_distance = 6.0
-	modelo.detail_sample_max_error = 0.5
+	# Cada busca de rota custa em proporção aos polígonos: aceita até 1 m de diferença
+	# de altura e joga fora ilha de até 6 m (topo de pedra), aonde ninguém chega andando.
+	modelo.detail_sample_distance = 12.0
+	modelo.detail_sample_max_error = 1.0
+	modelo.region_min_size = 24.0
 	NavigationServer3D.parse_source_geometry_data(modelo, fonte, _raiz)
 	for parte in [["campos", 40.0, 160.0], ["floresta", 160.0, 474.0]]:
 		var malha: NavigationMesh = modelo.duplicate()
