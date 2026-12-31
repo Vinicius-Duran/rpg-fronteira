@@ -36,6 +36,7 @@ func usar(jogador: Jogador) -> bool:
 		return false
 	restante = recarga
 	_executar(jogador)
+	Som.tocar(id, jogador.global_position)
 	return true
 
 ## Sobrescrever na subclasse. É dela a responsabilidade de levar `jogador.estado` de volta a

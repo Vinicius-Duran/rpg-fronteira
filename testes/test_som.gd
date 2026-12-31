@@ -53,7 +53,7 @@ func test_cada_habilidade_e_monstro_tem_som() -> bool:
 	var efeitos: Dictionary = _som()._dados["efeitos"]
 	var habilidades: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/habilidades.json"))
 	for id: String in habilidades["comuns"].keys() + habilidades["supremas"].keys():
-		if not efeitos.has(id) and not efeitos.has(id + "_carga"):
+		if not efeitos.has(id):
 			print("sem som: ", id)
 			return false
 	for id: String in JSON.parse_string(FileAccess.get_file_as_string("res://dados/monstros.json")):
@@ -157,3 +157,59 @@ func test_porta_faz_som_ao_abrir_e_ao_fechar() -> bool:
 	morador.free()
 	await _destruir(porta)
 	return ouvidos.size() == 2 and ouvidos[0].begins_with("porta_abrir") and ouvidos[1].begins_with("porta_fechar")
+
+func test_golpe_acerto_e_habilidade_fazem_som() -> bool:
+	var arena: Node3D = load("res://mundo/arena.tscn").instantiate()
+	_arvore().root.add_child(arena)
+	await _avancar(0.3)
+	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
+	var goblin := _arvore().get_first_node_in_group("monstros") as Monstro
+	goblin.global_position = jogador.global_position - jogador._visual.basis.z * 1.5
+	var ouvidos := _anotar()
+	jogador.atacar("leve")
+	await _avancar(0.6)
+	jogador.atacar("pesado")
+	await _avancar(0.9)
+	jogador.pular()
+	await _avancar(1.5)
+	jogador.esquivar(Vector3.BACK)
+	await _avancar(1.0)
+	jogador.energia.repor(1000.0)
+	jogador._criar_habilidade("respiracao_agua").usar(jogador)
+	_parar_de_anotar()
+	await _destruir(arena)
+	var tem := func(nome: String) -> int: return ouvidos.filter(func(n: String) -> bool: return n.begins_with(nome)).size()
+	var ok: bool = tem.call("golpe_leve") == 1 and tem.call("golpe_pesado") == 1 and tem.call("acerto") >= 1 and tem.call("pulo") == 1 and tem.call("esquiva") == 1 and tem.call("respiracao_agua") == 1
+	if not ok:
+		print(ouvidos)
+	return ok
+
+func test_luta_com_o_rei_tem_musica_e_voz() -> bool:
+	var cena := Node3D.new()
+	_arvore().root.add_child(cena)
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	jogador.position = Vector3(0.0, 0.0, -60.0)
+	cena.add_child(jogador)
+	var clareira: ClareiraRei = load("res://mundo/clareira_rei.tscn").instantiate()
+	cena.add_child(clareira)
+	clareira._apresentado = true
+	await _avancar(0.1)
+	var rei: ReiGoblin = clareira.get_node("ReiGoblin")
+	var ouvidos := _anotar()
+	var musicas := []
+	clareira._comecar()
+	musicas.append(_som().musica_atual)
+	clareira._abandonar()
+	musicas.append(_som().musica_atual)
+	clareira._comecar()
+	rei.lutar()
+	rei.receber_golpe(1, jogador, false)
+	rei.golpeou.emit("corte")
+	rei.rugiu.emit()
+	rei.receber_golpe(99999, jogador, false)
+	musicas.append(_som().musica_atual)
+	_parar_de_anotar()
+	Engine.time_scale = 1.0
+	await _destruir(cena)
+	var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789"))
+	return musicas == ["chefe", "", ""] and vozes == ["rei_goblin_dor", "rei_goblin_ataque", "rei_goblin_rugido", "rei_goblin_morte"]

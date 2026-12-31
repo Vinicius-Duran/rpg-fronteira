@@ -46,6 +46,7 @@ func _medida(nome: String) -> float:
 func _comecar() -> void:
 	estado = "lutando"
 	luta.iniciar()
+	Som.musica_de_luta("chefe")
 	# Depois da primeira vez a luta recomeça só com o rugido: repetir a cena a cada tentativa cansa.
 	if _apresentado:
 		_rei.rugir()
@@ -97,6 +98,7 @@ func _ao_cair() -> void:
 
 func _abandonar() -> void:
 	luta.abandonar()
+	Som.musica_de_luta("")
 	estado = "esperando"
 	_rei.recomecar()
 	_dispensar_reforcos()
@@ -111,6 +113,7 @@ func _dispensar_reforcos() -> void:
 
 func _ao_vencer(_monstro: Monstro) -> void:
 	estado = "vencido"
+	Som.musica_de_luta("")
 	_dispensar_reforcos()
 	_chamar_hud("esconder_chefe")
 	# "matou" e a recompensa ficam com Jogador.registrar_abate, como em qualquer monstro: registrar

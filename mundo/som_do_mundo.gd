@@ -18,6 +18,7 @@ var _no_ar := false
 
 
 func _exit_tree() -> void:
+	Som.musica_de_luta("")
 	Som.trocar_musica("")
 
 
