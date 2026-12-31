@@ -84,9 +84,15 @@ var _no_ar: bool = false
 
 func _ready() -> void:
 	add_to_group("jogador")
-	# Os muros invisíveis (mundo.gd::_muro_invisivel) moraram pra camada 2 pra câmera ignorá-los
+	# Os muros invisíveis (mundo.gd::_muro_invisivel) ficam na camada 2 para a câmera ignorá-los
 	# (ver _braco mais abaixo); o corpo do jogador continua precisando travar neles.
 	collision_mask |= Mundo.CAMADA_MURO_INVISIVEL
+	# O telhado de HomeA (mundo.gd::_construir_telhado_homeA) é a malha real, não uma caixa: medido
+	# contra a própria malha, o topo fica entre 44,4° e 47,7° — acima do padrão (45°) em parte dele,
+	# o que faria o herói escorregar/tremer pisando na mesma água só porque caiu num triângulo um
+	# pouco mais íngreme que o vizinho. 50° cobre a faixa inteira com folga e ainda está bem longe de
+	# qualquer parede de verdade do jogo (as próximas, de prédio e muralha, são verticais).
+	floor_max_angle = deg_to_rad(50.0)
 	# A arena ainda é a única cena jogável (o menu só chega na Tarefa 12): sem ele para escolher
 	# espaço, garante uma Partida em memória para a arena continuar jogável sozinha. Espaço 0 é
 	# treino — Jogo.salvar() recusa gravar nele, então nem subir de nível aqui toca num espaço de

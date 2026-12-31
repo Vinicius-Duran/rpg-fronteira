@@ -74,7 +74,7 @@ static func _carregar_dados() -> Dictionary:
 
 func _ready() -> void:
 	add_to_group("monstros")
-	# Ver jogador.gd: os muros invisíveis moraram pra camada 2 (a câmera ignora, o corpo não pode).
+	# Ver jogador.gd: os muros invisíveis ficam na camada 2 (a câmera ignora, o corpo não pode).
 	collision_mask |= Mundo.CAMADA_MURO_INVISIVEL
 	_origem = global_position
 	_dados = _carregar_dados()[id]

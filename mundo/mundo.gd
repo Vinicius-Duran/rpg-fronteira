@@ -54,10 +54,10 @@ func _decidir_espaco_inicial() -> void:
 	Jogo.nova(escolhido)
 
 ## Tenta carregar (via Jogo.carregar, que já tenta o .bak internamente — ver Salvamento.carregar)
-## os espaços 1, 2 e 3 nessa ordem e para no primeiro que carregar. Código review do ciclo 2, achado
-## 3: a versão antiga só tentava o espaço 1, e só quando o arquivo principal dele existia — ignorando
-## tanto o .bak quanto os espaços 2 e 3. Callable injetado para o teste cobrir "1 ilegível com 2 bom"
-## sem tocar em user://espaco_*.json real.
+## os espaços 1, 2 e 3 nessa ordem e para no primeiro que carregar. A versão antiga só tentava o
+## espaço 1, e só quando o arquivo principal dele existia — ignorando tanto o .bak quanto os espaços
+## 2 e 3. Callable injetado para o teste cobrir "1 ilegível com 2 bom" sem tocar em
+## user://espaco_*.json real.
 func _carregar_primeiro_disponivel(carregar: Callable) -> bool:
 	for espaco in range(Jogo.ESPACO_MINIMO, Jogo.ESPACO_MAXIMO + 1):
 		if carregar.call(espaco):
@@ -90,6 +90,7 @@ func _ready() -> void:
 	_montar_navegacao()
 	_construir_muralha()
 	_construir_colisores_de_limite()
+	_construir_telhado_homeA()
 	_popular_vegetacao()
 	if _jogador:
 		_jogador.caiu.connect(levar_para_pousada)
@@ -116,9 +117,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	# Code review do ciclo 2, achado 1: nada chamava Relogio.avancar — o dia nunca virava noite
-	# jogando de verdade (só nas capturas de tela, que ajustam "segundos" na mão). Em
-	# _physics_process (passo fixo), não em _process (passo variável), pelo mesmo motivo de
+	# Nada mais chamava Relogio.avancar — o dia nunca virava noite jogando de verdade (só nas
+	# capturas de tela, que ajustam "segundos" na mão). Em _physics_process (passo fixo), não em
+	# _process (passo variável), pelo mesmo motivo de
 	# _avancar() em testes/test_mundo.gd usar physics_frame: delta de processo variável não dá pra
 	# testar de forma confiável. Guardado por current_scene == self pela mesma razão do resto do
 	# arquivo (F4, decisão de espaço): várias instâncias de Mundo podem existir ao mesmo tempo em
@@ -220,9 +221,9 @@ const ALTURA_MURALHA_COLISAO := 6.0
 const LARGURA_PORTAO := 6.0
 
 # Camada 2, só para os muros invisíveis (_muro_invisivel): o SpringArm3D da câmera (ver
-# atores/jogador.gd) testa só a camada 1 por padrão, então ela deixa de encostar num obstáculo que
-# não existe visualmente — code review do ciclo 2, achado 6. Jogador e Monstro alargam o próprio
-# collision_mask para continuar travando neles.
+# atores/jogador.gd) testa só a camada 1 por padrão, então ela deixava de encostar num obstáculo que
+# não existe visualmente, andando colado nele. Jogador e Monstro alargam o próprio collision_mask
+# para continuar travando neles.
 const CAMADA_MURO_INVISIVEL := 2
 
 const CIDADE_MIN_X := -32.0
@@ -306,6 +307,34 @@ func _muro_invisivel(a: Vector2, b: Vector2, altura: float = ALTURA_MURALHA_COLI
 	var centro := (a + b) / 2.0
 	corpo.position = Vector3(centro.x, altura / 2.0, centro.y)
 	add_child(corpo)
+
+
+# --- Telhado alcançável de HomeA: colisão tirada da própria malha, não uma caixa inventada ---
+
+## HomeA (a casa mais baixa de Firstia) é a única com um telhado de verdade pisável: medido a
+## inclinação de cada face do topo contra a malha real (create_trimesh_shape), a maior parte do
+## telhado fica entre 44,4° e 47,7° — em cima do floor_max_angle padrão (45°), que trataria parte
+## dele como piso e parte como parede no mesmo caso, fazendo o herói escorregar/tremer ao pisar
+## (ver Jogador._ready, onde floor_max_angle sobe para cobrir essa faixa real). A colisão em caixa
+## simples (BoxShape3D_homeA, removida) dava uma AABB; esta troca pela malha de verdade, para os pés
+## encostarem na telha visível e não numa caixa invisível por cima dela.
+func _construir_telhado_homeA() -> void:
+	var casa := _firstia.get_node("HomeA")
+	var resultado := _primeira_malha(casa)
+	var malha: Mesh = resultado[0]
+	if malha == null:
+		return
+	var corpo := StaticBody3D.new()
+	corpo.name = "TelhadoHomeA"
+	var colisao := CollisionShape3D.new()
+	colisao.shape = malha.create_trimesh_shape()
+	# _primeira_malha acumula a partir do próprio "casa" (não dos filhos dele), então o transform
+	# devolvido já é relativo ao PAI de casa (_firstia) — por isso corpo entra em _firstia, não em
+	# casa (se entrasse em casa, o transform de casa seria aplicado duas vezes: uma aqui, outra pela
+	# própria árvore).
+	colisao.transform = resultado[1]
+	corpo.add_child(colisao)
+	_firstia.add_child(corpo)
 
 
 func _construir_muralha() -> void:
