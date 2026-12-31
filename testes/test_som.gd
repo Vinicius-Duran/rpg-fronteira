@@ -263,12 +263,14 @@ func test_cacada_do_lycaon_tem_musica_e_voz() -> bool:
 	await _avancar(0.1)
 	var ouvidos := _anotar()
 	var musicas := []
+	_som()._ultima_vez.clear()
 	nevoa._comecar()
 	musicas.append(_som().musica_atual)
 	nevoa.lycaon.receber_golpe(1, jogador, false)
 	nevoa.lycaon.golpeou.emit("mordida")
 	nevoa._encerrar()
 	musicas.append(_som().musica_atual)
+	_som()._ultima_vez.clear()
 	nevoa._comecar()
 	Engine.time_scale = 4.0
 	nevoa._reconhecer()
@@ -278,7 +280,30 @@ func test_cacada_do_lycaon_tem_musica_e_voz() -> bool:
 	Engine.time_scale = 1.0
 	await _destruir(cena)
 	var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789")).filter(func(n: String) -> bool: return n.begins_with("lycaon"))
-	if musicas != ["chefe", "", ""] or vozes != ["lycaon_dor", "lycaon_ataque", "lycaon_uivo"]:
+	if musicas != ["chefe", "", ""] or vozes != ["lycaon_uivo", "lycaon_dor", "lycaon_ataque", "lycaon_uivo", "lycaon_uivo"]:
 		print(musicas, ouvidos)
+		return false
+	return true
+
+## Sair pelo menu troca de cena: o mundo sai da árvore no meio da caçada, às vezes no meio da apresentação.
+func test_sair_no_meio_da_cacada_tira_a_musica_de_chefe() -> bool:
+	var ouvidas := []
+	for apresentado: bool in [false, true]:
+		var mundo := await _preparar_mundo()
+		Jogo.partida.relogio.segundos = Relogio.INICIO_NOITE + 10.0
+		var nevoa := mundo.find_children("*", "NevoaLycaon", true, false)[0] as NevoaLycaon
+		nevoa._apresentado = apresentado
+		mundo.get_node("Jogador").global_position = nevoa.global_position + Vector3(0.0, 0.0, -10.0)
+		await _avancar(0.3)
+		ouvidas.append(_som().musica_atual)
+		await _destruir(mundo)
+		ouvidas.append(_som().musica_atual)
+		await _avancar(0.5)
+		Jogo.partida.relogio.segundos = 100.0
+		mundo = await _preparar_mundo()
+		ouvidas.append(_som().musica_atual)
+		await _destruir(mundo)
+	if ouvidas != ["chefe", "", "cidade", "chefe", "", "cidade"]:
+		print(ouvidas)
 		return false
 	return true

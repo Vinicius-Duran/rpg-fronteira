@@ -106,6 +106,8 @@ func _comecar() -> void:
 		_apresentado = true
 		await _apresentar(direcao)
 		await _fechar_cena()
+	else: # sem a cena, é o uivo que avisa que a caçada começou
+		Som.tocar("lycaon_uivo", ponto)
 	if estado == "chegando":
 		estado = "cacando"
 		lycaon.cacar()
