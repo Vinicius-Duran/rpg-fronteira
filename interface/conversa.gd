@@ -75,15 +75,20 @@ func _enquadrar() -> void:
 
 
 ## `ida` encurtada para parar antes do que for sólido, na camada 1 ou na dos pilares e moradores.
+## Varre com uma bola, não com um raio: um poste rente à linha também tapa o rosto.
 func _ate_a_parede(rosto: Vector3, ida: Vector3) -> Vector3:
-	var raio := PhysicsRayQueryParameters3D.create(rosto, rosto + ida, 1 | Mundo.CAMADA_MURO_INVISIVEL, [_jogador.get_rid()])
+	var bola := PhysicsShapeQueryParameters3D.new()
+	bola.shape = SphereShape3D.new()
+	bola.shape.radius = FOLGA_CAMERA
+	bola.transform.origin = rosto
+	bola.motion = ida
+	bola.collision_mask = 1 | Mundo.CAMADA_MURO_INVISIVEL
+	bola.exclude = [_jogador.get_rid()]
 	var dono: Node = _quem if _quem is Morador else _quem.get_parent()
 	if dono is CollisionObject3D:
-		raio.exclude = [_jogador.get_rid(), dono.get_rid()]
-	var batida := _jogador.get_world_3d().direct_space_state.intersect_ray(raio)
-	if batida.is_empty():
-		return ida
-	return ida.normalized() * maxf(rosto.distance_to(batida.position) - FOLGA_CAMERA, FOLGA_CAMERA)
+		bola.exclude = [_jogador.get_rid(), dono.get_rid()]
+	var livre := _jogador.get_world_3d().direct_space_state.cast_motion(bola)[0]
+	return ida.normalized() * maxf(ida.length() * livre, FOLGA_CAMERA)
 
 
 func _montar() -> void:
