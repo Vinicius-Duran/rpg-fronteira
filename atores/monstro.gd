@@ -56,6 +56,8 @@ var _dados: Dictionary
 var _origem: Vector3
 var _tempo_estado: float = 0.0
 var _quadro_da_rota: int = 0
+var _vez_na_fila: int = -1 # tique reservado para refazer a rota; -1 = não pediu
+static var _proxima_vez: int = 0
 var _tempo_paralisia: float = 0.0
 var _tempo_desaceleracao: float = 0.0
 var _tempo_atordoado: float = 0.0
@@ -110,6 +112,8 @@ func _physics_process(delta: float) -> void:
 		_tempo_congelado = maxf(_tempo_congelado - delta, 0.0)
 		if _tempo_congelado == 0.0:
 			_anim.speed_scale = _velocidade_anim_salva
+		return
+	if _dormindo():
 		return
 	# "velocity.y <= 0": no quadro em que é erguido o corpo ainda está no chão.
 	if is_on_floor() and velocity.y <= 0.0:
@@ -314,6 +318,12 @@ func puxar(ponto: Vector3) -> void:
 	paralisar(0.1)
 	_empurrao = direcao.limit_length(1.5) * 8.0
 
+## Parado no chão, longe do herói e sem nada agindo sobre ele: o tique inteiro não mudaria nada.
+func _dormindo() -> bool:
+	return estado == "parado" and _anim and not _anim.active and is_on_floor() and velocity.y <= 0.0 \
+		and _empurrao == Vector3.ZERO and _tempo_paralisia <= 0.0 and _tempo_desaceleracao <= 0.0 \
+		and _jogador and global_position.distance_to(_jogador.global_position) > DISTANCIA_SONO
+
 func _processar_parado() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
@@ -347,6 +357,9 @@ func _processar_perseguindo(delta: float) -> void:
 	var distancia := global_position.distance_to(_jogador.global_position)
 	_olhar_para(_jogador.global_position)
 	var alcance := float(_dados["alcance"])
+	if distancia > alcance * RAIO_CERCO_MULT: # longe demais para a vaga importar: nem conta os ocupados
+		_mover_para(_jogador.global_position)
+		return
 	var vaga_livre := _vaga_de_ataque_livre()
 	# Vaga livre não basta disputada: sem o cooldown, o par que já lutava soltava e reclamava a
 	# própria vaga no mesmo instante, antes de quem esperava cercando ter a chance de entrar.
@@ -357,7 +370,7 @@ func _processar_perseguindo(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
-	if not pode_entrar and distancia <= alcance * RAIO_CERCO_MULT:
+	if not pode_entrar:
 		# "No máximo dois atacam juntos; os demais cercam, sem fila nem empilhar" (achado 4 do
 		# ciclo 1): parado em Idle esperando a vez amontoava quem chegasse do mesmo lado. Agora
 		# anda de lado ao redor do jogador, pronto para entrar assim que a vaga abrir.
@@ -437,10 +450,17 @@ func _ponto_de_cerco() -> Vector3:
 ## para cercar ou voltar à origem.
 func _mover_para(alvo: Vector3) -> void:
 	# Refazer a rota custa cerca de 1 ms no mapa inteiro: alvo a menos de 6 m do anterior espera um quarto de segundo.
+	var tique := Engine.get_physics_frames()
 	var desvio := alvo.distance_squared_to(_nav.target_position)
-	if desvio > 36.0 or (desvio > 0.04 and Engine.get_physics_frames() >= _quadro_da_rota):
-		_nav.target_position = alvo
-		_quadro_da_rota = Engine.get_physics_frames() + 15
+	if desvio > 36.0 or (desvio > 0.04 and tique >= _quadro_da_rota):
+		# Uma rota por tique entre todos os monstros, por ordem de chegada: um grupo que acorda junto não trava o quadro.
+		if _vez_na_fila < 0:
+			_vez_na_fila = maxi(tique, _proxima_vez)
+			_proxima_vez = _vez_na_fila + 1
+		if tique >= _vez_na_fila:
+			_nav.target_position = alvo
+			_quadro_da_rota = tique + 15
+			_vez_na_fila = -1
 	var proximo := _nav.get_next_path_position()
 	var direcao := proximo - global_position
 	direcao.y = 0.0
