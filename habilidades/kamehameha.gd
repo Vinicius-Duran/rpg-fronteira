@@ -198,8 +198,6 @@ func _terminar() -> void:
 	_etapa = PARADA
 	_jogador.invulneravel = false
 	_jogador._anexo_mao.visible = true
-	if _jogador.estado == "usando":
-		_jogador.estado = "livre"
 	_postura.queue_free()
 	_raiz.queue_free()
 	_veu = null
@@ -210,6 +208,8 @@ func _terminar() -> void:
 	else:
 		_jogador._camera.fov = Jogador.CAMPO_DE_VISAO
 		_desviar_camera(0.0)
+	if _jogador.estado == "usando":
+		_jogador._liberar() # por último: executa o clique guardado
 
 # --- Aparência ---
 

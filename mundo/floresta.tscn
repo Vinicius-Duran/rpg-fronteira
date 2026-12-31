@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://mundo/bau.tscn" id="2_bau"]
 [ext_resource type="PackedScene" path="res://mundo/carroca.tscn" id="3_carroca"]
 [ext_resource type="PackedScene" path="res://mundo/clareira_rei.tscn" id="4_clareira_rei"]
+[ext_resource type="PackedScene" path="res://mundo/nevoa.tscn" id="5_nevoa"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_borda"]
 albedo_color = Color(0.32, 0.5, 0.26, 1)
@@ -147,3 +148,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 322)
 
 [node name="PontoLycaon" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 275)
+
+[node name="Nevoa" parent="PontoLycaon" instance=ExtResource("5_nevoa")]
