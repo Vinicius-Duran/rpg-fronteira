@@ -74,10 +74,57 @@ func test_volumes_de_musica_e_efeitos_sao_separados() -> bool:
 func test_efeito_toca_no_lugar_e_some_ao_acabar() -> bool:
 	await _arvore().process_frame # no primeiro teste do arquivo a árvore ainda não começou
 	var no_mundo: Node = _som().tocar("menu_voltar", Vector3(3.0, 1.0, 2.0))
-	var no_menu: Node = _som().tocar("menu_voltar")
+	var no_menu: Node = _som().tocar("menu_abrir")
 	var ok: bool = no_mundo is AudioStreamPlayer3D and no_mundo.global_position == Vector3(3.0, 1.0, 2.0) and no_menu is AudioStreamPlayer and no_menu.bus == &"Efeitos"
 	await _arvore().create_timer(1.0).timeout
 	return ok and not is_instance_valid(no_mundo) and not is_instance_valid(no_menu)
+
+## A câmera fica a 4 m do herói, e a 8,8 m ou mais do lobo quando ele uiva; acima do teto de cada som, o volume dele em sons.json não vale nada.
+func test_perto_da_camera_nenhum_efeito_bate_no_teto() -> bool:
+	for nome: String in _som()._dados["efeitos"]:
+		_som()._ultima_vez.clear()
+		var som: AudioStreamPlayer3D = _som().tocar(nome, Vector3.ZERO)
+		var de_perto := som.volume_db + linear_to_db(som.unit_size / (8.8 if nome == "lycaon_uivo" else 3.0))
+		var teto := som.max_db
+		som.free()
+		if de_perto > teto:
+			print("no teto: ", nome)
+			return false
+	return true
+
+## O uivo avisa do perigo: a 17 m ainda chega mais alto que um golpe ao lado do herói.
+func test_uivo_chega_longe() -> bool:
+	_som()._ultima_vez.clear()
+	var uivo: AudioStreamPlayer3D = _som().tocar("lycaon_uivo", Vector3.ZERO)
+	var golpe: AudioStreamPlayer3D = _som().tocar("golpe_pesado", Vector3.ZERO)
+	var ok := uivo.volume_db + linear_to_db(uivo.unit_size / 17.0) > golpe.volume_db + linear_to_db(golpe.unit_size / 4.0)
+	uivo.free()
+	golpe.free()
+	return ok
+
+func test_mesmo_som_nao_se_empilha() -> bool:
+	_som()._ultima_vez.clear()
+	var tocados := [_som().tocar("acerto", Vector3.ZERO), _som().tocar("acerto", Vector3.ONE), _som().tocar("golpe_leve", Vector3.ZERO), _som().tocar("rei_goblin_dor", Vector3.ZERO)]
+	for nome: String in ["acerto", "rei_goblin_dor"]: # como se tivessem passado 0,25 s, sem depender da máquina
+		_som()._ultima_vez[nome] = Time.get_ticks_msec() - 250
+	tocados.append_array([_som().tocar("acerto", Vector3.ZERO), _som().tocar("rei_goblin_dor", Vector3.ZERO)])
+	return tocados.map(func(som: Variant) -> bool: return som != null) == [true, false, true, true, true, false]
+
+func test_pausa_para_o_mundo_e_nao_o_menu() -> bool:
+	_som()._ultima_vez.clear()
+	var do_mundo: AudioStreamPlayer3D = _som().tocar("lycaon_uivo", Vector3.ZERO)
+	var do_menu: AudioStreamPlayer = _som().tocar("subir_nivel")
+	await _arvore().create_timer(0.2).timeout
+	_arvore().paused = true
+	await _arvore().create_timer(0.2).timeout
+	var antes := [do_mundo.get_playback_position(), do_menu.get_playback_position()]
+	await _arvore().create_timer(0.3).timeout
+	var depois := [do_mundo.get_playback_position(), do_menu.get_playback_position()]
+	_arvore().paused = false
+	await _arvore().create_timer(0.3).timeout
+	var voltou := do_mundo.get_playback_position()
+	do_mundo.free()
+	return antes[0] == depois[0] and depois[1] > antes[1] and voltou > depois[0]
 
 func test_musica_passa_suave_e_a_da_luta_vem_por_cima() -> bool:
 	var som := _som()
@@ -213,3 +260,60 @@ func test_luta_com_o_rei_tem_musica_e_voz() -> bool:
 	await _destruir(cena)
 	var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789"))
 	return musicas == ["chefe", "", ""] and vozes == ["rei_goblin_dor", "rei_goblin_ataque", "rei_goblin_rugido", "rei_goblin_morte"]
+
+func test_cacada_do_lycaon_tem_musica_e_voz() -> bool:
+	var cena := Node3D.new()
+	_arvore().root.add_child(cena)
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	jogador.position = Vector3(0.0, 0.0, -60.0)
+	cena.add_child(jogador)
+	var nevoa: NevoaLycaon = load("res://mundo/nevoa.tscn").instantiate()
+	cena.add_child(nevoa)
+	nevoa._apresentado = true
+	await _avancar(0.1)
+	var ouvidos := _anotar()
+	var musicas := []
+	_som()._ultima_vez.clear()
+	nevoa._comecar()
+	musicas.append(_som().musica_atual)
+	nevoa.lycaon.receber_golpe(1, jogador, false)
+	nevoa.lycaon.golpeou.emit("mordida")
+	nevoa._encerrar()
+	musicas.append(_som().musica_atual)
+	_som()._ultima_vez.clear()
+	nevoa._comecar()
+	Engine.time_scale = 4.0
+	nevoa._reconhecer()
+	musicas.append(_som().musica_atual)
+	await _avancar(3.0) # 12 s da cena: o uivo vem aos 6
+	_parar_de_anotar()
+	Engine.time_scale = 1.0
+	await _destruir(cena)
+	var vozes := ouvidos.map(func(n: String) -> String: return n.get_basename().rstrip("_0123456789")).filter(func(n: String) -> bool: return n.begins_with("lycaon"))
+	if musicas != ["chefe", "", ""] or vozes != ["lycaon_uivo", "lycaon_dor", "lycaon_ataque", "lycaon_uivo", "lycaon_uivo"]:
+		print(musicas, ouvidos)
+		return false
+	return true
+
+## Sair pelo menu troca de cena: o mundo sai da árvore no meio da caçada, às vezes no meio da apresentação.
+func test_sair_no_meio_da_cacada_tira_a_musica_de_chefe() -> bool:
+	var ouvidas := []
+	for apresentado: bool in [false, true]:
+		var mundo := await _preparar_mundo()
+		Jogo.partida.relogio.segundos = Relogio.INICIO_NOITE + 10.0
+		var nevoa := mundo.find_children("*", "NevoaLycaon", true, false)[0] as NevoaLycaon
+		nevoa._apresentado = apresentado
+		mundo.get_node("Jogador").global_position = nevoa.global_position + Vector3(0.0, 0.0, -10.0)
+		await _avancar(0.3)
+		ouvidas.append(_som().musica_atual)
+		await _destruir(mundo)
+		ouvidas.append(_som().musica_atual)
+		await _avancar(0.5)
+		Jogo.partida.relogio.segundos = 100.0
+		mundo = await _preparar_mundo()
+		ouvidas.append(_som().musica_atual)
+		await _destruir(mundo)
+	if ouvidas != ["chefe", "", "cidade", "chefe", "", "cidade"]:
+		print(ouvidas)
+		return false
+	return true

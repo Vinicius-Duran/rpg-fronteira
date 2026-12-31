@@ -18,13 +18,14 @@ var estado: String = "esperando" # esperando, chegando, cacando, despedindo, enc
 var encontro: EncontroLycaon
 
 var _apresentado: bool = false
+var _dia_da_cacada: int = -1
 var _dia_reconhecido: int = -1
 var _forca: float = 0.0
 var _dissipar: float = 0.0
 var _camadas: Array[MeshInstance3D] = []
 var _lua: SpotLight3D
 var _parede: CollisionShape3D
-var _braco: float
+var _recuo: float = 0.0
 var _tween_braco: Tween
 
 @onready var lycaon: Lycaon = $Lycaon
@@ -32,8 +33,6 @@ var _tween_braco: Tween
 func _ready() -> void:
 	super._ready()
 	lycaon.centro = global_position
-	if _jogador:
-		_braco = _jogador._braco.spring_length
 	_montar()
 
 func _physics_process(delta: float) -> void:
@@ -72,7 +71,17 @@ func _recuar_camera(metros: float) -> void:
 	if _tween_braco: # entrou e saiu depressa: a volta parte de onde a ida estava
 		_tween_braco.kill()
 	_tween_braco = create_tween()
-	_tween_braco.tween_property(_jogador._braco, "spring_length", _braco + metros, 1.0).set_trans(Tween.TRANS_SINE)
+	_tween_braco.tween_method(_por_recuo, _recuo, metros, 1.0).set_trans(Tween.TRANS_SINE)
+
+func _por_recuo(metros: float) -> void:
+	_recuo = metros
+	_jogador.recuar_camera("nevoa", metros)
+
+## Onde o jogador está no chão, mesmo no meio de um pulo.
+func _pes_do_jogador() -> Vector3:
+	var ponto := _jogador.global_position
+	ponto.y = lycaon._chao(ponto, ponto.y)
+	return ponto
 
 ## De noite, menos na noite em que ele já reconheceu o jogador. Uma caçada em curso atravessa o amanhecer.
 func _ha_nevoa() -> bool:
@@ -83,7 +92,9 @@ func _progresso() -> float:
 
 func _comecar() -> void:
 	encontro = EncontroLycaon.new()
+	_dia_da_cacada = Jogo.partida.relogio.dia
 	_recuar_camera(RECUO_CAMERA)
+	Som.musica_de_luta("chefe")
 	estado = "chegando"
 	# Do outro lado da área, no fundo da névoa.
 	var direcao := (global_position - _jogador.global_position).slide(Vector3.UP)
@@ -95,13 +106,15 @@ func _comecar() -> void:
 		_apresentado = true
 		await _apresentar(direcao)
 		await _fechar_cena()
+	else: # sem a cena, é o uivo que avisa que a caçada começou
+		Som.tocar("lycaon_uivo", ponto)
 	if estado == "chegando":
 		estado = "cacando"
 		lycaon.cacar()
 
 ## Primeiro os olhos no escuro, depois o tamanho dele.
 func _apresentar(direcao: Vector3) -> void:
-	var heroi := _jogador.global_position
+	var heroi := _pes_do_jogador()
 	var lado := direcao.cross(Vector3.UP)
 	_virar_heroi(lycaon.global_position)
 	lycaon.andar_ate(heroi + direcao * 8.5, 2.6)
@@ -111,6 +124,7 @@ func _apresentar(direcao: Vector3) -> void:
 		return
 	_abrir_cena(heroi + direcao * 1.5 + lado * 5.6 + Vector3.UP * 0.7, lycaon.global_position + Vector3.UP * 2.2 - direcao * 1.0, 56.0)
 	lycaon.corpo.ir("uivar", 0.5)
+	Som.tocar("lycaon_uivo", lycaon.global_position)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["titulo"], 2.6, COR_LYCAON)
 	Efeitos.onda(self, lycaon.global_position, 14.0, COR_LYCAON, 1.0)
 	_tremer(3.0)
@@ -120,15 +134,17 @@ func _encerrar() -> void:
 	estado = "encerrado"
 	encontro = null
 	_recuar_camera(0.0)
+	Som.musica_de_luta("")
 	lycaon.ir_embora()
 
 ## Ele para, chega perto, baixa a cabeça e uiva: a névoa se abre e a lua entra.
 func _reconhecer() -> void:
 	estado = "despedindo"
-	_dia_reconhecido = Jogo.partida.relogio.dia
+	Som.musica_de_luta("")
+	_dia_reconhecido = _dia_da_cacada # pode ter amanhecido no meio
 	var liberadas := _registrar_feitos(["sobreviveu"], lycaon.id)
 	lycaon.assistir()
-	var heroi := _jogador.global_position
+	var heroi := _pes_do_jogador()
 	var direcao := (global_position - heroi).slide(Vector3.UP)
 	direcao = direcao.normalized() if direcao.length() > 1.0 else Vector3.BACK
 	var lado := direcao.cross(Vector3.UP)
@@ -149,6 +165,7 @@ func _reconhecer() -> void:
 	create_tween().tween_method(lycaon.corpo.cor_dos_olhos, CorpoLobo.COR_CACA, CorpoLobo.COR_PAZ, 1.4)
 	await _mover_camera(meio + lado * 5.2 + Vector3.UP * 1.3, meio + Vector3.UP * 1.4, 2.8)
 	lycaon.corpo.ir("uivar", 0.7)
+	Som.tocar("lycaon_uivo", lycaon.global_position)
 	_abrir_cena(heroi - lado * 5.0 - direcao * 1.6 + Vector3.UP * 0.6, heroi + direcao * 3.2 + Vector3.UP * 2.0, 60.0)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["reconhece"], 3.0, COR_LYCAON)
 	create_tween().tween_property(self, "_dissipar", 1.0, 2.4)

@@ -54,7 +54,6 @@ var _luzes: Array[OmniLight3D] = []
 var _sulco: MeshInstance3D
 var _veu: ShaderMaterial
 var _pivo: Vector3
-var _braco: float
 var _lado: float = 0.0
 
 func _executar(jogador: Jogador) -> void:
@@ -70,7 +69,6 @@ func _executar(jogador: Jogador) -> void:
 		if jogador._tween_camera: # o aproximar de um aparo ainda em curso
 			jogador._tween_camera.kill()
 		_pivo = jogador._pivot.position
-		_braco = jogador._braco.spring_length
 	_virar(TAU)
 	_maos = POSE_CARGA["luz"]
 	_montar()
@@ -338,4 +336,4 @@ func _abrir_camera(graus: float, duracao: float) -> void:
 func _desviar_camera(lado: float) -> void:
 	_lado = lado
 	_jogador._pivot.position = _pivo + Basis(Vector3.UP, _jogador._pivot.rotation.y) * DESVIO_CAMERA * lado
-	_jogador._braco.spring_length = _braco + RECUO_CAMERA * lado
+	_jogador.recuar_camera("kamehameha", RECUO_CAMERA * lado)

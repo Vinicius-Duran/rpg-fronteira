@@ -123,6 +123,7 @@ var _pairando: bool = false
 var _ate_vento: float = 0.0
 var _altura_mergulho: float = 0.0
 var _tween_corpo: Tween
+var _recuos_camera: Dictionary[String, float] = {}
 
 @onready var _visual: Node3D = $Heroi
 @onready var _anim: AnimationPlayer = $Heroi/AnimationPlayer
@@ -130,6 +131,7 @@ var _tween_corpo: Tween
 @onready var _pivot: Node3D = %CameraPivot
 @onready var _braco: SpringArm3D = %SpringArm3D
 @onready var _camera: Camera3D = _braco.get_node("Camera3D")
+@onready var _comprimento_braco: float = _braco.spring_length
 
 func _ready() -> void:
 	add_to_group("jogador")
@@ -163,6 +165,11 @@ func _ready() -> void:
 	reequipar()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Afasta a câmera. Cada um que pede tem o seu recuo, e eles se somam: ninguém guarda o comprimento do braço.
+func recuar_camera(quem: String, metros: float) -> void:
+	_recuos_camera[quem] = metros
+	_braco.spring_length = _comprimento_braco + _recuos_camera.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0)
 
 ## A espada na mão direita de um modelo do herói; o inventário usa em um herói que é só imagem.
 static func montar_espada(modelo: Node3D) -> Espada:
