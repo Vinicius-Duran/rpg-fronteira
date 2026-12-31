@@ -1,5 +1,5 @@
 class_name Conversa
-extends CanvasLayer
+extends Tela
 
 ## Tela de conversa: nome, texto que aparece aos poucos e opções. A loja, a forja, a pousada e as
 ## missões são listas de opções desta mesma tela. Quem fala é um Morador ou um QuadroMissoes: basta
@@ -31,10 +31,8 @@ static func abrir(quem: Node3D) -> Conversa:
 
 
 func _ready() -> void:
-	layer = 10
-	Jogo.tela_aberta = true
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pausa_o_mundo = false
+	super()
 	_jogador = get_tree().get_first_node_in_group("jogador")
 	if _jogador:
 		_jogador.caiu.connect(fechar)
@@ -76,43 +74,30 @@ func _montar() -> void:
 	painel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	painel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	painel.custom_minimum_size.x = LARGURA
-	var margem := MarginContainer.new()
-	for lado in ["left", "right", "top", "bottom"]:
-		margem.add_theme_constant_override("margin_" + lado, 24)
-	painel.add_child(margem)
-	var coluna := VBoxContainer.new()
-	coluna.add_theme_constant_override("separation", 12)
-	margem.add_child(coluna)
-	var topo := HBoxContainer.new()
-	topo.add_theme_constant_override("separation", 16)
-	coluna.add_child(topo)
-	topo.add_child(_rotulo(_quem.dados.nome, 28))
-	var oficio := _rotulo(_quem.dados.get("oficio", ""), 18)
-	oficio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	oficio.modulate.a = 0.75
-	topo.add_child(oficio)
-	_ouro.add_theme_font_size_override("font_size", 20)
+	var coluna := coluna_em(painel, 16)
+	var topo := linha_em(coluna, 16)
+	rotulo(topo, _quem.dados.nome, "Titulo")
+	rotulo(topo, _quem.dados.get("oficio", ""), "Fraco").size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vao(topo)
+	var moeda := TextureRect.new()
+	moeda.texture = Casa.icone_de("ouro")
+	moeda.custom_minimum_size = Vector2(40.0, 40.0)
+	moeda.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	moeda.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topo.add_child(moeda)
+	_ouro.theme_type_variation = "Ouro"
 	topo.add_child(_ouro)
-	_texto.add_theme_font_size_override("font_size", 22)
 	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_texto.custom_minimum_size = Vector2(LARGURA - 48.0, 96.0)
+	_texto.custom_minimum_size = Vector2(LARGURA, 96.0)
 	coluna.add_child(_texto)
+	_opcoes.add_theme_constant_override("separation", 8)
 	coluna.add_child(_opcoes)
-	var rodape := _rotulo(TEXTOS.conversa.rodape, 16)
-	rodape.modulate.a = 0.75
-	coluna.add_child(rodape)
+	teclas(coluna, TEXTOS.conversa.teclas)
 	_escuro.color = Color.BLACK
 	_escuro.modulate.a = 0.0
 	_escuro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_escuro)
 	_escuro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-
-func _rotulo(texto: String, tamanho: int) -> Label:
-	var rotulo := Label.new()
-	rotulo.text = texto
-	rotulo.add_theme_font_size_override("font_size", tamanho)
-	return rotulo
 
 
 # --- Texto que aparece aos poucos ---
@@ -143,12 +128,6 @@ func _process(delta: float) -> void:
 		completar()
 
 
-## A tela é o último nó da raiz, então recebe antes do herói o que a interface não usou: nada de
-## golpe, habilidade ou pulo com a conversa aberta. O andar é lido direto do teclado (ver Jogador).
-func _unhandled_input(_evento: InputEvent) -> void:
-	get_viewport().set_input_as_handled()
-
-
 func _input(evento: InputEvent) -> void:
 	if _dormindo:
 		if evento is InputEventKey:
@@ -169,19 +148,27 @@ func _input(evento: InputEvent) -> void:
 
 # --- Opções ---
 
-## `lista`: [texto, ação]. O foco volta para `foco`, para comprar várias vezes sem procurar a linha.
+## `lista`: [texto, ação, preço ou nada]. O foco volta para `foco`, para comprar várias vezes sem
+## procurar a linha.
 func _mostrar(lista: Array, foco: int = 0) -> void:
-	for antiga in _opcoes.get_children():
-		_opcoes.remove_child(antiga)
-		antiga.queue_free()
+	esvaziar(_opcoes)
 	for linha: Array in lista:
-		var botao := Button.new()
-		botao.text = linha[0]
-		botao.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		botao.add_theme_font_size_override("font_size", 20)
-		botao.pressed.connect(linha[1])
-		_opcoes.add_child(botao)
+		var b := botao(_opcoes, linha[0], linha[1])
+		if linha.size() > 2:
+			_por_preco(b, TEXTOS.conversa.preco % linha[2])
 	(_opcoes.get_child(mini(foco, lista.size() - 1)) as Button).grab_focus()
+
+
+## Preço encostado à direita da linha, em ouro; escuro quando a linha está acesa.
+func _por_preco(b: Button, texto: String) -> void:
+	var preco := rotulo(b, texto, "Ouro")
+	preco.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	preco.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE, Control.PRESET_MODE_MINSIZE, 0)
+	preco.offset_left -= 20.0
+	preco.offset_right -= 20.0
+	var tinta := preco.get_theme_color("tinta", "Cores")
+	b.focus_entered.connect(preco.add_theme_color_override.bind("font_color", tinta))
+	b.focus_exited.connect(preco.remove_theme_color_override.bind("font_color"))
 
 
 func _inicio(fala: String) -> void:
@@ -216,11 +203,6 @@ func _listar(foco: int = 0) -> void:
 	_mostrar(lista, foco)
 
 
-## Linha de preço no fim, em ouro.
-func _com_preco(texto: String, preco: int) -> String:
-	return "%s   %s" % [texto, TEXTOS.conversa.preco % preco]
-
-
 ## Tenta, responde com o texto certo e refaz a lista com o foco na mesma linha.
 func _responder(recusa: String, sucesso: String) -> void:
 	var foco := get_viewport().gui_get_focus_owner()
@@ -241,7 +223,7 @@ func _ofertas_espadas() -> Array:
 		var id := "espada_%d" % (i + 1)
 		var nome: String = Loja.ITENS.nomes_espadas[i]
 		var texto: String = TEXTOS.ofertas.dano % [nome, Loja.ITENS.espadas[i].dano]
-		lista.append([_com_preco(texto, Loja.preco(id)), _comprar.bind(id, nome)])
+		lista.append([texto, _comprar.bind(id, nome), Loja.preco(id)])
 	return lista
 
 
@@ -249,12 +231,12 @@ func _ofertas_pocoes() -> Array:
 	var itens := Jogo.partida.inventario.itens
 	var nome: String = Loja.ITENS.nomes.pocao
 	var texto: String = TEXTOS.ofertas.pocao % [nome, Loja.ITENS.pocao.cura, itens.get("pocao", 0), Inventario.MAX_POCOES]
-	var lista: Array = [[_com_preco(texto, Loja.preco("pocao")), _comprar.bind("pocao", nome)]]
+	var lista: Array = [[texto, _comprar.bind("pocao", nome), Loja.preco("pocao")]]
 	for id: String in Loja.ITENS.venda:
 		if itens.get(id, 0) > 0:
 			var valor := int(Loja.ITENS.venda[id])
-			lista.append([_com_preco(TEXTOS.ofertas.vender % [Loja.ITENS.nomes[id], itens[id]], valor), func() -> void:
-				_responder("" if Loja.vender(id) else "sem_item", TEXTOS.respostas.vendeu % valor)])
+			lista.append([TEXTOS.ofertas.vender % [Loja.ITENS.nomes[id], itens[id]], func() -> void:
+				_responder("" if Loja.vender(id) else "sem_item", TEXTOS.respostas.vendeu % valor), valor])
 	return lista
 
 
@@ -268,19 +250,19 @@ func _ofertas_forja() -> Array:
 		materiais.append("%s %d/%d" % [Loja.ITENS.nomes[id], inv.itens.get(id, 0), pede.itens[id]])
 	var dano := inv.dano_da_espada(Loja.ITENS)
 	var texto: String = TEXTOS.ofertas.reforco % [Loja.ITENS.nomes_espadas[inv.espada - 1], inv.reforco() + 1, dano, dano + int(pede.dano), ", ".join(materiais)]
-	return [[_com_preco(texto, int(pede.ouro)), func() -> void:
+	return [[texto, func() -> void:
 		var recusa := Loja.motivo_reforco()
 		Loja.reforcar()
-		_responder(recusa, TEXTOS.respostas.reforcou % inv.reforco())]]
+		_responder(recusa, TEXTOS.respostas.reforcou % inv.reforco()), int(pede.ouro)]]
 
 
 func _ofertas_pousada() -> Array:
 	var precos: Dictionary = Loja.ITENS.pousada
 	return [
-		[_com_preco(TEXTOS.ofertas.dormir_manha, int(precos.noite)), _dormir.bind("manha")],
-		[_com_preco(TEXTOS.ofertas.dormir_noite, int(precos.noite)), _dormir.bind("noite")],
-		[_com_preco(TEXTOS.ofertas.devolver_pontos, int(precos.devolver_pontos)), func() -> void:
-			_responder(Pousada.devolver_pontos(), TEXTOS.respostas.devolveu)],
+		[TEXTOS.ofertas.dormir_manha, _dormir.bind("manha"), int(precos.noite)],
+		[TEXTOS.ofertas.dormir_noite, _dormir.bind("noite"), int(precos.noite)],
+		[TEXTOS.ofertas.devolver_pontos, func() -> void:
+			_responder(Pousada.devolver_pontos(), TEXTOS.respostas.devolveu), int(precos.devolver_pontos)],
 	]
 
 
@@ -322,13 +304,10 @@ func _ofertas_missoes() -> Array:
 func fechar() -> void:
 	if is_queued_for_deletion():
 		return
-	Jogo.tela_aberta = false
 	if is_instance_valid(_camera_anterior) and _camera_anterior.is_inside_tree():
 		_camera_anterior.make_current()
 	if is_instance_valid(_jogador):
 		_jogador.visible = true
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _quem is Morador and not _quem.is_queued_for_deletion():
 		_quem.terminar_conversa()
-	queue_free()
+	super()

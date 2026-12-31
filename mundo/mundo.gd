@@ -33,15 +33,33 @@ var _aviso_sem_salvamento: bool = false
 func _enter_tree() -> void:
 	if get_tree().current_scene != self:
 		return
-	if _partida_guardada != null:
-		Jogo.partida = _partida_guardada
-		Jogo.espaco = _espaco_guardado
-		_partida_guardada = null
-		_espaco_guardado = -1
+	if _restaurar_guardada():
 		return
 	if Jogo.partida != null:
 		return
 	_decidir_espaco_inicial()
+
+
+## A partida que ficou esperando a volta da arena, se houver.
+static func _restaurar_guardada() -> bool:
+	if _partida_guardada == null:
+		return false
+	Jogo.partida = _partida_guardada
+	Jogo.espaco = _espaco_guardado
+	_partida_guardada = null
+	_espaco_guardado = -1
+	return true
+
+
+## Falso quando nada será gravado: treino, ou os três espaços ocupados.
+static func tem_espaco() -> bool:
+	return (Jogo.espaco if _partida_guardada == null else _espaco_guardado) >= Jogo.ESPACO_MINIMO
+
+
+## Para voltar ao menu: vale também de dentro da arena, onde a partida de verdade está esperando.
+static func guardar_e_sair() -> void:
+	_restaurar_guardada()
+	Jogo.salvar()
 
 
 func _decidir_espaco_inicial() -> void:
@@ -75,7 +93,7 @@ func _espacos_com_arquivo() -> Array[int]:
 ## Puro — nunca toca em disco, por isso é testável sem risco a um user://espaco_*.json real.
 ## Primeiro espaço sem nenhum arquivo (nem principal, nem .bak) começa um jogo novo sem risco de
 ## sobrescrever quem já existe; se os três têm algum arquivo, nenhum é seguro — joga sem salvar
-## (espaço 0), com aviso na tela (ver _criar_rotulo_teclas).
+## (espaço 0), com aviso na tela.
 func _espaco_para_comecar(espacos_com_arquivo: Array[int]) -> int:
 	for espaco in range(Jogo.ESPACO_MINIMO, Jogo.ESPACO_MAXIMO + 1):
 		if espaco not in espacos_com_arquivo:
@@ -96,7 +114,12 @@ func _ready() -> void:
 		if local_atual == "firstia" and get_tree().current_scene == self:
 			Jogo.salvar()
 	if get_tree().current_scene == self:
-		_criar_rotulo_teclas()
+		local_mudou.connect(_hud.mostrar_regiao)
+		_hud.mostrar_regiao(local_atual)
+		if Jogo.partida.progressao.nivel == 1:
+			_hud.mostrar_teclas()
+		if _aviso_sem_salvamento:
+			_hud.avisar(Conversa.TEXTOS.avisos.sem_espaco, Conversa.TEXTOS.avisos.sem_espaco_texto)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -158,31 +181,11 @@ func levar_para_pousada() -> void:
 	_jogador.global_position = _ponto_pousada().global_position
 	_jogador.velocity = Vector3.ZERO
 	_ultima_posicao_segura = _jogador.global_position
+	_hud.avisar(Conversa.TEXTOS.avisos.caiu, Conversa.TEXTOS.avisos.caiu_texto)
 
 
 func _ponto_pousada() -> Marker3D:
 	return _firstia.get_node("PontoPousada")
-
-
-func _criar_rotulo_teclas() -> void:
-	var camada := CanvasLayer.new()
-	var rotulo := Label.new()
-	rotulo.text = "WASD move · mouse mira câmera · Shift corre · Espaço pula\nCtrl esquiva · clique esquerdo ataca (segure: golpe pesado) · clique direito apara · E interage · F4 arena de treino"
-	if _aviso_sem_salvamento:
-		rotulo.text += "\n[sem save: todos os espaços ocupados — este progresso não será gravado]"
-	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
-	rotulo.add_theme_font_size_override("font_size", 12)
-	# Canto inferior esquerdo: o HUD (ver interface/hud.gd) já ocupa o canto superior esquerdo com
-	# as barras de Vida/Fôlego/Energia, e o inferior direito com as casas de habilidade. Offsets em
-	# vez de "position" direto: com âncora não-padrão, só os offsets ficam corretos em qualquer
-	# resolução (testado em 1920x1080 e 1280x720).
-	rotulo.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	rotulo.offset_left = 12
-	rotulo.offset_top = -70
-	rotulo.offset_right = 620
-	rotulo.offset_bottom = -8
-	camada.add_child(rotulo)
-	add_child(camada)
 
 
 # --- Ajudantes comuns à cidade e à floresta ---

@@ -11,20 +11,15 @@ const ALCANCE_BAU := 1.3 # o canto da área dele
 var jogador: Jogador
 var atual: Node3D
 
-var _texto := Label.new()
+var _texto: Label
 
 
 func _ready() -> void:
 	visible = false
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_texto.add_theme_font_size_override("font_size", 22)
-	var margem := MarginContainer.new()
-	margem.add_theme_constant_override("margin_left", 14)
-	margem.add_theme_constant_override("margin_right", 14)
-	margem.add_theme_constant_override("margin_top", 4)
-	margem.add_theme_constant_override("margin_bottom", 4)
-	margem.add_child(_texto)
-	add_child(margem)
+	theme_type_variation = "Dica"
+	var linha := Tela.teclas(self, [[Conversa.TEXTOS.interacao.tecla, ""]], "Numero")
+	_texto = linha.get_child(0).get_child(1)
 	set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE, 200)
 	grow_horizontal = GROW_DIRECTION_BOTH
 
@@ -36,7 +31,7 @@ func _process(_delta: float) -> void:
 	visible = atual != null
 	if visible:
 		var textos: Dictionary = Conversa.TEXTOS.interacao
-		_texto.text = "%s   %s" % [textos.tecla, textos.bau if atual is Bau else atual.rotulo_interacao()]
+		_texto.text = textos.bau if atual is Bau else atual.rotulo_interacao()
 
 
 func mais_perto() -> Node3D:
