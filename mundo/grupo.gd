@@ -13,6 +13,7 @@ const CENAS := {
 }
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0
+const ALCANCE_VISIVEL := 80.0 # mais longe que isto o monstro nem é desenhado
 
 @export var ids: Array[String] = []
 @export var nome_grupo: String = ""
@@ -52,6 +53,8 @@ func _spawnar(indice: int) -> void:
 	nav.path_search_max_polygons = 300 # alvo inalcançável não faz a busca varrer a mata inteira
 	if ids[indice] == "coelho":
 		nav.navigation_layers = Floresta.NAVEGACAO_CAMPOS
+	for malha: GeometryInstance3D in monstro.find_children("*", "GeometryInstance3D", true, false):
+		malha.visibility_range_end = ALCANCE_VISIVEL
 	_vivos.append(monstro)
 	monstro.morreu.connect(_ao_morrer)
 

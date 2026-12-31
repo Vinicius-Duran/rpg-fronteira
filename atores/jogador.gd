@@ -53,7 +53,7 @@ const CAMINHO_ITENS := "res://dados/itens.json"
 # camera_ve() considerava "visto" qualquer ponto dentro do cone da câmera, mesmo a centenas de
 # metros numa trilha reta — o que travava o reaparecimento de um Grupo para sempre (Grupo._pode_
 # reaparecer usa camera_ve para não reaparecer monstro debaixo do nariz do jogador).
-const DISTANCIA_MAXIMA_VISAO := 50.0
+const DISTANCIA_MAXIMA_VISAO := 80.0 # igual a Grupo.ALCANCE_VISIVEL
 
 ## Números de combate. Em cada golpe, "inicio", "pose" (onde a carga segura), "janela_de",
 ## "janela_ate" e "livre" são instantes da animação original, medidos pela velocidade da lâmina;

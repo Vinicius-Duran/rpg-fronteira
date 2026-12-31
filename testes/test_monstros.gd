@@ -238,7 +238,7 @@ func test_grupo_nao_reaparece_na_vista() -> bool:
 	var grupo := Grupo.new()
 	grupo.ids = ["goblin", "goblin"]
 	grupo.nome_grupo = "teste_vista"
-	# > 40 m (DISTANCIA_REAPARECER) mas < 50 m (jogador.gd::DISTANCIA_MAXIMA_VISAO, Tarefa 10): a
+	# > 40 m (DISTANCIA_REAPARECER) mas < 80 m (jogador.gd::DISTANCIA_MAXIMA_VISAO, Tarefa 10): a
 	# câmera ainda precisa "ver" este ponto para o teste isolar a condição de visão.
 	grupo.position = Vector3(0.0, 0.0, -42.0)
 	_arvore().root.add_child(grupo)
