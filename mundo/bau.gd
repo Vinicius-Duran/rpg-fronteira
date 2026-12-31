@@ -41,6 +41,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interagir"):
 		abrir()
+		get_viewport().set_input_as_handled()
 
 
 func abrir() -> void:

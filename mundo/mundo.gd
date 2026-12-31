@@ -29,6 +29,7 @@ var _aviso_sem_salvamento: bool = false
 @onready var _firstia: Node3D = $Firstia
 @onready var _floresta: Node3D = $Floresta
 @onready var _navegacao: NavigationRegion3D = $Navegacao
+@onready var _hud: HUD = $HUD
 
 
 func _enter_tree() -> void:
@@ -46,28 +47,41 @@ func _enter_tree() -> void:
 
 
 func _decidir_espaco_inicial() -> void:
-	var espaco1_existe := FileAccess.file_exists(Jogo.CAMINHO_SALVO % Jogo.ESPACO_MINIMO)
-	if espaco1_existe and Jogo.carregar(Jogo.ESPACO_MINIMO):
+	if _carregar_primeiro_disponivel(Jogo.carregar):
 		return
-	var espacos_livres: Array[int] = []
-	for espaco in range(Jogo.ESPACO_MINIMO + 1, Jogo.ESPACO_MAXIMO + 1):
-		if not FileAccess.file_exists(Jogo.CAMINHO_SALVO % espaco):
-			espacos_livres.append(espaco)
-	var escolhido := _espaco_para_comecar(espaco1_existe, espacos_livres)
-	_aviso_sem_salvamento = escolhido == 0 and espaco1_existe
+	var escolhido := _espaco_para_comecar(_espacos_com_arquivo())
+	_aviso_sem_salvamento = escolhido == 0
 	Jogo.nova(escolhido)
 
-## Puro — nunca toca em disco, por isso é testável sem risco a um user://espaco_*.json real. Só é
-## chamado quando o espaço mínimo não existe (jogo novo) ou existe mas Jogo.carregar() já devolveu
-## falso para ele (ilegível).
-func _espaco_para_comecar(espaco1_existe: bool, espacos_livres: Array[int]) -> int:
-	if not espaco1_existe:
-		return Jogo.ESPACO_MINIMO
-	if not espacos_livres.is_empty():
-		return espacos_livres[0]
-	# Ilegível e todos os espaços ocupados: nenhum é seguro para sobrescrever — Jogo.nova(espaco)
-	# faria o próximo Jogo.salvar() apagar um save de verdade. Joga sem salvar, como a arena, e
-	# avisa na tela (ver _criar_rotulo_teclas) em vez de arriscar.
+## Tenta carregar (via Jogo.carregar, que já tenta o .bak internamente — ver Salvamento.carregar)
+## os espaços 1, 2 e 3 nessa ordem e para no primeiro que carregar. Código review do ciclo 2, achado
+## 3: a versão antiga só tentava o espaço 1, e só quando o arquivo principal dele existia — ignorando
+## tanto o .bak quanto os espaços 2 e 3. Callable injetado para o teste cobrir "1 ilegível com 2 bom"
+## sem tocar em user://espaco_*.json real.
+func _carregar_primeiro_disponivel(carregar: Callable) -> bool:
+	for espaco in range(Jogo.ESPACO_MINIMO, Jogo.ESPACO_MAXIMO + 1):
+		if carregar.call(espaco):
+			return true
+	return false
+
+## Só roda depois que _carregar_primeiro_disponivel já falhou para os três — "tem arquivo" aqui já
+## significa "ilegível" (principal e/ou .bak existem, mas nenhum carregou).
+func _espacos_com_arquivo() -> Array[int]:
+	var resultado: Array[int] = []
+	for espaco in range(Jogo.ESPACO_MINIMO, Jogo.ESPACO_MAXIMO + 1):
+		var caminho := Jogo.CAMINHO_SALVO % espaco
+		if FileAccess.file_exists(caminho) or FileAccess.file_exists(caminho + ".bak"):
+			resultado.append(espaco)
+	return resultado
+
+## Puro — nunca toca em disco, por isso é testável sem risco a um user://espaco_*.json real.
+## Primeiro espaço sem nenhum arquivo (nem principal, nem .bak) começa um jogo novo sem risco de
+## sobrescrever quem já existe; se os três têm algum arquivo, nenhum é seguro — joga sem salvar
+## (espaço 0), com aviso na tela (ver _criar_rotulo_teclas).
+func _espaco_para_comecar(espacos_com_arquivo: Array[int]) -> int:
+	for espaco in range(Jogo.ESPACO_MINIMO, Jogo.ESPACO_MAXIMO + 1):
+		if espaco not in espacos_com_arquivo:
+			return espaco
 	return 0
 
 
@@ -82,6 +96,7 @@ func _ready() -> void:
 		_jogador.global_position = _ponto_pousada().global_position
 		_ultima_posicao_segura = _jogador.global_position
 		local_atual = local_de(_jogador.global_position)
+		_hud.vincular(_jogador)
 		# O jogador sempre nasce na pousada (Firstia); sem isto, um jogo novo só seria salvo depois
 		# de sair e voltar à cidade uma vez, porque _physics_process só salva numa mudança de local.
 		if local_atual == "firstia" and get_tree().current_scene == self:
@@ -100,7 +115,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().change_scene_to_file("res://mundo/arena.tscn")
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	# Code review do ciclo 2, achado 1: nada chamava Relogio.avancar — o dia nunca virava noite
+	# jogando de verdade (só nas capturas de tela, que ajustam "segundos" na mão). Em
+	# _physics_process (passo fixo), não em _process (passo variável), pelo mesmo motivo de
+	# _avancar() em testes/test_mundo.gd usar physics_frame: delta de processo variável não dá pra
+	# testar de forma confiável. Guardado por current_scene == self pela mesma razão do resto do
+	# arquivo (F4, decisão de espaço): várias instâncias de Mundo podem existir ao mesmo tempo em
+	# teste, sem nenhuma delas sendo a cena em jogo de verdade.
+	if Jogo.partida != null and get_tree().current_scene == self:
+		Jogo.partida.relogio.avancar(delta)
 	if _jogador == null:
 		return
 	# A queda é checada antes do chão, e não como "elif" dele: Mundo roda antes do Jogador em
@@ -195,6 +219,12 @@ const COMPRIMENTO_SEGMENTO := 2.0 * ESCALA_MURALHA
 const ALTURA_MURALHA_COLISAO := 6.0
 const LARGURA_PORTAO := 6.0
 
+# Camada 2, só para os muros invisíveis (_muro_invisivel): o SpringArm3D da câmera (ver
+# atores/jogador.gd) testa só a camada 1 por padrão, então ela deixa de encostar num obstáculo que
+# não existe visualmente — code review do ciclo 2, achado 6. Jogador e Monstro alargam o próprio
+# collision_mask para continuar travando neles.
+const CAMADA_MURO_INVISIVEL := 2
+
 const CIDADE_MIN_X := -32.0
 const CIDADE_MAX_X := 32.0
 const CIDADE_MIN_Z := -24.0
@@ -262,6 +292,7 @@ func _construir_colisores_de_limite() -> void:
 
 func _muro_invisivel(a: Vector2, b: Vector2, altura: float = ALTURA_MURALHA_COLISAO) -> void:
 	var corpo := StaticBody3D.new()
+	corpo.collision_layer = CAMADA_MURO_INVISIVEL
 	var colisao := CollisionShape3D.new()
 	var forma := BoxShape3D.new()
 	var comprimento: float = maxf(a.distance_to(b), 1.0)
