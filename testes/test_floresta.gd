@@ -185,3 +185,23 @@ func test_abrir_bau_salva_a_partida() -> bool:
 	Jogo.partida = partida
 	await _destruir(mundo)
 	return vezes == 1
+
+## Os testes dos chefes instanciam as cenas sozinhos: só este percebe se um deles sumir do mundo.
+func test_chefes_estao_no_mundo_com_os_pes_no_chao() -> bool:
+	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
+	var ok := true
+	for caso in [["PontoRei/ClareiraRei", "res://mundo/clareira_rei.tscn", 14.0], ["PontoLycaon/Nevoa", "res://mundo/nevoa.tscn", 25.0]]:
+		var chefe := floresta.get_node_or_null(caso[0]) as Node3D
+		if chefe == null or chefe.scene_file_path != caso[1]:
+			print("  falta ", caso[0])
+			ok = false
+			continue
+		var centro: Vector3 = (chefe.get_parent() as Node3D).position + chefe.position
+		for i in 60: # a área inteira da luta é plana, na altura do chefe
+			var p := Vector2(centro.x, centro.z) + Vector2.from_angle(i * 2.4) * float(caso[2]) * sqrt(i / 60.0)
+			if absf(Mundo.altura_em(p.x, p.y) - centro.y) > 0.05:
+				print("  chão desnivelado em ", caso[0], ": ", p)
+				ok = false
+				break
+	floresta.free()
+	return ok

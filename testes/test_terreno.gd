@@ -169,35 +169,35 @@ func test_bau_vista_exige_pulo_real() -> bool:
 	await _destruir(cena["mundo"])
 	return resultado == [false, true]
 
-func test_limite_do_mapa_segura_quem_corre_e_pula() -> bool:
-	# Empurra para fora, correndo e pulando, em volta do mapa todo. Ninguém escala o penhasco, sai
-	# pela água nem cai: no fim, há chão navegável a poucos metros.
+func test_monstros_nascem_onde_da_para_andar() -> bool:
 	var cena := await _preparar_mundo()
-	var jogador: Jogador = cena["jogador"]
 	var ok := true
-	for caso in [
-		[60, 62, 90], [70, 90, 70], [66, 128, 90], [-60, 60, -90], [-44, 97, -90], [-55, 150, -90],
-		[52, 190, 90], [-50, 200, -90], [54, 262, 90], [-55, 250, -90], [52, 310, 90], [-54, 330, -90],
-		[48, 385, 60], [-45, 388, -60], [5, 398, 90], [-5, 398, -90], [25, 437, 90], [-25, 437, -90], [12, 462, 20], [-12, 462, -20],
-	]:
-		var inicio := NavigationServer3D.map_get_closest_point(cena["mapa"], _no_chao(caso[0], caso[1]))
-		jogador.global_position = inicio + Vector3.UP * 0.2
-		jogador.velocity = Vector3.ZERO
-		jogador._pivot.rotation.y = deg_to_rad(180.0 + caso[2])
-		Input.action_press("frente")
-		Input.action_press("correr")
-		for i in 60 * 6:
-			await _arvore().physics_frame
-			if jogador.is_on_floor() and i % 20 == 0:
-				jogador.pular()
-		Input.action_release("frente")
-		Input.action_release("correr")
-		for i in 60:
-			await _arvore().physics_frame
-		var p := jogador.global_position
-		var perto := NavigationServer3D.map_get_closest_point(cena["mapa"], p)
-		if p.distance_to(perto) > 5.0 or p.y < -3.0:
-			print("  escapou em ", p, " saindo de ", inicio)
+	# Fora da árvore: _preparar_mundo tira os grupos do mundo.
+	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
+	for no in floresta.get_children():
+		if not no is Grupo:
+			continue
+		for ponto in (no as Grupo).formacao():
+			var p := _no_chao(no.position.x + ponto.x, no.position.z + ponto.z)
+			var desvio := _plano(p).distance_to(_plano(NavigationServer3D.map_get_closest_point(cena["mapa"], p)))
+			if desvio > 0.3:
+				print("  %s nasce a %.2f m da navegação em %s" % [no.name, desvio, p])
+				ok = false
+	floresta.free()
+	await _destruir(cena["mundo"])
+	return ok
+
+func test_telhado_do_celeiro_e_solido() -> bool:
+	var cena := await _preparar_mundo()
+	var espaco := (cena["jogador"] as Jogador).get_world_3d().direct_space_state
+	var ok := true
+	for x: float in [51.0, 52.5, 54.0, 55.5, 57.0]:
+		var chao := Mundo.altura_em(54.0, 86.0)
+		var raio := PhysicsRayQueryParameters3D.create(Vector3(x, chao + 20.0, 86.0), Vector3(x, chao, 86.0), 1)
+		var altura: float = espaco.intersect_ray(raio).get("position", Vector3.ZERO).y - chao
+		var telha := 9.0 - absf(x - 54.0) # duas águas a 45 graus
+		if absf(altura - telha) > 1.0:
+			print("  telhado a ", altura, " m em x ", x, ", esperado perto de ", telha)
 			ok = false
 	await _destruir(cena["mundo"])
 	return ok

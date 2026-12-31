@@ -17,6 +17,7 @@ const OCUPADO := [
 	Vector3(-46, 97, 10), Vector3(0, 160, 9), Vector3(-14, 189, 3), Vector3(60, 326, 5), Vector3(22, 352, 7),
 ]
 
+var _ocupados: Array = OCUPADO.duplicate()
 var _relevo: Relevo
 var _rng := RandomNumberGenerator.new()
 var _mancha := FastNoiseLite.new()
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_rng.seed = 2121
 	_mancha.seed = 9
 	_mancha.frequency = 0.035
+	_reservar_grupos()
 	_relevo = Relevo.new()
 	_relevo.calcular()
 	var imagem := Image.create_from_data(Mundo.COLUNAS_TERRENO, Mundo.LINHAS_TERRENO, false, Image.FORMAT_RF, _relevo.alturas.to_byte_array())
@@ -228,8 +230,18 @@ func _inclinacao(p: Vector2) -> float:
 	return maxf(absf(Mundo.altura_em(p.x + 1.0, p.y) - h), absf(Mundo.altura_em(p.x, p.y + 1.0) - h))
 
 
+## Onde cada monstro nasce não pode haver tronco nem pedra.
+func _reservar_grupos() -> void:
+	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
+	for no in floresta.get_children():
+		if no is Grupo:
+			for ponto in (no as Grupo).formacao():
+				_ocupados.append(Vector3(no.position.x + ponto.x, no.position.z + ponto.z, 2.5))
+	floresta.free()
+
+
 func _ocupado(p: Vector2, folga := 0.0) -> bool:
-	for o in OCUPADO:
+	for o: Vector3 in _ocupados:
 		if p.distance_to(Vector2(o.x, o.y)) < o.z + folga:
 			return true
 	for l in Paisagem.LAVOURAS:
@@ -420,7 +432,7 @@ func _pedra(p: Vector2) -> void:
 	var limite := _ler(_relevo.d_limite, p)
 	if p.y < 44.0 or limite > 14.0 or _ler(_relevo.d_caminho, p) < 4.5 or _ocupado(p, 1.0) or p.distance_to(Relevo.LYCAON) < 26.0:
 		return
-	if p.distance_to(Relevo.ARENA) < 41.0:
+	if p.distance_to(Relevo.ARENA) < 48.0: # na beira do paredão a pedra ficaria pendurada sobre o trono
 		return
 	var no_paredao := limite > -2.5
 	if maxf(_inclinacao(p), _inclinacao(p - Vector2.ONE)) > 0.9:

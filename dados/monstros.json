@@ -10,10 +10,27 @@
 		"preparacao": 0.5,
 		"intervalo": 1.5,
 		"interrompivel": true,
-		"orelhas": true,
-		"textura_base": "res://modelos/personagens/Rogue_rogue_texture.png",
-		"malhas_pele": ["Rogue_Head", "Rogue_LegLeft", "Rogue_LegRight"],
-		"malhas_ocultas": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"]
+		"aparencia": {
+			"textura": "res://modelos/personagens/Rogue_rogue_texture.png",
+			"celulas_pele": ["0,0", "5,2"],
+			"peles": ["6f8f3c", "86963f", "5a7f47"],
+			"roupas": [
+				{"0,1": "5b4630", "1,1": "6e5a3a", "6,0": "4a3524", "5,0": "8a7a58", "7,1": "3d2c20", "3,2": "5e4a34"},
+				{"0,1": "4d3a44", "1,1": "5e3c3c", "6,0": "3f2f28", "5,0": "7a6a5a", "7,1": "35271f", "3,2": "4f4238"},
+				{"0,1": "3f4a3a", "1,1": "6b6338", "6,0": "54402a", "5,0": "8c8264", "7,1": "402f22", "3,2": "57503a"}
+			],
+			"pelos": "3a3428",
+			"olhos": "ffd23c",
+			"orelha": 0.62,
+			"nariz": 0.2,
+			"presa": 0.09,
+			"barba": false,
+			"ocultas": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"],
+			"proporcoes": {"head": 0.86, "hand.l": 1.25, "hand.r": 1.25},
+			"postura": {"spine": 14, "chest": 16, "head": -26},
+			"enfeites": true,
+			"variacao_tamanho": 0.09
+		}
 	},
 	"coelho": {
 		"nome": "Coelho Vorpal",
@@ -39,9 +56,100 @@
 		"intervalo": 2.2,
 		"interrompivel": false,
 		"atordoa_no_maximo": 1.2,
-		"orelhas": false,
-		"textura_base": "res://modelos/personagens/Barbarian_barbarian_texture.png",
-		"malhas_pele": ["Barbarian_Head"],
-		"malhas_ocultas": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "2H_Axe", "Mug", "Barbarian_Hat", "Barbarian_Cape"]
+		"aparencia": {
+			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
+			"celulas_pele": ["1,1", "7,2"],
+			"peles": ["5d7a3a", "4f6e46"],
+			"roupas": [
+				{"0,1": "5a4530", "6,0": "4b3323", "2,1": "a08c6c", "3,0": "6a6a6e", "7,0": "3b2c22", "7,1": "4a392b", "3,2": "4a392b"},
+				{"0,1": "4c3a3e", "6,0": "402d22", "2,1": "8f8576", "3,0": "70665a", "7,0": "342821", "7,1": "40332a", "3,2": "40332a"}
+			],
+			"pelos": "2e2a22",
+			"olhos": "ffb02e",
+			"orelha": 0.42,
+			"nariz": 0.13,
+			"presa": 0.2,
+			"barba": false,
+			"ocultas": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "2H_Axe", "Mug", "Barbarian_Hat", "Barbarian_Cape"],
+			"proporcoes": {"head": 0.72, "upperarm.l": 1.22, "upperarm.r": 1.22},
+			"postura": {"spine": 8, "chest": 14, "head": -18},
+			"variacao_tamanho": 0.05
+		}
+	},
+	"rei_goblin": {
+		"nome": "Rei Goblin",
+		"chefe": true,
+		"titulo": "Soberano da Clareira",
+		"vida": 900,
+		"dano": 30,
+		"xp": 300,
+		"ouro": 150,
+		"velocidade": 3.4,
+		"alcance": 3.0,
+		"preparacao": 0.8,
+		"intervalo": 1.6,
+		"interrompivel": false,
+		"raio_entrada": 15.0,
+		"raio_fuga": 32.0,
+		"atordoamento": 0.8,
+		"paralisia_maxima": 2.0,
+		"fase_2": {"vida": 0.5, "ritmo": 1.25, "reforcos": 2},
+		"golpes": {
+			"machadada": {"forma": "faixa", "tamanho": [2.6, 5.0], "angulo": 0, "preparacao": 0.8, "dano": 30, "altura": 3.2, "aparavel": true, "anim": "2H_Melee_Attack_Chop", "ergue": 0.54, "impacto": 0.98, "recuperacao": 0.55},
+			"corte": {"forma": "leque", "tamanho": [8.4, 8.4], "angulo": 130, "preparacao": 0.65, "dano": 24, "altura": 2.4, "aparavel": true, "anim": "2H_Melee_Attack_Slice", "ergue": 0.37, "impacto": 0.56, "recuperacao": 0.35},
+			"giro": {"forma": "circulo", "tamanho": [9.6, 9.6], "angulo": 360, "preparacao": 1.0, "dano": 28, "altura": 1.5, "aparavel": false, "anim": "2H_Melee_Attack_Spin", "ergue": 0.4, "impacto": 0.72, "recuperacao": 0.9},
+			"investida": {"forma": "faixa", "tamanho": [2.8, 13.0], "angulo": 0, "preparacao": 1.05, "dano": 34, "altura": 2.0, "aparavel": true, "anim": "2H_Melee_Attack_Stab", "ergue": 0.27, "impacto": 0.45, "recuperacao": 1.3, "velocidade": 15.0, "recarga": 7.0}
+		},
+		"sequencias": [
+			["machadada"],
+			["corte", "machadada"],
+			["giro"]
+		],
+		"sequencias_fase_2": [
+			["corte", "machadada", "giro"],
+			["machadada", "machadada"],
+			["corte", "corte", "giro"]
+		],
+		"aparencia": {
+			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
+			"celulas_pele": ["1,1", "7,2"],
+			"peles": ["4c7a34"],
+			"roupas": [
+				{"0,1": "4a1620", "6,0": "3a2620", "2,1": "d8cdb8", "3,0": "d9a53a", "7,0": "2c2028", "7,1": "2c2028", "3,2": "33242a", "2,2": "7a1a22", "5,1": "4a2c22", "3,1": "4a4f5c", "0,2": "c8ccd6"}
+			],
+			"pelos": "d6cfc0",
+			"olhos": "ffc23a",
+			"orelha": 0.6,
+			"nariz": 0.2,
+			"presa": 0.26,
+			"barba": true,
+			"ocultas": ["1H_Axe", "1H_Axe_Offhand", "Barbarian_Round_Shield", "Mug", "Barbarian_Hat", "Barbarian_Cape"],
+			"proporcoes": {"head": 0.74, "upperarm.l": 1.25, "upperarm.r": 1.25},
+			"postura": {"chest": 8, "head": -6}
+		}
+	},
+	"lycaon": {
+		"nome": "Lycaon",
+		"chefe": true,
+		"titulo": "O Caçador da Noite",
+		"reconhece": "A noite se lembrará de você",
+		"vida": 1000,
+		"dano": 45,
+		"xp": 0,
+		"ouro": 0,
+		"velocidade": 7.0,
+		"alcance": 3.5,
+		"preparacao": 0.6,
+		"intervalo": 1.2,
+		"interrompivel": false,
+		"ritmo_final": 1.25,
+		"raio_espreita": 7.5,
+		"paciencia": 2.5,
+		"golpes": {
+			"mordida": {"forma": "leque", "tamanho": [11.0, 11.0], "angulo": 75, "preparacao": 0.6, "dano": 45, "altura": 3.0, "aparavel": true, "avanco": 2.0, "recuperacao": 0.7},
+			"salto": {"forma": "circulo", "tamanho": [6.4, 6.4], "angulo": 360, "preparacao": 0.75, "voo": 0.55, "dano": 45, "altura": 1.6, "aparavel": false, "recuperacao": 0.9},
+			"sombras": {"forma": "circulo", "tamanho": [5.6, 5.6], "angulo": 360, "preparacao": 0.95, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 12.0, "recuperacao": 0.8}
+		},
+		"sequencias": [["mordida"], ["salto"], ["mordida", "mordida"], ["sombras"], ["salto", "mordida"], ["sombras", "mordida"]]
 	}
 }

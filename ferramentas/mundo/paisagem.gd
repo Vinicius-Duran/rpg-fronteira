@@ -10,7 +10,6 @@ const LAVOURAS := [
 	[Rect2(17, 92, 30, 26), "trigo"], [Rect2(14, 52, 14, 13), "horta"],
 	[Rect2(-38, 74, 24, 24), "trigo"], [Rect2(-20, 46, 13, 11), "horta"],
 ]
-const TRONO := Vector2(0.0, 460.0)
 
 var _rng := RandomNumberGenerator.new()
 var _alturas: PackedFloat32Array
@@ -66,7 +65,11 @@ func _telhado(o: Obra, largura: int, fundo: int, y: float) -> void:
 	o.peca("vila/Roof_RoundTiles_%dx%d" % [largura, fundo], Obra.t(0, y, 0))
 	for giro in [0.0, 180.0]:
 		o.peca("vila/Roof_Front_Brick%d" % largura, Obra.t(0, y, 0, giro) * Obra.t(0, 0, fundo / 2.0))
-	# Duas águas sólidas, para ninguém atravessar a telha pulando de um lugar alto.
+	_aguas(o, largura, fundo, y)
+
+
+## Duas águas sólidas, para ninguém atravessar a telha pulando de um lugar alto.
+func _aguas(o: Obra, largura: float, fundo: float, y: float) -> void:
 	for lado in [-1.0, 1.0]:
 		var inclinado := Transform3D(Basis(Vector3.BACK, -lado * deg_to_rad(45.0)), Vector3(lado * largura * 0.29, y + largura * 0.27, 0))
 		o.solido(inclinado, Vector3(largura * 0.86, 0.3, fundo + 1.4))
@@ -126,6 +129,7 @@ func _celeiro(onde: Vector2, giro: float) -> Node3D:
 	o.vara(Vector3(0, 7.9, f / 2.0 - 0.5), Vector3(0, 7.9, f / 2.0 + 1.6), 0.1, 0.1, "madeira_escura")
 	o.peca("objetos/Rope_1", Obra.t(0, 7.7, f / 2.0 + 1.4))
 	o.peca("vila/Roof_RoundTiles_8x12", Obra.t(0, 4.6, 0))
+	_aguas(o, l, f, 4.6)
 	o.solido(Obra.t(0, 2.6, 0), Vector3(l + 0.3, 5.2, f + 0.3))
 	for i in 5:
 		_fardo(o, Vector3(l / 2.0 + 1.3, 0.62 if i < 3 else 1.75, -3.6 + i * 1.75 - (0.0 if i < 3 else 4.4)), 90.0)
@@ -708,41 +712,6 @@ func _arena() -> Node3D:
 		else:
 			_tocha(o, chao(p.x, p.y), 3.2)
 			_espetos(o, chao((c + d.rotated(0.09) * 32.5).x, (c + d.rotated(0.09) * 32.5).y), chao((c + d.rotated(-0.09) * 32.5).x, (c + d.rotated(-0.09) * 32.5).y), 2.2, Vector3(-d.x, 0, -d.y))
-	# Trono de restos: monte de carroças, caixas e escudos com uma cadeira de toras no alto.
-	var t := chao(TRONO.x, TRONO.y)
-	for i in 3:
-		o.caixa(Transform3D(Basis(Vector3.UP, 0.05 * i), t + Vector3(0, 0.3 + i * 0.55, 0.5 + i * 0.7)), Vector3(9.0 - i * 2.2, 0.6, 6.0 - i * 1.3), "pedra", true)
-	var alto := t + Vector3(0, 1.7, 1.6)
-	o.caixa(Transform3D(Basis.IDENTITY, alto + Vector3(0, 0.55, 0)), Vector3(2.3, 1.1, 1.6), "madeira_escura", true)
-	for i in 9:
-		var x := -1.6 + i * 0.4
-		var h := 4.6 - absf(x) * 1.3 + _rng.randf_range(-0.2, 0.2)
-		o.vara(alto + Vector3(x, 0, 0.9), alto + Vector3(x * 1.35, h, 1.25), 0.19, 0.15, "madeira")
-		o.vara(alto + Vector3(x * 1.35, h, 1.25), alto + Vector3(x * 1.45, h + 0.7, 1.32), 0.15, 0.01, "madeira_clara")
-	for s: float in [-1.0, 1.0]:
-		o.caixa(Transform3D(Basis.IDENTITY, alto + Vector3(s * 1.2, 1.35, 0)), Vector3(0.34, 0.5, 1.7), "madeira", true)
-		_caveira(o, Transform3D(Basis(Vector3.UP, PI), alto + Vector3(s * 1.2, 1.7, -0.7)), 1.3)
-		# Presas gigantes ladeando.
-		var pe := t + Vector3(s * 4.4, 0.2, -0.4)
-		for k in 4:
-			var u := k / 4.0
-			var v := (k + 1) / 4.0
-			var curva := func(w: float) -> Vector3: return pe + Vector3(s * sin(w * 2.2) * 1.3, w * 5.2, -w * w * 1.6)
-			o.vara(curva.call(u), curva.call(v), 0.42 * (1.0 - u) + 0.02, 0.42 * (1.0 - v) + 0.02, "osso", k == 0)
-		_fogueira(o, t + Vector3(s * 6.4, 0, -2.4), 1.2)
-	_caveira(o, Transform3D(Basis(Vector3.UP, PI), alto + Vector3(0, 4.0, 0.9)), 3.0)
-	o.pano(alto + Vector3(-1.0, 1.14, -0.82), alto + Vector3(1.0, 1.14, -0.82), alto + Vector3(1.2, -1.2, -2.2), alto + Vector3(-1.2, -1.2, -2.2), "vermelho")
-	for item in [["vila/Prop_Wagon", -4.8, 2.6, 0.0, 0.5], ["vila/Prop_Wagon", 5.0, 3.2, 0.3, -0.6]]:
-		o.peca(item[0], Transform3D(Basis(Vector3.UP, item[4] * 3.0) * Basis(Vector3.BACK, item[4]), t + Vector3(item[1], 0.5 + item[3], item[2])).scaled_local(Vector3.ONE * 1.15))
-	for i in 40:
-		var x := _rng.randf_range(-5.5, 5.5)
-		var z := _rng.randf_range(-2.4, 3.4)
-		if absf(x) < 1.7 and z < 2.0:
-			continue
-		var y := 0.25 + maxf(0.0, 1.5 - absf(x) * 0.28) * smoothstep(-2.0, 0.5, z)
-		var nome: String = ["objetos/Shield_Wooden", "objetos/Sword_Bronze", "objetos/Crate_Wooden", "objetos/Barrel", "vila/Prop_Crate", "objetos/Axe_Bronze", "objetos/Chair_1", "objetos/Coin_Pile_2"][i % 8]
-		var giro := Basis(Vector3(_rng.randf_range(-0.6, 0.6), 1, _rng.randf_range(-0.6, 0.6)).normalized(), _rng.randf() * TAU) * Basis(Vector3.RIGHT, _rng.randf_range(-0.7, 0.7))
-		o.peca(nome, Transform3D(giro.scaled(Vector3.ONE * _rng.randf_range(1.0, 1.5)), t + Vector3(x, y, z)))
 	for i in 60:
 		var a := _rng.randf() * TAU
 		var p := c + Vector2(cos(a), sin(a)) * _rng.randf_range(12, 31)

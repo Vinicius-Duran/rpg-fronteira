@@ -78,7 +78,9 @@ func _ready() -> void:
 	ambiente.fog_sky_affect = 0.0
 	_ambiente.environment = ambiente
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	_sol.directional_shadow_max_distance = 60.0
+	_sol.directional_shadow_max_distance = 45.0
+	# Desenhar a folhagem no mapa de sombra é o maior custo da mata, e ele cresce com o tamanho do mapa.
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	_sol.directional_shadow_split_1 = 0.09
 	_sol.directional_shadow_split_2 = 0.24
 	_sol.directional_shadow_split_3 = 0.5

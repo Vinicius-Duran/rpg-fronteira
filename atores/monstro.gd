@@ -14,7 +14,6 @@ const DISTANCIA_SONO := 25.0
 const ARCO_ATAQUE := deg_to_rad(90.0)
 const DURACAO_FERIDO := 0.3
 const DURACAO_FLASH := 0.1
-const COR_PELE := Color(0.35, 0.55, 0.25)
 # "No máximo dois atacam juntos; os demais cercam" (Tarefa 9) — contagem global, não por grupo: um
 # bruto e um goblin avulsos também disputam a mesma vaga.
 const MAX_ATACANTES_SIMULTANEOS := 2
@@ -47,6 +46,7 @@ const FREIO_EMPURRAO := 9.0
 @export var nome_no_visual: String = "Rogue"
 
 var vida: int
+var vida_maxima: int
 var estado: String = "parado"
 var fator_velocidade: float = 1.0
 ## Falso enquanto o golpe em andamento não puder ser aparado (só chefes mudam).
@@ -70,6 +70,8 @@ var _tempo_flash: float = 0.0
 var _material_flash: StandardMaterial3D
 var _malhas_visuais: Array[MeshInstance3D] = []
 var _jogador: Node3D
+# Nós devolvidos por AparenciaGoblin.montar.
+var _pecas: Dictionary = {}
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 # Alto o bastante para nunca bloquear o primeiro ataque — só importa depois da primeira vez que
 # este monstro soltar a vaga.
@@ -94,16 +96,13 @@ func _ready() -> void:
 	collision_mask |= Mundo.CAMADA_MURO_INVISIVEL
 	_origem = global_position
 	_dados = _carregar_dados()[id]
-	vida = int(_dados["vida"])
+	vida_maxima = int(_dados["vida"])
+	vida = vida_maxima
 	_jogador = get_tree().get_first_node_in_group("jogador")
 	if _visual:
+		_montar_aparencia()
 		for malha in _visual.find_children("*", "MeshInstance3D", true, false):
 			_malhas_visuais.append(malha)
-		_colorir_de_verde()
-		if bool(_dados.get("orelhas", false)):
-			_adicionar_orelhas()
-		_ocultar_armas_extras()
-		_aplicar_shader_desenho()
 	_preparar_flash()
 	_tocar_animacao("Idle", true)
 
@@ -155,7 +154,13 @@ func _physics_process(delta: float) -> void:
 		"morto":
 			velocity.x = 0.0
 			velocity.z = 0.0
+		_:
+			_processar_outro(delta)
 	move_and_slide()
+
+## Estados que só um chefe tem (trono, rugido, investida...).
+func _processar_outro(_delta: float) -> void:
+	pass
 
 func _process(delta: float) -> void:
 	if _tempo_flash <= 0.0:
@@ -532,6 +537,20 @@ func _no_cone(alvo_global: Vector3) -> bool:
 	frente.y = 0.0
 	return frente.normalized().angle_to(direcao.normalized()) <= ARCO_ATAQUE / 2.0
 
+## O alvo está dentro da marca que o golpe (dados/monstros.json, "golpes") desenha no chão a partir
+## de "de"? Pular passa por cima dos golpes baixos ("altura").
+func _na_marca(alvo: Node3D, golpe: Dictionary, de: Transform3D) -> bool:
+	if alvo == null:
+		return false
+	var local := de.affine_inverse() * alvo.global_position
+	if local.y > float(golpe["altura"]):
+		return false
+	var plano := Vector2(local.x, local.z)
+	var tamanho: Array = golpe["tamanho"]
+	if golpe["forma"] == "faixa":
+		return absf(plano.x) <= tamanho[0] / 2.0 and plano.y >= -0.5 and plano.y <= tamanho[1]
+	return plano.length() <= tamanho[0] / 2.0 and absf(atan2(plano.x, plano.y)) <= deg_to_rad(float(golpe["angulo"])) / 2.0
+
 func _olhar_para(alvo_global: Vector3) -> void:
 	var direcao := alvo_global - global_position
 	direcao.y = 0.0
@@ -548,57 +567,14 @@ func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 	if clipe:
 		clipe.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 
-## "textura_base"/"malhas_pele" vêm de dados/monstros.json (Tarefa 9: Bruto reaproveita este mesmo
-## método com a paleta do Barbarian.glb, sem precisar de script próprio). Cada textura é uma
-## paleta: 8 colunas x 4 linhas de amostras, cada uma com um degradê vertical de sombra/luz —
-## medido com um script de inspeção descartável (apagado após o uso; ver "Decisões tomadas"). A
-## célula (coluna 0, linha 0) é pele exposta nas duas texturas conferidas até aqui (Rogue e
-## Barbarian). Só a célula da pele é recolorida, numa textura duplicada; o resto mantém a original.
-## load() + get_image() usa o recurso importado (.ctex), que existe no jogo exportado; o PNG bruto
-## (FileAccess) só existe no projeto em edição e sumia do .pck (ver code review ciclo 2 da Tarefa 3).
-func _colorir_de_verde() -> void:
-	var caminho_textura: String = _dados.get("textura_base", "")
-	var malhas_pele: Array = _dados.get("malhas_pele", [])
-	if caminho_textura == "" or malhas_pele.is_empty():
+## Só quem tem "aparencia" em dados/monstros.json; o coelho monta o próprio corpo.
+func _montar_aparencia() -> void:
+	var aparencia: Dictionary = _dados.get("aparencia", {})
+	if aparencia.is_empty():
 		return
-	var textura_original := load(caminho_textura) as Texture2D
-	if textura_original == null:
-		return
-	var imagem := textura_original.get_image()
-	if imagem == null:
-		return
-	if imagem.is_compressed():
-		imagem.decompress()
-	var largura_celula := imagem.get_width() / 8
-	var altura_celula := imagem.get_height() / 4
-	for y in range(altura_celula):
-		for x in range(largura_celula):
-			var original := imagem.get_pixel(x, y)
-			imagem.set_pixel(x, y, Color.from_hsv(COR_PELE.h, COR_PELE.s, original.v, original.a))
-	var textura := ImageTexture.create_from_image(imagem)
-	for nome in malhas_pele:
-		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
-		Aparencia.aplicar(malha, textura)
-
-## "malhas_ocultas" (dados/monstros.json): cada KayKit/Barbarian.glb traz várias armas no mesmo
-## esqueleto (showcase do pacote); só a que condiz com a animação de golpe usada
-## (1H_Melee_Attack_Slice_Horizontal, uma só mão) fica visível — as demais (crossbow, machado de
-## duas mãos, caneca, escudo, chapéu, capa do Bruto) são ocultadas aqui.
-func _ocultar_armas_extras() -> void:
-	for nome in _dados.get("malhas_ocultas", []):
-		var malha := _visual.find_child(nome, true, false) as MeshInstance3D
-		if malha:
-			malha.visible = false
-
-func _aplicar_shader_desenho() -> void:
-	# A pele (malhas_pele) já recebeu o shader com a textura recolorida em _colorir_de_verde(); as
-	# armas ocultas (malhas_ocultas) ficam invisíveis, sem necessidade do shader.
-	var malhas_pele: Array = _dados.get("malhas_pele", [])
-	var malhas_ocultas: Array = _dados.get("malhas_ocultas", [])
-	for malha in _malhas_visuais:
-		if malha.name in malhas_pele or malha.name in malhas_ocultas:
-			continue
-		Aparencia.aplicar(malha)
+	_pecas = AparenciaGoblin.montar(_visual, aparencia, randi() % 64)
+	var variacao := float(aparencia.get("variacao_tamanho", 0.0))
+	_visual.scale *= randf_range(1.0 - variacao, 1.0 + variacao)
 
 func _preparar_flash() -> void:
 	_material_flash = StandardMaterial3D.new()
@@ -606,28 +582,3 @@ func _preparar_flash() -> void:
 	_material_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material_flash.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_material_flash.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
-
-func _adicionar_orelhas() -> void:
-	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
-	if skel == null:
-		return
-	# A malha (CylinderMesh) não tem material próprio nem textura; a cor passa por
-	# `material_override` só para `Aparencia.aplicar` a ler como superfície 0 e preservar a cor
-	# — ela mesma remove o override depois, para o shader de faixas/contorno valer também aqui.
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COR_PELE
-	for lado in [-1.0, 1.0]:
-		var anexo := BoneAttachment3D.new()
-		anexo.bone_name = "head"
-		skel.add_child(anexo)
-		var orelha := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.04
-		cone.height = 0.12
-		orelha.mesh = cone
-		orelha.material_override = material
-		orelha.position = Vector3(lado * 0.09, 0.22, -0.02)
-		orelha.rotation_degrees = Vector3(0.0, 0.0, lado * -20.0)
-		anexo.add_child(orelha)
-		Aparencia.aplicar(orelha)

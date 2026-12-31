@@ -162,7 +162,8 @@ func _altura(p: Vector2, agua: Vector2, borda: float) -> float:
 	var cidade := _caixa(p, CIDADE.get_center(), CIDADE.size / 2.0, 0.0)
 	var topo := 19.0 + _pedra.get_noise_2d(p.x * 0.35, p.y * 0.35) * 9.0
 	if p.y < 40.0:
-		var crista := 13.0 * smoothstep(0.0, 7.0, absf(p.x) - 48.0) * smoothstep(22.0, 38.0, p.y)
+		# Sobe já colado na muralha: qualquer folga vira uma canaleta para trás da cidade.
+		var crista := 13.0 * smoothstep(0.0, PASSO, absf(p.x) - 48.0) * smoothstep(22.0, 38.0, p.y)
 		return maxf(crista + _pedra.get_noise_2d(p.x, p.y) * 2.0 * minf(crista, 1.0), topo * smoothstep(0.0, 52.0, cidade))
 	if borda > 0.0:
 		var subida := smoothstep(0.0, 9.0, borda)
