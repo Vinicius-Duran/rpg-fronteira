@@ -31,7 +31,7 @@ const PLANTAS := {
 	"TwistedTree": {"cores": VERDE_SOMBRIO, "altura": 16.0, "vento": 0.12, "some": 0.0, "sombra": true},
 	"DeadTree": {"cores": [], "altura": 12.0, "vento": 0.0, "some": 0.0, "sombra": true},
 	"Rock": {"cores": [], "altura": 2.0, "vento": 0.0, "some": 0.0, "sombra": true},
-	"Bush": {"cores": VERDE_MOITA, "altura": 1.3, "vento": 0.04, "some": 95.0, "sombra": true},
+	"Bush": {"cores": VERDE_MOITA, "altura": 1.3, "vento": 0.04, "some": 95.0, "sombra": false},
 	"Fern": {"cores": [], "altura": 2.4, "vento": 0.10, "some": 60.0, "sombra": false},
 	"Plant_1_Big": {"cores": [], "altura": 3.7, "vento": 0.12, "some": 60.0, "sombra": false},
 	"Plant_1": {"cores": HORTA, "altura": 1.0, "vento": 0.03, "some": 75.0, "sombra": false},

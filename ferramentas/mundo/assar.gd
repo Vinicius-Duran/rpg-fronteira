@@ -383,7 +383,7 @@ func _arvore(p: Vector2) -> void:
 	if p.y < 40.0:
 		var d := Relevo._caixa(p, Relevo.CIDADE.get_center(), Relevo.CIDADE.size / 2.0, 0.0)
 		chance = 0.4 if d > 13.0 and d < 75.0 else 0.0
-	elif limite > 48.0:
+	elif limite > 48.0 or (p.y < 62.0 and absf(p.x) < 46.0): # nada tapa a muralha de quem volta
 		return
 	elif limite > 2.0:
 		chance = 0.12 if limite < 8.0 else 0.66
@@ -397,7 +397,7 @@ func _arvore(p: Vector2) -> void:
 			return
 		if lycaon < 42.0:
 			chance = maxf(chance, 0.92 * smoothstep(3.0, 4.5, caminho))
-	if p.distance_to(Relevo.ARENA) < 37.0 or agua < 4.4 or caminho < 3.4 or _rng.randf() > chance or _ocupado(p):
+	if p.distance_to(Relevo.ARENA) < 37.0 or agua < 4.4 or caminho < 3.4 or _rng.randf() > chance or _ocupado(p) or _inclinacao(p) > 1.1:
 		return
 	var fundo := smoothstep(225.0, 300.0, p.y + mancha * 30.0)
 	var especie := _sortear(ARVORES_ESCURAS if _rng.randf() < fundo else ARVORES_CLARAS)

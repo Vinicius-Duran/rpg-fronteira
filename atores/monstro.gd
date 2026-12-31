@@ -409,9 +409,9 @@ func _ponto_de_cerco() -> Vector3:
 ## Anda em direção a "alvo" pela malha de navegação — usado tanto para perseguir o jogador quanto
 ## para cercar ou voltar à origem.
 func _mover_para(alvo: Vector3) -> void:
-	# Refazer a rota custa cerca de 1 ms no mapa inteiro: alvo que anda pouco espera um quarto de segundo.
+	# Refazer a rota custa cerca de 1 ms no mapa inteiro: alvo a menos de 6 m do anterior espera um quarto de segundo.
 	var desvio := alvo.distance_squared_to(_nav.target_position)
-	if desvio > 4.0 or (desvio > 0.04 and Engine.get_physics_frames() >= _quadro_da_rota):
+	if desvio > 36.0 or (desvio > 0.04 and Engine.get_physics_frames() >= _quadro_da_rota):
 		_nav.target_position = alvo
 		_quadro_da_rota = Engine.get_physics_frames() + 15
 	var proximo := _nav.get_next_path_position()

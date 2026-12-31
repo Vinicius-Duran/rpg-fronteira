@@ -78,7 +78,7 @@ func _ready() -> void:
 	ambiente.fog_sky_affect = 0.0
 	_ambiente.environment = ambiente
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	_sol.directional_shadow_max_distance = 85.0
+	_sol.directional_shadow_max_distance = 60.0
 	_sol.directional_shadow_split_1 = 0.09
 	_sol.directional_shadow_split_2 = 0.24
 	_sol.directional_shadow_split_3 = 0.5

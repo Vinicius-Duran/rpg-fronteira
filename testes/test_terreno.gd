@@ -202,6 +202,21 @@ func test_limite_do_mapa_segura_quem_corre_e_pula() -> bool:
 	await _destruir(cena["mundo"])
 	return ok
 
+func test_carroca_bloqueia_o_heroi() -> bool:
+	var cena := await _preparar_mundo()
+	var jogador: Jogador = cena["jogador"]
+	var carroca: Node3D = cena["mundo"].get_node("Floresta/Carroca")
+	jogador.global_position = _no_chao(carroca.global_position.x + 5.0, carroca.global_position.z)
+	jogador.velocity = Vector3.ZERO
+	_virar(jogador, carroca.global_position)
+	Input.action_press("frente")
+	for i in 180:
+		await _arvore().physics_frame
+	Input.action_release("frente")
+	var falta := jogador.global_position.x - carroca.global_position.x
+	await _destruir(cena["mundo"])
+	return falta > 0.0 and falta < 3.0
+
 func test_chao_plano_onde_ha_chefe() -> bool:
 	var ok := Mundo.altura_em(0.0, 0.0) == 0.0 and Mundo.altura_em(40.0, -50.0) == 0.0
 	for a in 24:
