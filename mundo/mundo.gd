@@ -66,8 +66,8 @@ func _espaco_para_comecar(espaco1_existe: bool, espacos_livres: Array[int]) -> i
 	if not espacos_livres.is_empty():
 		return espacos_livres[0]
 	# Ilegível e todos os espaços ocupados: nenhum é seguro para sobrescrever — Jogo.nova(espaco)
-	# faria o próximo Jogo.salvar() apagar um save de verdade (achado do coordenador, 30/12/2026).
-	# Joga sem salvar, como a arena, e avisa na tela (ver _criar_rotulo_teclas) em vez de arriscar.
+	# faria o próximo Jogo.salvar() apagar um save de verdade. Joga sem salvar, como a arena, e
+	# avisa na tela (ver _criar_rotulo_teclas) em vez de arriscar.
 	return 0
 
 
@@ -83,8 +83,7 @@ func _ready() -> void:
 		_ultima_posicao_segura = _jogador.global_position
 		local_atual = local_de(_jogador.global_position)
 		# O jogador sempre nasce na pousada (Firstia); sem isto, um jogo novo só seria salvo depois
-		# de sair e voltar à cidade uma vez, porque _physics_process só salva numa mudança de local
-		# (achado ao verificar na prática, 30/12/2026).
+		# de sair e voltar à cidade uma vez, porque _physics_process só salva numa mudança de local.
 		if local_atual == "firstia" and get_tree().current_scene == self:
 			Jogo.salvar()
 	if get_tree().current_scene == self:
@@ -155,7 +154,15 @@ func _criar_rotulo_teclas() -> void:
 		rotulo.text += "\n[sem save: todos os espaços ocupados — este progresso não será gravado]"
 	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
 	rotulo.add_theme_font_size_override("font_size", 12)
-	rotulo.position = Vector2(12, 12)
+	# Canto inferior esquerdo: o HUD (ver interface/hud.gd) já ocupa o canto superior esquerdo com
+	# as barras de Vida/Fôlego/Energia, e o inferior direito com as casas de habilidade. Offsets em
+	# vez de "position" direto: com âncora não-padrão, só os offsets ficam corretos em qualquer
+	# resolução (testado em 1920x1080 e 1280x720).
+	rotulo.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	rotulo.offset_left = 12
+	rotulo.offset_top = -70
+	rotulo.offset_right = 620
+	rotulo.offset_bottom = -8
 	camada.add_child(rotulo)
 	add_child(camada)
 
@@ -199,21 +206,47 @@ const CENA_QUINA := preload("res://modelos/construcoes/wall_corner_A_outside.glt
 # Colisores invisíveis: muralha de Firstia + limites laterais da floresta, pensados para
 # barrar o pulo de 2 m do herói e um futuro pulo duplo (ver atores/jogador.gd).
 ## Cada trecho é um segmento alinhado a um eixo (_muro_invisivel só sabe fazer caixa reta); um
-## trecho diagonal virava caixa alinhada ao eixo dominante e deixava vão de um lado e bloqueava
-## chão válido do outro na transição (achado do coordenador, 30/12/2026) — por isso toda largura
-## muda em "L" (dois trechos retos) em vez de uma diagonal direta.
+## trecho diagonal vira caixa alinhada ao eixo dominante e deixa vão de um lado e bloqueia chão
+## válido do outro na transição — por isso toda largura muda em "L" (dois trechos retos) em vez
+## de uma diagonal direta, e cada recuo (ver abaixo) é um "L" duplo (um nicho) em vez de alargar a
+## trilha inteira.
+##
+## Quatro trechos (RochaAlcancavel, BauTrilha, BauEscondido, BauVista/PlataformaVista) abrem um
+## nicho real fora da trilha — a parede salta para fora, corre ao lado do ponto e volta, em vez de
+## só alargar a faixa inteira — e cada nicho fica dentro do chão visual/colisão da própria região
+## (ChaoBorda cobre ±13 m, ChaoFundo ±20 m: ver floresta.tscn), com folga para o raio do herói.
 const SEGMENTOS_COLISAO := [
 	[Vector2(-32.0, -24.0), Vector2(32.0, -24.0)],
 	[Vector2(32.0, -24.0), Vector2(32.0, 40.0)],
 	[Vector2(-32.0, -24.0), Vector2(-32.0, 40.0)],
 	[Vector2(-32.0, 40.0), Vector2(-3.0, 40.0)],
 	[Vector2(3.0, 40.0), Vector2(32.0, 40.0)],
-	[Vector2(-8.0, 40.0), Vector2(-8.0, 160.0)],
-	[Vector2(8.0, 40.0), Vector2(8.0, 160.0)],
+	# Borda (z 40-160): nicho da RochaAlcancavel (x=-10, z=110) à esquerda...
+	[Vector2(-8.0, 40.0), Vector2(-8.0, 104.0)],
+	[Vector2(-8.0, 104.0), Vector2(-13.0, 104.0)],
+	[Vector2(-13.0, 104.0), Vector2(-13.0, 116.0)],
+	[Vector2(-13.0, 116.0), Vector2(-8.0, 116.0)],
+	[Vector2(-8.0, 116.0), Vector2(-8.0, 160.0)],
+	# ...e nicho do BauTrilha (x=10, z=90) à direita.
+	[Vector2(8.0, 40.0), Vector2(8.0, 84.0)],
+	[Vector2(8.0, 84.0), Vector2(13.0, 84.0)],
+	[Vector2(13.0, 84.0), Vector2(13.0, 96.0)],
+	[Vector2(13.0, 96.0), Vector2(8.0, 96.0)],
+	[Vector2(8.0, 96.0), Vector2(8.0, 160.0)],
 	[Vector2(-8.0, 160.0), Vector2(-13.0, 160.0)],
 	[Vector2(8.0, 160.0), Vector2(13.0, 160.0)],
-	[Vector2(-13.0, 160.0), Vector2(-13.0, 300.0)],
-	[Vector2(13.0, 160.0), Vector2(13.0, 300.0)],
+	# Fundo (z 160-300): nicho do BauEscondido (x=-16, z=200) à esquerda...
+	[Vector2(-13.0, 160.0), Vector2(-13.0, 196.0)],
+	[Vector2(-13.0, 196.0), Vector2(-19.0, 196.0)],
+	[Vector2(-19.0, 196.0), Vector2(-19.0, 204.0)],
+	[Vector2(-19.0, 204.0), Vector2(-13.0, 204.0)],
+	[Vector2(-13.0, 204.0), Vector2(-13.0, 300.0)],
+	# ...e nicho do BauVista/PlataformaVista (x=17, z=260) à direita.
+	[Vector2(13.0, 160.0), Vector2(13.0, 252.0)],
+	[Vector2(13.0, 252.0), Vector2(19.5, 252.0)],
+	[Vector2(19.5, 252.0), Vector2(19.5, 268.0)],
+	[Vector2(19.5, 268.0), Vector2(13.0, 268.0)],
+	[Vector2(13.0, 268.0), Vector2(13.0, 300.0)],
 	[Vector2(-13.0, 300.0), Vector2(-35.0, 300.0)],
 	[Vector2(13.0, 300.0), Vector2(35.0, 300.0)],
 	[Vector2(-35.0, 300.0), Vector2(-35.0, 350.0)],
@@ -250,7 +283,7 @@ func _construir_muralha() -> void:
 	_linha_de_muro(Vector2(CIDADE_MIN_X, CIDADE_MIN_Z), Vector2(CIDADE_MIN_X, Z_PORTAO), 8)
 	_linha_de_muro(Vector2(CIDADE_MIN_X, Z_PORTAO), Vector2(-4.0, Z_PORTAO), 4)
 	_linha_de_muro(Vector2(4.0, Z_PORTAO), Vector2(CIDADE_MAX_X, Z_PORTAO), 4)
-	_instanciar_muro(CENA_PORTAO, Vector3(0.0, 0.0, Z_PORTAO), 0.0)
+	_instanciar_portao(Vector3(0.0, 0.0, Z_PORTAO))
 	for canto in [
 		[Vector2(CIDADE_MIN_X, CIDADE_MIN_Z), 0.0],
 		[Vector2(CIDADE_MAX_X, CIDADE_MIN_Z), PI / 2.0],
@@ -276,18 +309,33 @@ func _instanciar_muro(cena: PackedScene, posicao: Vector3, rotacao_y: float) -> 
 	peca.position = posicao
 	_firstia.add_child(peca)
 
+const NOMES_FOLHA_PORTAO := ["wall_straight_gate_door_left", "wall_straight_gate_door_right"]
+const ANGULO_PORTAO_ABERTO := 100.0 # graus; abre pra fora o bastante pra não sobrar madeira no vão
+
+## O vão de colisão do portão (ver SEGMENTOS_COLISAO) já deixa passagem livre; sem girar as folhas,
+## a malha do gltf mostrava o portão fechado e o herói atravessava a madeira visualmente.
+func _instanciar_portao(posicao: Vector3) -> void:
+	var peca := CENA_PORTAO.instantiate()
+	peca.scale = Vector3.ONE * ESCALA_MURALHA
+	peca.position = posicao
+	for nome in NOMES_FOLHA_PORTAO:
+		var folha := peca.find_child(nome, true, false) as Node3D
+		if folha == null:
+			continue
+		var sinal := -1.0 if nome.ends_with("left") else 1.0
+		folha.rotation.y = sinal * deg_to_rad(ANGULO_PORTAO_ABERTO)
+	_firstia.add_child(peca)
+
 
 # --- Vegetação (árvores, pedras e plantas em MultiMeshInstance3D, sem colisão) ---
 
 const ESCALA_NATUREZA := 1.6
-const TAMANHO_FAIXA_VEGETACAO := 50.0 # ver comentário em _popular_vegetacao
+const TAMANHO_FAIXA_VEGETACAO := 50.0 # ver comentário em _popular_especies
 
 # ponytail: densidade/área fixas aqui; se precisar de mais variedade, mover para dados/.
-# ~160 peças para 300 m ficava rala demais para "parecer Shangri-La Frontier, não protótipo
-# cinza" (achado do coordenador, 30/12/2026). Densidade medida na prática: o triplo (valor abaixo)
-# já parecia bem cheio nas imagens tiradas (ver .tarefas/11/imagens); o quádruplo chegava a ~10 fps
-# no fundo da floresta com 8 monstros ativos mesmo sem sombra na vegetação e com
-# visibility_range_end — este valor manteve ~87 fps médios (pior 1%: ~36 fps) nas mesmas condições.
+# Densidade medida na prática: a meta é "parecer floresta cheia nas imagens de referência" (ver
+# .tarefas/11/imagens) sem derrubar a taxa de quadros com 8 monstros ativos — ver IMPLEMENTACAO.md,
+# "Verificação", para o número medido mais recente.
 const ESPECIES := {
 	"CommonTree_1": 38, "CommonTree_3": 31, "CommonTree_5": 28,
 	"Pine_2": 28, "Pine_4": 22, "TwistedTree_2": 16, "DeadTree_3": 11,
@@ -296,13 +344,32 @@ const ESPECIES := {
 	"Flower_3_Group": 28, "Clover_1": 28, "Pebble_Round_1": 22,
 }
 
+# Segunda fileira, fora de qualquer parede/muralha (trilha, fundo e clareira) — só pano de fundo,
+# nunca pisável, pensada para esconder o chão acabando no vazio quando se olha para o lado. Poucas
+# espécies e baixa densidade: é parede de fundo, não precisa da mesma variedade da trilha.
+const ESPECIES_EXTERNAS := {
+	"CommonTree_1": 18, "Pine_2": 14, "Pine_4": 10, "Bush_Common": 14, "DeadTree_3": 8,
+}
+
 var _rng := RandomNumberGenerator.new()
 
 
 func _popular_vegetacao() -> void:
 	_rng.seed = 11
-	for especie in ESPECIES:
-		var quantidade: int = ESPECIES[especie]
+	_popular_especies(ESPECIES, _ponto_de_vegetacao)
+	_popular_especies(ESPECIES_EXTERNAS, _ponto_de_vegetacao_externa)
+
+
+## Monta um MultiMeshInstance3D por (espécie, faixa de 50 m em z): visibility_range_end mede a
+## distância até o centro da AABB do nó inteiro, não de cada instância do MultiMesh — um nó
+## cobrindo os ~250 m da floresta inteira teria o centro longe de quase qualquer ponto real da
+## própria floresta (ex.: na ponta da clareira, de costas para o fundo, as árvores mais próximas
+## sumiam, porque o centro da malha inteira ficava a 150+ m). Agrupar por faixa de z mantém a AABB
+## de cada nó pequena, então a distância até o centro se aproxima da distância até as árvores de
+## verdade.
+func _popular_especies(especies: Dictionary, gerar_ponto: Callable) -> void:
+	for especie in especies:
+		var quantidade: int = especies[especie]
 		var cena: PackedScene = load("res://modelos/natureza/%s.gltf" % especie)
 		var modelo := cena.instantiate()
 		var resultado := _primeira_malha(modelo)
@@ -311,16 +378,9 @@ func _popular_vegetacao() -> void:
 		modelo.queue_free()
 		if malha == null:
 			continue
-		# visibility_range_end usa a distância até o centro da AABB do NÓ inteiro, não de cada
-		# instância do MultiMesh — um só nó cobrindo os ~250 m da floresta inteira faz o centro
-		# ficar longe de quase qualquer ponto da própria floresta (achado medindo desempenho,
-		# 30/12/2026: parado na clareira, de costas para o fundo, as árvores a 25 m sumiam porque
-		# o centro da malha inteira estava a 150+ m). Agrupar por faixa de z mantém a AABB de cada
-		# nó pequena, então a distância até o centro se aproxima da distância até as árvores de
-		# verdade.
 		var pontos_por_faixa: Dictionary = {}
 		for i in quantidade:
-			var ponto := _ponto_de_vegetacao()
+			var ponto: Vector3 = gerar_ponto.call()
 			var faixa: int = floori(ponto.z / TAMANHO_FAIXA_VEGETACAO)
 			if not pontos_por_faixa.has(faixa):
 				pontos_por_faixa[faixa] = []
@@ -339,7 +399,7 @@ func _popular_vegetacao() -> void:
 			instancia.multimesh = multi
 			# A neblina (ver ceu.gd, DISTANCIA_NEBLINA_FIM) já esconde tudo visualmente depois de
 			# 65 m; alinhar o alcance de visibilidade a isso faz o motor parar de desenhar o que a
-			# neblina já apaga (medido: ~18 fps em Firstia e ~10 fps no fundo da floresta sem isso).
+			# neblina já apaga.
 			instancia.visibility_range_end = 70.0
 			instancia.visibility_range_end_margin = 10.0
 			instancia.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -347,10 +407,9 @@ func _popular_vegetacao() -> void:
 			_floresta.add_child(instancia)
 
 
-## Devolve a malha e o transform acumulado até ela — os 16 modelos usados hoje só têm um nó na
-## raiz (identidade), mas ignorar a cadeia de transforms quebraria silenciosamente no dia em que
-## um modelo chegasse com um nó intermediário deslocado/girado (achado do coordenador,
-## 30/12/2026).
+## Devolve a malha e o transform acumulado até ela — os modelos usados hoje só têm um nó na raiz
+## (identidade), mas ignorar a cadeia de transforms quebraria silenciosamente no dia em que um
+## modelo chegasse com um nó intermediário deslocado/girado.
 func _primeira_malha(no: Node, acumulado: Transform3D = Transform3D.IDENTITY) -> Array:
 	var proximo := acumulado
 	if no is Node3D:
@@ -364,20 +423,54 @@ func _primeira_malha(no: Node, acumulado: Transform3D = Transform3D.IDENTITY) ->
 	return [null, Transform3D.IDENTITY]
 
 
+# Caixas aproximadas dos quatro recuos da muralha (ver SEGMENTOS_COLISAO): a faixa normal de
+# vegetação (_ponto_de_vegetacao) cobre justamente a largura que os recuos abrem para o baú/rocha
+# fora da trilha — sem esta exclusão, uma árvore nascia bem em cima (ou na frente) de quem o recuo
+# existe para liberar, como só ficou visível depois que o recuo passou a ser alcançável de verdade.
+const RECUOS_VEGETACAO := [
+	Rect2(8.0, 84.0, 5.0, 12.0), # BauTrilha
+	Rect2(-13.0, 104.0, 5.0, 12.0), # RochaAlcancavel
+	Rect2(-19.0, 196.0, 6.0, 8.0), # BauEscondido
+	Rect2(13.0, 252.0, 6.5, 16.0), # BauVista/PlataformaVista
+]
+
+func _fora_dos_recuos(ponto: Vector3) -> bool:
+	for caixa in RECUOS_VEGETACAO:
+		if caixa.has_point(Vector2(ponto.x, ponto.z)):
+			return false
+	return true
+
 func _ponto_de_vegetacao() -> Vector3:
 	# Faixa a partir da borda da trilha até o limite de colisão, só na borda e no fundo — a malha
 	# de navegação da clareira cobre o chão inteiro até a muralha (±35, sem faixa livre sobrando),
-	# então qualquer árvore ali nascia dentro da área jogável, sem colisão (achado do coordenador,
-	# 30/12/2026). A clareira fica vazia de propósito (ver "Decisões tomadas").
-	var z := _rng.randf_range(Z_PORTAO + 3.0, Z_CLAREIRA - 1.0)
-	var largura_livre: float
-	var limite: float
+	# então qualquer árvore ali nasceria dentro da área jogável, sem colisão. A clareira fica vazia
+	# de propósito, por dentro da muralha (ver "Decisões tomadas") — a fileira externa (ver
+	# _ponto_de_vegetacao_externa) cobre a vista de fora dela.
+	var ponto := Vector3.ZERO
+	for tentativa in 20: # rejection sampling: mais barato que recortar a faixa em torno de cada recuo
+		var z := _rng.randf_range(Z_PORTAO + 3.0, Z_CLAREIRA - 1.0)
+		var largura_livre: float = 8.0 if z < Z_FUNDO else 13.0
+		var limite: float = 12.0 if z < Z_FUNDO else 20.0
+		var lado := 1.0 if _rng.randf() < 0.5 else -1.0
+		var x := lado * _rng.randf_range(largura_livre, limite)
+		ponto = Vector3(x, 0.0, z)
+		if _fora_dos_recuos(ponto):
+			break
+	return ponto
+
+
+## Fileira só decorativa, sempre fora de qualquer muro/muralha jogável (trilha, fundo e clareira
+## juntos, num único passe) — por isso o limite interno muda com a região, mas nunca entra na área
+## pisável.
+func _ponto_de_vegetacao_externa() -> Vector3:
+	var z := _rng.randf_range(Z_PORTAO + 3.0, Z_FIM - 1.0)
+	var limite_interno: float
 	if z < Z_FUNDO:
-		largura_livre = 8.0
-		limite = 12.0
+		limite_interno = 13.0 # além do nicho mais largo da borda (RochaAlcancavel/BauTrilha)
+	elif z < Z_CLAREIRA:
+		limite_interno = 20.0 # além do nicho mais largo do fundo (BauVista) e do chão visual
 	else:
-		largura_livre = 13.0
-		limite = 20.0
+		limite_interno = 36.0 # além da muralha da clareira (±35)
 	var lado := 1.0 if _rng.randf() < 0.5 else -1.0
-	var x := lado * _rng.randf_range(largura_livre, limite)
+	var x := lado * _rng.randf_range(limite_interno, limite_interno + 25.0)
 	return Vector3(x, 0.0, z)
