@@ -61,7 +61,10 @@ func vestir(dados: Dictionary) -> void:
 		Aparencia.aplicar(malha)
 		# Na câmera do jogo o contorno tem menos de um pixel na lâmina e vira uma fila de pontos pretos.
 		for i in malha.mesh.get_surface_count():
-			malha.get_surface_override_material(i).next_pass = null
+			var material: ShaderMaterial = malha.get_surface_override_material(i)
+			material.next_pass = null
+			var do_kit := original.mesh.surface_get_material(i) as BaseMaterial3D
+			material.set_shader_parameter("cor_do_vertice", do_kit != null and do_kit.vertex_color_use_as_albedo)
 		_malhas.append(malha)
 		comprimento = malha.mesh.get_aabb().end.y * escala
 	cena.free()
