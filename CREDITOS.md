@@ -21,3 +21,12 @@ do plano.
 | `modelos/moradores/barba_*.glb`, `capa_*.glb`, `saia_*.glb`, `lanca.glb`, `ombreira.glb` | Geradas neste projeto por `ferramentas/trajes_moradores.py`. | Do projeto. |
 | `modelos/animacoes/moradores.res` | Animações transferidas (ver `ferramentas/transferir_animacoes_moradores.gd`) de Universal Animation Library 1 e 2, por Quaternius (quaternius.com). | CC0 (Creative Commons Zero), livre para uso pessoal, educacional e comercial, sem exigência de atribuição. |
 | `modelos/armas/sword_1handed.gltf`, `sword_2handed_color.gltf` (com os `.bin` e `knight_texture.png` correspondentes) | KayKit — Character Pack: Adventurers 1.0, por Kay Lousberg (kaylousberg.com). Mesmo pacote de `Rogue.glb`. Segunda e terceira espadas do herói; a primeira é `modelos/objetos/Sword_Bronze.gltf`. | CC0 (Creative Commons Zero) — livre para uso pessoal, educacional e comercial, sem exigência de atribuição. |
+
+## Interface
+
+| Arquivo | Origem | Licença |
+|---|---|---|
+| `interface/fontes/ChakraPetch-SemiBold.ttf`, `interface/fontes/ChakraPetch-Bold.ttf` | Chakra Petch, por Cadson Demak. Obtida do repositório google/fonts. Licença em `interface/fontes/OFL-ChakraPetch.txt`. | SIL Open Font License 1.1 — livre para usar e distribuir junto do jogo. |
+| `interface/fontes/Barlow-Medium.ttf`, `interface/fontes/Barlow-SemiBold.ttf` | Barlow, por Jeremy Tribby. Obtida do repositório google/fonts. Licença em `interface/fontes/OFL-Barlow.txt`. | SIL Open Font License 1.1 — livre para usar e distribuir junto do jogo. |
+| `interface/icones/*.svg` | Desenhados para este projeto. | Do próprio projeto. |
+| `interface/icones/*.png` | Fotos dos modelos já creditados acima, tiradas por `ferramentas/fotografar_itens.gd`. | A mesma dos modelos (CC0). |
