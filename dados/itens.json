@@ -1,8 +1,8 @@
 {
 	"espadas": [
-		{"dano": 12, "preco": 0},
-		{"dano": 18, "preco": 120},
-		{"dano": 26, "preco": 350}
+		{"dano": 12, "preco": 0, "modelo": "res://modelos/objetos/Sword_Bronze.gltf", "escala": 1.0},
+		{"dano": 18, "preco": 120, "modelo": "res://modelos/armas/sword_1handed.gltf", "escala": 0.78},
+		{"dano": 26, "preco": 350, "modelo": "res://modelos/armas/sword_2handed_color.gltf", "escala": 0.68}
 	],
 	"pocao": {"preco": 15, "cura": 50},
 	"nomes": {
