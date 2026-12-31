@@ -38,6 +38,7 @@
 		"preparacao": 0.9,
 		"intervalo": 2.2,
 		"interrompivel": false,
+		"atordoa_no_maximo": 1.2,
 		"orelhas": false,
 		"textura_base": "res://modelos/personagens/Barbarian_barbarian_texture.png",
 		"malhas_pele": ["Barbarian_Head"],

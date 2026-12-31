@@ -33,6 +33,13 @@ const DISTANCIA_CHEGADA := 2.0
 # que a vaga parecia livre), e quem chegasse depois nunca tinha vez. Solo, sem ninguém à espera, o
 # combate continua imediato — a pausa só existe quando disputada.
 const COOLDOWN_ENTRE_LUTAS := 1.0
+# Quanto antes do dano a arma lampeja, avisando que é hora de aparar. Reagir leva uns 0,2 s e a
+# janela do aparo dura 0,2 s: quem aperta ao ver o lampejo apara.
+const ANTECEDENCIA_AVISO := 0.35
+# Instante da animação de golpe em que a arma passa pela frente do corpo, medido pela velocidade
+# dela: a animação começa antes do dano, para os dois coincidirem.
+const CONTATO_DO_GOLPE := 0.27
+const FREIO_EMPURRAO := 9.0
 
 @export var id: String = "goblin"
 # Nome do nó com o modelo 3D, dentro da cena (ver _visual/_anim). "Rogue" cobre o goblin; Bruto usa
@@ -48,6 +55,10 @@ var _origem: Vector3
 var _tempo_estado: float = 0.0
 var _tempo_paralisia: float = 0.0
 var _tempo_desaceleracao: float = 0.0
+var _tempo_atordoado: float = 0.0
+var _aberto: bool = false # atordoado e ainda sem levar o primeiro golpe pesado
+var _estrelas: Node3D
+var _empurrao: Vector3 = Vector3.ZERO
 var _tempo_congelado: float = 0.0
 var _velocidade_anim_salva: float = 1.0
 var _tempo_flash: float = 0.0
@@ -107,6 +118,10 @@ func _physics_process(delta: float) -> void:
 		if _tempo_desaceleracao == 0.0:
 			fator_velocidade = 1.0
 
+	if _empurrao != Vector3.ZERO:
+		move_and_collide(_empurrao * delta)
+		_empurrao = _empurrao.move_toward(Vector3.ZERO, (_empurrao.length() * FREIO_EMPURRAO + 1.0) * delta)
+
 	if _tempo_paralisia > 0.0:
 		_tempo_paralisia = maxf(_tempo_paralisia - delta, 0.0)
 		velocity.x = 0.0
@@ -127,6 +142,8 @@ func _physics_process(delta: float) -> void:
 			_processar_atacando(delta)
 		"ferido":
 			_processar_ferido(delta)
+		"atordoado":
+			_processar_atordoado(delta)
 		"morto":
 			velocity.x = 0.0
 			velocity.z = 0.0
@@ -152,6 +169,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		return
 	vida = maxi(vida - dano, 0)
 	if vida == 0:
+		_acabar_atordoamento()
 		estado = "morto"
 		velocity = Vector3.ZERO
 		_colisao.disabled = true
@@ -178,10 +196,72 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 
 func paralisar(segundos: float) -> void:
 	_tempo_paralisia = maxf(_tempo_paralisia, segundos)
+	_largar_ataque()
 
 ## Consequência de ter o golpe aparado pelo jogador. Chefes sobrescrevem com a própria duração.
 func atordoar(segundos: float) -> void:
-	paralisar(segundos)
+	if estado == "morto":
+		return
+	_largar_ataque()
+	estado = "atordoado"
+	_tempo_atordoado = minf(segundos, float(_dados.get("atordoa_no_maximo", segundos)))
+	_aberto = true
+	_tocar_animacao("Hit_B")
+	if _estrelas == null:
+		_estrelas = EfeitosCombate.estrelas(self, altura() + 0.25, 0.22 + altura() * 0.12)
+
+## Verdadeiro uma vez por atordoamento: o primeiro golpe pesado dói mais.
+func aproveitar_atordoado() -> bool:
+	var abriu := _aberto and estado == "atordoado"
+	_aberto = false if abriu else _aberto
+	return abriu
+
+## Deslize que perde força sozinho e para em parede. Quem não é interrompido por golpe mal se move.
+func empurrar(impulso: Vector3) -> void:
+	_empurrao = impulso if bool(_dados.get("interrompivel", true)) else impulso * 0.25
+
+func altura() -> float:
+	return (_colisao.shape as CapsuleShape3D).height
+
+## Interrompe o golpe em curso e devolve a vaga de ataque aos outros.
+func _largar_ataque() -> void:
+	if estado in ["preparando", "atacando"]:
+		estado = "perseguindo"
+		_tempo_estado = 0.0
+
+func _processar_atordoado(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_tempo_atordoado -= delta
+	if _tempo_atordoado <= 0.0:
+		_acabar_atordoamento()
+		estado = "perseguindo"
+		_tempo_estado = 0.0
+		return
+	if _anim and not _anim.is_playing():
+		_tocar_animacao("Idle", true)
+	# Corpo bambo: balança para os lados e para a frente em ritmos diferentes.
+	_visual.rotation.z = sin(_tempo_atordoado * 6.5) * 0.3
+	_visual.rotation.x = 0.12 + sin(_tempo_atordoado * 4.1) * 0.2
+
+func _acabar_atordoamento() -> void:
+	_aberto = false
+	if _estrelas:
+		_estrelas.queue_free()
+		_estrelas = null
+		_visual.rotation.z = 0.0
+		_visual.rotation.x = 0.0
+
+## Lampejo na arma: hora de aparar.
+func _avisar_golpe() -> void:
+	EfeitosCombate.aviso(self, to_local(_ponto_da_arma()), 0.7 + altura() * 0.3, ANTECEDENCIA_AVISO)
+
+func _ponto_da_arma() -> Vector3:
+	var esqueleto := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
+	var mao := esqueleto.find_bone("handslot.r") if esqueleto else -1
+	if mao < 0:
+		return global_position + Vector3.UP * altura() * 0.7
+	return esqueleto.global_transform * (esqueleto.get_bone_global_pose(mao) * Vector3(0.0, 0.5, 0.0))
 
 func congelar(segundos: float) -> void:
 	# Golpe que mata já desliga a física (ver receber_golpe) antes de chegar aqui — se ainda
@@ -346,14 +426,21 @@ func _mover_para(alvo: Vector3) -> void:
 func _processar_preparando(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
-	_tocar_animacao("Block", true)
+	var antes := _tempo_estado
 	_tempo_estado += delta
+	var aviso := float(_dados["preparacao"]) - ANTECEDENCIA_AVISO
+	if antes < aviso and _tempo_estado >= aviso:
+		_avisar_golpe()
+	if _tempo_estado >= float(_dados["preparacao"]) - CONTATO_DO_GOLPE:
+		_tocar_animacao("1H_Melee_Attack_Slice_Horizontal")
+	else:
+		_tocar_animacao("Block", true)
 	if _tempo_estado >= float(_dados["preparacao"]):
 		if _jogador and global_position.distance_to(_jogador.global_position) <= float(_dados["alcance"]) and _no_cone(_jogador.global_position):
 			_jogador.receber_golpe(int(_dados["dano"]), self)
-		estado = "atacando"
-		_tempo_estado = 0.0
-		_tocar_animacao("1H_Melee_Attack_Slice_Horizontal")
+		if estado == "preparando": # aparado, já está atordoado ou morto
+			estado = "atacando"
+			_tempo_estado = 0.0
 
 func _processar_atacando(delta: float) -> void:
 	velocity.x = 0.0
@@ -378,7 +465,7 @@ func _processar_ferido(delta: float) -> void:
 func _vaga_de_ataque_livre() -> bool:
 	var ocupados := 0
 	for monstro in get_tree().get_nodes_in_group("monstros"):
-		if monstro != self and monstro.estado in ["preparando", "atacando"]:
+		if monstro != self and monstro.estado in ["preparando", "atacando"] and monstro._tempo_paralisia <= 0.0:
 			ocupados += 1
 	return ocupados < MAX_ATACANTES_SIMULTANEOS
 
