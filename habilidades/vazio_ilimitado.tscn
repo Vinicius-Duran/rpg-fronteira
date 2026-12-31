@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://habilidades/vazio_ilimitado.gd" id="1_vazio"]
+
+[node name="VazioIlimitado" type="Node3D"]
+script = ExtResource("1_vazio")
+id = "vazio_ilimitado"

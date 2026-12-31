@@ -1,0 +1,496 @@
+class_name Lycaon
+extends Monstro
+## O Caçador da Noite. Não morre e não para: ronda, morde, salta e some nas sombras para sair debaixo
+## do jogador, onde quer que ele esteja. Quem começa, encerra e conta o tempo é mundo/nevoa.gd.
+
+const FRACAO_MIRANDO := 0.6 # depois disto a direção do golpe não muda mais: é a hora de sair
+const GIRO_CACANDO := 7.0 # rad/s
+const INSTANTE_BOTE := 0.1 # o bote começa antes, para os dentes chegarem quando a marca enche
+const ANTECIPACAO_BRILHO := 0.32
+const ALTURA_SALTO := 3.4
+const FUNDO := 4.6 # quanto o corpo desce para caber inteiro debaixo do chão
+const DURACAO_MERGULHO := 0.5
+const DURACAO_ERUPCAO := 0.16
+const DURACAO_RECUO := 0.5
+const VELOCIDADE_RECUO := 10.0
+const DISTANCIA_MORDIDA := 4.8
+const VELOCIDADE_ARMAR := 4.0
+const COR_SOMBRA := Color(0.35, 0.55, 1.0)
+# Estados em que a posição é escrita aqui, sem gravidade nem colisão.
+const SEM_FISICA := ["ausente", "saltando", "sumindo", "sombra", "emergindo", "assistindo"]
+
+signal golpeou(nome: String)
+
+## Sobe durante o encontro (nevoa.gd), até "ritmo_final".
+var ritmo: float = 1.0
+var centro: Vector3
+var raio_area: float = 24.0
+
+var corpo: CorpoLobo
+var _golpe: Dictionary = {}
+var _fila: Array = []
+var _indice: int = 0
+var _marca: MeshInstance3D
+var _base_golpe: Transform3D
+var _brilhou: bool = false
+var _sentido: float = 1.0
+var _preso: float = 0.0
+var _de: Vector3
+var _ate: Vector3
+var _poca: MeshInstance3D
+var _altura_visual: float
+var _destino: Vector3
+var _passo_cena: float = 0.0
+
+func _ready() -> void:
+	super._ready()
+	_altura_visual = _visual.position.y
+	_poca = Efeitos._chapa(self, preload("res://mundo/efeitos/sombra.gdshader"), Vector2(6.5, 6.5))
+	_poca.top_level = true
+	_poca.visible = false
+	_anim.play("WolfArmature|Idle")
+	_anim.get_animation("WolfArmature|Idle").loop_mode = Animation.LOOP_LINEAR
+	desaparecer()
+
+func _montar_aparencia() -> void:
+	corpo = CorpoLobo.vestir(self, _visual)
+
+func _tocar_animacao(_nome: StringName, _loop: bool = false) -> void:
+	pass # tudo além da respiração é do CorpoLobo
+
+# --- Chegada e partida ---
+
+func aparecer(ponto: Vector3) -> void:
+	add_to_group("monstros")
+	global_position = ponto
+	_visual.position.y = _altura_visual
+	visible = true
+	_colisao.disabled = false
+	corpo.cor_dos_olhos(CorpoLobo.COR_CACA)
+	corpo.soltar_fumaca(true)
+	corpo.ir("espreita", 0.0)
+	_indice = 0
+	estado = "assistindo"
+	_destino = ponto
+	if _jogador:
+		# Ele nasce do chão e cai em cima do jogador: corpo contra corpo, o jogador saía voando.
+		# Por isso também não ocupa camada nenhuma (lycaon.tscn).
+		add_collision_exception_with(_jogador)
+		_encarar(_jogador.global_position, TAU)
+
+func cacar() -> void:
+	_visual.position.y = _altura_visual
+	_colisao.disabled = false
+	_espreitar()
+
+func desaparecer() -> void:
+	_cancelar_golpe()
+	remove_from_group("monstros") # ausente, não pode ser mirado nem ocupar vaga de ataque
+	estado = "ausente"
+	visible = false
+	_colisao.disabled = true
+	velocity = Vector3.ZERO
+	corpo.velocidade = Vector3.ZERO
+	corpo.soltar_fumaca(false)
+
+## Dissolve no chão e some de vez.
+func ir_embora() -> void:
+	_mergulhar("indo")
+
+## Larga tudo e passa a obedecer à cena.
+func assistir() -> void:
+	_cancelar_golpe()
+	estado = "assistindo"
+	_destino = global_position
+	_visual.position.y = _altura_visual
+	corpo.velocidade = Vector3.ZERO
+	corpo.giro = 0.0
+
+func andar_ate(ponto: Vector3, passo: float) -> void:
+	_destino = ponto
+	_passo_cena = passo
+
+# --- O que não funciona com ele ---
+
+## Os golpes acertam, mas não ferem.
+func receber_golpe(_dano: int, origem: Node3D, _interrompe: bool) -> void:
+	if estado in ["ausente", "sombra"] or origem == null:
+		return
+	var de_quem := (origem.global_position - global_position).slide(Vector3.UP).normalized()
+	Efeitos.poeira(get_parent(), global_position + Vector3.UP * 1.5 + de_quem * 0.8, 0.8, 5, Color(0.10, 0.13, 0.24))
+
+func paralisar(_segundos: float) -> void:
+	pass
+
+func puxar(_ponto: Vector3) -> void:
+	pass
+
+func empurrar(_impulso: Vector3) -> void:
+	pass
+
+## Aparado, recua de um salto, mas não fica aberto.
+func atordoar(_segundos: float) -> void:
+	if estado in ["ausente", "assistindo"]:
+		return
+	_cancelar_golpe()
+	estado = "recuando"
+	_tempo_estado = 0.0
+	corpo.ir("recuar", 0.08)
+	Efeitos.faiscas(get_parent(), global_position + Vector3.UP * 1.8 + global_basis.z * 2.4, 10.0, 22, Color(1.0, 0.9, 0.6))
+
+# --- Caçada ---
+
+func _physics_process(delta: float) -> void:
+	corpo.parado = _tempo_congelado > 0.0
+	corpo.ritmo = 1.0 if estado == "assistindo" else ritmo * fator_velocidade
+	if corpo.parado or estado not in SEM_FISICA:
+		super._physics_process(delta)
+	else:
+		_processar_outro(delta)
+	corpo.riscar_olhos(estado == "saltando" or Vector2(velocity.x, velocity.z).length() > 5.0)
+
+func _processar_outro(delta: float) -> void:
+	var andar := delta * ritmo * fator_velocidade
+	match estado:
+		"espreitando":
+			_processar_espreita(andar, delta)
+		"saltando":
+			_processar_salto(andar)
+		"sumindo":
+			_processar_mergulho(andar)
+		"sombra":
+			_processar_sombra(andar)
+		"emergindo":
+			_processar_emergindo(andar)
+		"recuando":
+			_tempo_estado += delta
+			var forca := maxf(1.0 - _tempo_estado / DURACAO_RECUO, 0.0)
+			_deslocar(-global_basis.z * VELOCIDADE_RECUO * forca)
+			if _tempo_estado >= DURACAO_RECUO:
+				_espreitar()
+		"assistindo":
+			_processar_cena(delta)
+
+func _espreitar() -> void:
+	estado = "espreitando"
+	_tempo_estado = 0.0
+	_fila.clear()
+	_sentido = 1.0 if randf() < 0.5 else -1.0
+	corpo.ir("espreita", 0.35)
+
+## Ronda de lado, sem tirar os olhos do jogador, até a hora do próximo golpe.
+func _processar_espreita(andar: float, delta: float) -> void:
+	if _jogador == null:
+		return
+	corpo.olhar = _jogador.global_position + Vector3.UP * 1.2
+	_tempo_estado += andar
+	var ate := _plano(_jogador.global_position - global_position)
+	var fora := -ate.normalized()
+	var tangente := Vector3(-fora.z, 0.0, fora.x) * _sentido
+	var rumo := (tangente + fora * clampf((float(_dados["raio_espreita"]) - ate.length()) * 0.35, -1.0, 1.0)).normalized()
+	if is_on_wall() or _plano(global_position + rumo * 3.0 - centro).length() > raio_area:
+		_sentido = -_sentido
+		rumo = -rumo
+	_encarar(global_position + rumo, GIRO_CACANDO * 0.45 * delta)
+	_deslocar(global_basis.z * float(_dados["velocidade"]) * 0.42 * ritmo * fator_velocidade)
+	# Só ataca depois de abrir distância: em cima do jogador, ninguém lê o golpe.
+	var intervalo := float(_dados["intervalo"])
+	if _tempo_estado < intervalo or (ate.length() < DISTANCIA_MORDIDA and _tempo_estado < intervalo * 2.0):
+		return
+	var sequencias: Array = _dados["sequencias"]
+	_fila = (sequencias[_indice % sequencias.size()] as Array).duplicate()
+	_indice += 1
+	_proximo_golpe()
+
+func _proximo_golpe() -> void:
+	if _fila.is_empty():
+		_espreitar()
+		return
+	if _fila[0] == "sombras":
+		_fila.pop_front()
+		_mergulhar("sumindo")
+		return
+	estado = "perseguindo"
+	_tempo_estado = 0.0
+	_preso = 0.0
+	corpo.ir("neutra", 0.25)
+
+## Corre até a distância do golpe da vez. Barrado, ou cansado de correr atrás, vai pelas sombras.
+func _processar_perseguindo(delta: float) -> void:
+	if _jogador == null:
+		return
+	corpo.olhar = _jogador.global_position + Vector3.UP * 1.2
+	_tempo_estado += delta
+	var ate := _plano(_jogador.global_position - global_position)
+	var virado := _encarar(_jogador.global_position, GIRO_CACANDO * delta)
+	_deslocar(global_basis.z * float(_dados["velocidade"]) * ritmo * fator_velocidade)
+	_preso = _preso + delta if get_real_velocity().length() < 1.5 and _tempo_estado > 0.2 else 0.0
+	var alto: bool = absf(_jogador.global_position.y - global_position.y) > 1.2 and _jogador.is_on_floor()
+	if _tempo_estado > float(_dados["paciencia"]) or _preso > 0.35 or alto:
+		_fila.clear()
+		_mergulhar("sumindo")
+	elif virado and ate.length() <= (12.0 if _fila[0] == "salto" else float(_dados["alcance"]) + 1.7):
+		_preparar(_fila.pop_front())
+
+func _preparar(nome: String) -> void:
+	_golpe = _dados["golpes"][nome]
+	_golpe["nome"] = nome
+	golpe_aparavel = _golpe["aparavel"]
+	estado = "preparando"
+	_tempo_estado = 0.0
+	_brilhou = false
+	_marca = Efeitos.marca(self, _golpe["forma"], Vector2(_golpe["tamanho"][0], _golpe["tamanho"][1]), float(_golpe["angulo"]), golpe_aparavel)
+	_marca.top_level = true
+	corpo.ir("armar_salto" if nome == "salto" else "armar_mordida", 0.22)
+	_mirar_marca()
+
+func _processar_preparando(delta: float) -> void:
+	var andar := delta * ritmo * fator_velocidade
+	_tempo_estado += andar
+	var preparacao := float(_golpe["preparacao"])
+	var falta := preparacao - _tempo_estado
+	var salto: bool = _golpe["nome"] == "salto"
+	_encher_marca(_tempo_estado / (preparacao + (float(_golpe["voo"]) if salto else 0.0)))
+	# Perto demais para morder, arma o bote recuando.
+	var perto := not salto and _jogador and _plano(_jogador.global_position - global_position).length() < DISTANCIA_MORDIDA
+	_deslocar(-global_basis.z * VELOCIDADE_ARMAR if perto else Vector3.ZERO)
+	if _tempo_estado < preparacao * FRACAO_MIRANDO and _jogador:
+		_encarar(_jogador.global_position, GIRO_CACANDO * delta)
+		_mirar_marca()
+	_brilhar(falta)
+	if not salto and falta <= INSTANTE_BOTE:
+		if falta + andar > INSTANTE_BOTE:
+			corpo.ir("morder", INSTANTE_BOTE)
+		_deslocar(global_basis.z * float(_golpe["avanco"]) / INSTANTE_BOTE)
+	if falta > 0.0:
+		return
+	if salto:
+		_saltar()
+	else:
+		_bater()
+		corpo.ir("fechar", 0.07)
+
+## A mordida sai de onde ele está; o salto marca onde vai cair.
+func _mirar_marca() -> void:
+	if _golpe["nome"] == "salto" and _jogador:
+		_ate = _dentro_da_area(_jogador.global_position)
+		_base_golpe = Transform3D(global_basis, _ate)
+	else:
+		_base_golpe = global_transform
+	_por_marca()
+
+func _por_marca() -> void:
+	var escala := _marca.scale
+	_marca.global_transform = _base_golpe.translated_local(Vector3.UP * Efeitos.ALTURA_CHAO)
+	_marca.scale = escala
+
+func _encher_marca(progresso: float) -> void:
+	_marca.material_override.set_shader_parameter("progresso", clampf(progresso, 0.0, 1.0))
+
+func _brilhar(falta: float) -> void:
+	if _brilhou or falta > ANTECIPACAO_BRILHO:
+		return
+	_brilhou = true
+	Efeitos.brilho(corpo.ponto_dos_olhos(), Vector3(3.9, 4.6, -0.31), Efeitos.COR_APARAVEL if golpe_aparavel else Efeitos.COR_PERIGO, 3.6)
+
+func _bater() -> void:
+	estado = "atacando"
+	_tempo_estado = 0.0
+	Efeitos.apagar_marca(_marca)
+	_marca = null
+	golpeou.emit(_golpe["nome"])
+	# Por último: um aparo aqui dentro chama atordoar() e troca o estado.
+	if _na_marca(_jogador, _golpe, _base_golpe):
+		_jogador.receber_golpe(int(_golpe["dano"]), self)
+
+func _processar_atacando(delta: float) -> void:
+	_deslocar(Vector3.ZERO)
+	_tempo_estado += delta * ritmo * fator_velocidade
+	if _tempo_estado >= float(_golpe["recuperacao"]) * (0.45 if not _fila.is_empty() else 1.0):
+		golpe_aparavel = true
+		_proximo_golpe()
+
+# --- Salto ---
+
+func _saltar() -> void:
+	estado = "saltando"
+	_tempo_estado = 0.0
+	_de = global_position
+	_colisao.disabled = true
+	corpo.velocidade = Vector3.ZERO
+	corpo.ir("subir", 0.14)
+	_tremer(1.0)
+	Efeitos.poeira(get_parent(), global_position, 2.0, 12)
+
+func _processar_salto(andar: float) -> void:
+	var antes := _tempo_estado
+	_tempo_estado += andar
+	var voo := float(_golpe["voo"])
+	var t := minf(_tempo_estado / voo, 1.0)
+	# Cai com as patas da frente no meio da marca, não com a barriga.
+	var pouso := _ate - global_basis.z * 2.0
+	global_position = _de.lerp(pouso, t) + Vector3.UP * ALTURA_SALTO * 4.0 * t * (1.0 - t)
+	_encher_marca((float(_golpe["preparacao"]) + _tempo_estado) / (float(_golpe["preparacao"]) + voo))
+	if antes < voo * 0.45 and _tempo_estado >= voo * 0.45:
+		corpo.ir("cair", 0.18)
+	if t < 1.0:
+		return
+	_colisao.disabled = false
+	corpo.ir("pousar", 0.07)
+	Efeitos.onda(get_parent(), _ate, 5.0, Efeitos.COR_PERIGO, 0.45)
+	Efeitos.poeira(get_parent(), _ate, 2.4, 18)
+	Efeitos.pedras(get_parent(), _ate, 7.0, 10)
+	Efeitos.rachadura(get_parent(), _ate, Vector2(5.0, 5.0), COR_SOMBRA, 5.0)
+	_tremer(3.2)
+	_bater()
+
+# --- Sombras ---
+
+## "depois": o estado do mergulho; "indo" mergulha para não voltar.
+func _mergulhar(depois: String) -> void:
+	_cancelar_golpe()
+	estado = "sumindo"
+	_golpe = {"indo": depois == "indo"}
+	_tempo_estado = 0.0
+	velocity = Vector3.ZERO
+	corpo.velocidade = Vector3.ZERO
+	corpo.ir("mergulhar", 0.2)
+	_poca.visible = true
+	_poca.global_position = global_position + Vector3.UP * (Efeitos.ALTURA_CHAO + 0.02)
+
+func _processar_mergulho(andar: float) -> void:
+	_tempo_estado += andar
+	var t := clampf(_tempo_estado / DURACAO_MERGULHO, 0.0, 1.0)
+	_abrir_poca(minf(t * 2.2, 1.0))
+	_visual.position.y = _altura_visual - FUNDO * smoothstep(0.35, 1.0, t)
+	if t < 1.0:
+		return
+	if _golpe["indo"]:
+		_poca.visible = false
+		desaparecer()
+		return
+	estado = "sombra"
+	_tempo_estado = 0.0
+	_colisao.disabled = true
+	corpo.soltar_fumaca(false)
+	_visual.visible = false
+
+## A mancha corre pelo chão até debaixo do jogador: dá para vê-la chegando.
+func _processar_sombra(andar: float) -> void:
+	_tempo_estado += andar
+	var alvo := _dentro_da_area(_jogador.global_position) if _jogador else global_position
+	var falta := _plano(alvo - global_position)
+	# Quanto mais demora, mais corre: fugir em linha reta adia, não evita.
+	var passo := float(_dados["golpes"]["sombras"]["velocidade"]) * (1.0 + _tempo_estado * 0.5) * andar
+	global_position += falta.limit_length(passo)
+	global_position.y = move_toward(global_position.y, _chao(global_position, alvo.y), 12.0 * andar)
+	_poca.global_position = global_position + Vector3.UP * (Efeitos.ALTURA_CHAO + 0.02)
+	_poca.material_override.set_shader_parameter("rumo", Vector2(falta.x, falta.z).normalized())
+	_abrir_poca(0.62)
+	if falta.length() > passo:
+		return
+	global_position.y = _chao(global_position, alvo.y)
+	_encarar(global_position + (_plano(_jogador.global_position - centro) if _jogador else Vector3.BACK) + Vector3(0.01, 0.0, 0.0), TAU)
+	_golpe = _dados["golpes"]["sombras"]
+	_golpe["nome"] = "sombras"
+	golpe_aparavel = _golpe["aparavel"]
+	estado = "emergindo"
+	_tempo_estado = 0.0
+	_brilhou = false
+	_marca = Efeitos.marca(self, _golpe["forma"], Vector2(_golpe["tamanho"][0], _golpe["tamanho"][1]), float(_golpe["angulo"]), golpe_aparavel)
+	_marca.top_level = true
+	_base_golpe = global_transform
+	_por_marca()
+	corpo.ir("subir", 0.0)
+
+func _processar_emergindo(andar: float) -> void:
+	var preparacao := float(_golpe["preparacao"])
+	_tempo_estado += andar
+	_encher_marca(_tempo_estado / preparacao)
+	var t := clampf(_tempo_estado / preparacao, 0.0, 1.0)
+	_abrir_poca(0.62 + 0.38 * t + 0.03 * sin(_tempo_estado * 40.0) * t)
+	if not _brilhou and preparacao - _tempo_estado <= ANTECIPACAO_BRILHO:
+		_brilhou = true
+		Efeitos.brilho(get_parent(), get_parent().global_transform.affine_inverse() * (global_position + Vector3.UP * 0.6), Efeitos.COR_APARAVEL, 3.6)
+	_visual.visible = _tempo_estado >= preparacao - DURACAO_ERUPCAO
+	_visual.position.y = _altura_visual - FUNDO * clampf((preparacao - _tempo_estado) / DURACAO_ERUPCAO, 0.0, 1.0)
+	if _tempo_estado < preparacao:
+		return
+	_visual.position.y = _altura_visual
+	_colisao.disabled = false
+	corpo.soltar_fumaca(true)
+	corpo.ir("pousar", 0.4)
+	Efeitos.onda(get_parent(), global_position, 4.5, COR_SOMBRA, 0.45)
+	Efeitos.pedras(get_parent(), global_position, 10.0, 16, Color(0.12, 0.14, 0.24))
+	Efeitos.poeira(get_parent(), global_position, 2.6, 16, Color(0.14, 0.18, 0.34))
+	_tremer(3.0)
+	_fechar_poca()
+	_bater()
+
+func _abrir_poca(tamanho: float) -> void:
+	_poca.material_override.set_shader_parameter("aberta", tamanho)
+
+func _fechar_poca() -> void:
+	var tween := _poca.create_tween()
+	tween.tween_method(_abrir_poca, 1.0, 0.0, 0.5)
+	tween.tween_callback(func() -> void: _poca.visible = estado in ["sumindo", "sombra", "emergindo"])
+
+# --- Apoio ---
+
+func _processar_cena(delta: float) -> void:
+	var falta := _plano(_destino - global_position)
+	var passo := _passo_cena if falta.length() > 0.1 else 0.0
+	if passo > 0.0:
+		_encarar(_destino, GIRO_CACANDO * 0.5 * delta)
+		global_position += falta.limit_length(passo * delta)
+	corpo.velocidade = Vector3(0.0, 0.0, passo)
+
+func _cancelar_golpe() -> void:
+	Efeitos.apagar_marca(_marca)
+	_marca = null
+	_fila.clear()
+	golpe_aparavel = true
+	corpo.olhar = null
+	if _poca:
+		_poca.visible = false
+	_visual.visible = true
+	_visual.position.y = _altura_visual
+
+## Move o corpo e conta ao CorpoLobo, para as patas acompanharem.
+func _deslocar(plana: Vector3) -> void:
+	velocity.x = plana.x
+	velocity.z = plana.z
+	corpo.velocidade = global_basis.inverse() * Vector3(plana.x, 0.0, plana.z)
+	corpo.giro = 0.0
+
+## Gira no máximo "passo" radianos; verdadeiro quando já está quase de frente.
+func _encarar(alvo: Vector3, passo: float) -> bool:
+	var direcao := _plano(alvo - global_position)
+	if direcao.length() < 0.05:
+		return true
+	var falta := angle_difference(rotation.y, atan2(direcao.x, direcao.z))
+	var virou := clampf(falta, -passo, passo)
+	rotation.y += virou
+	corpo.giro = virou / get_physics_process_delta_time()
+	return absf(falta) < 0.25
+
+func _plano(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+func _dentro_da_area(ponto: Vector3) -> Vector3:
+	var fora := _plano(ponto - centro).limit_length(raio_area)
+	return Vector3(centro.x + fora.x, ponto.y, centro.z + fora.z)
+
+## Chão debaixo do ponto; "alto" é a altura de quem ele procura (em cima de uma pedra, sai na pedra).
+func _chao(ponto: Vector3, alto: float) -> float:
+	var de := Vector3(ponto.x, maxf(alto, ponto.y) + 1.0, ponto.z)
+	var raio := PhysicsRayQueryParameters3D.create(de, de + Vector3.DOWN * 12.0, 1, [get_rid()])
+	for no: CollisionObject3D in get_tree().get_nodes_in_group("monstros") + [_jogador]:
+		if no:
+			raio.exclude += [no.get_rid()]
+	var batida := get_world_3d().direct_space_state.intersect_ray(raio)
+	return ponto.y if batida.is_empty() else batida["position"].y
+
+func _tremer(forca: float) -> void:
+	if _jogador and _jogador.has_method("tremer"):
+		_jogador.tremer(forca * clampf(1.6 - global_position.distance_to(_jogador.global_position) / 14.0, 0.0, 1.0))

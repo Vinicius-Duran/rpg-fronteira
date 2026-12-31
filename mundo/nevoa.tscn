@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://mundo/nevoa.gd" id="1_nevoa"]
+[ext_resource type="PackedScene" path="res://atores/lycaon.tscn" id="2_lycaon"]
+
+[node name="Nevoa" type="Node3D"]
+script = ExtResource("1_nevoa")
+
+[node name="Lycaon" parent="." instance=ExtResource("2_lycaon")]
