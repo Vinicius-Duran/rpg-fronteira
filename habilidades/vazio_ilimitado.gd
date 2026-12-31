@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 	_tempo += delta
 	var transicao := float(_definicao["transicao"])
 	var duracao := float(_definicao["duracao"])
-	if _jogador.estado == "caido" or _tempo >= duracao + transicao:
+	if _jogador.estado in ["caido", "assistindo"] or _tempo >= duracao + transicao:
 		_fechar()
 		return
 	if _postura and _tempo >= transicao + 0.25:
@@ -82,7 +82,7 @@ func _soltar_heroi() -> void:
 	_postura = null
 	_jogador.invulneravel = false
 	if _jogador.estado == "usando":
-		_jogador.estado = "livre"
+		_jogador._liberar() # por último: executa o clique guardado
 
 func _fechar() -> void:
 	_aberto = false

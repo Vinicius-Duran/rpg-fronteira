@@ -8,6 +8,7 @@ radius = 0.8
 height = 2.8
 
 [node name="Lycaon" type="CharacterBody3D"]
+collision_layer = 0
 script = ExtResource("1_lycaon")
 id = "lycaon"
 nome_no_visual = "Wolf"

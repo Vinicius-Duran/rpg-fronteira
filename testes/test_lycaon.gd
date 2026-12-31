@@ -220,3 +220,60 @@ func test_nao_empurra_para_fora_do_chao() -> bool:
 		print("altura do jogador foi de ", fundo, " a ", topo, " estado ", _nevoa.estado)
 	await _destruir()
 	return resultado
+
+## Shunpo e Chidori (Jogador.mover_ate) param na névoa, dos dois lados; andando, atravessa. De dia não há parede.
+func test_nevoa_barra_deslocamento() -> bool:
+	await _preparar(false)
+	_jogador.global_position = Vector3(0.0, 0.0, -30.0)
+	await _avancar(0.2)
+	var de_dia := _jogador.mover_ate(Vector3(0.0, 0.0, -20.0)).z > -21.0
+	_jogador.global_position = Vector3(0.0, 0.0, -30.0)
+	Jogo.partida.relogio.dormir_ate("noite")
+	await _avancar(0.2)
+	var para_dentro := _jogador.mover_ate(Vector3(0.0, 0.0, -20.0)).z < -25.0
+	_jogador.global_position = Vector3(0.0, 0.0, -20.0)
+	await _avancar(0.1)
+	var para_fora := _jogador.mover_ate(Vector3(0.0, 0.0, -30.0)).z > -25.0
+	Input.action_press("frente")
+	await _avancar(3.0)
+	Input.action_release("frente")
+	var andando := _jogador.global_position.z < -25.5
+	if not (de_dia and para_dentro and para_fora and andando):
+		print("dia ", de_dia, " dentro ", para_dentro, " fora ", para_fora, " andando ", andando, " z ", _jogador.global_position.z)
+	await _destruir()
+	return de_dia and para_dentro and para_fora and andando
+
+## Entrar e sair depressa não pode deixar a câmera noutro lugar.
+func test_camera_volta_ao_lugar() -> bool:
+	await _preparar()
+	var braco := _jogador._braco.spring_length
+	await _entrar()
+	await _avancar(0.2)
+	await _entrar(Vector3(0.0, 0.0, -30.0))
+	await _avancar(1.5)
+	var resultado := is_equal_approx(_jogador._braco.spring_length, braco)
+	await _destruir()
+	return resultado
+
+func test_cair_na_apresentacao_encerra() -> bool:
+	await _preparar()
+	_nevoa._apresentado = false
+	var camera := _arvore().root.get_camera_3d()
+	await _entrar()
+	var abriu := _arvore().root.get_camera_3d() != camera
+	_jogador.estado = "caido"
+	await _avancar(6.0)
+	var resultado := abriu and _nevoa.estado == "encerrado" and _lycaon.estado == "ausente" and _arvore().root.get_camera_3d() == camera and _jogador.estado == "caido"
+	await _destruir()
+	return resultado
+
+## Shunpo atravessando o lobo mexe nas exceções de colisão do herói; o corpo dele não pode voltar a pesar.
+func test_lobo_nao_ocupa_camada() -> bool:
+	await _preparar()
+	await _entrar()
+	_jogador.mover_ate(_jogador.global_position + Vector3(0.0, 0.0, 3.0), true)
+	_lycaon.global_position = _jogador.global_position
+	await _avancar(0.5)
+	var resultado: bool = absf(_jogador.global_position.y) < 0.2 and _lycaon._dados["chefe"]
+	await _destruir()
+	return resultado

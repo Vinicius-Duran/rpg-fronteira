@@ -130,6 +130,7 @@
 	},
 	"lycaon": {
 		"nome": "Lycaon",
+		"chefe": true,
 		"titulo": "O Caçador da Noite",
 		"reconhece": "A noite se lembrará de você",
 		"vida": 1000,

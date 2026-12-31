@@ -74,8 +74,8 @@ func aparecer(ponto: Vector3) -> void:
 	_destino = ponto
 	if _jogador:
 		# Ele nasce do chão e cai em cima do jogador: corpo contra corpo, o jogador saía voando.
+		# Por isso também não ocupa camada nenhuma (lycaon.tscn).
 		add_collision_exception_with(_jogador)
-		_jogador.add_collision_exception_with(self)
 		_encarar(_jogador.global_position, TAU)
 
 func cacar() -> void:

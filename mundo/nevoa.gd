@@ -23,12 +23,17 @@ var _forca: float = 0.0
 var _dissipar: float = 0.0
 var _camadas: Array[MeshInstance3D] = []
 var _lua: SpotLight3D
+var _parede: CollisionShape3D
+var _braco: float
+var _tween_braco: Tween
 
 @onready var lycaon: Lycaon = $Lycaon
 
 func _ready() -> void:
 	super._ready()
 	lycaon.centro = global_position
+	if _jogador:
+		_braco = _jogador._braco.spring_length
 	_montar()
 
 func _physics_process(delta: float) -> void:
@@ -40,6 +45,9 @@ func _physics_process(delta: float) -> void:
 		"esperando":
 			if dentro and vivo and _ha_nevoa():
 				_comecar()
+		"chegando":
+			if not vivo:
+				_encerrar()
 		"cacando":
 			lycaon.ritmo = lerpf(1.0, float(lycaon._dados["ritmo_final"]), _progresso())
 			match encontro.avancar(delta, dentro, vivo):
@@ -61,7 +69,10 @@ func _espantar_outros() -> void:
 			monstro.estado = "voltando"
 
 func _recuar_camera(metros: float) -> void:
-	create_tween().tween_property(_jogador._braco, "spring_length", _jogador._braco.spring_length + metros, 1.0).set_trans(Tween.TRANS_SINE)
+	if _tween_braco: # entrou e saiu depressa: a volta parte de onde a ida estava
+		_tween_braco.kill()
+	_tween_braco = create_tween()
+	_tween_braco.tween_property(_jogador._braco, "spring_length", _braco + metros, 1.0).set_trans(Tween.TRANS_SINE)
 
 ## De noite, menos na noite em que ele já reconheceu o jogador. Uma caçada em curso atravessa o amanhecer.
 func _ha_nevoa() -> bool:
@@ -83,6 +94,7 @@ func _comecar() -> void:
 	if not _apresentado:
 		_apresentado = true
 		await _apresentar(direcao)
+		await _fechar_cena()
 	if estado == "chegando":
 		estado = "cacando"
 		lycaon.cacar()
@@ -103,12 +115,11 @@ func _apresentar(direcao: Vector3) -> void:
 	Efeitos.onda(self, lycaon.global_position, 14.0, COR_LYCAON, 1.0)
 	_tremer(3.0)
 	await _mover_camera(heroi + direcao * 0.6 + lado * 6.0 + Vector3.UP * 0.9, lycaon.global_position + Vector3.UP * 2.4 - direcao * 1.0, 2.2, Tween.TRANS_CUBIC)
-	await _fechar_cena()
 
 func _encerrar() -> void:
 	estado = "encerrado"
 	encontro = null
-	_recuar_camera(-RECUO_CAMERA)
+	_recuar_camera(0.0)
 	lycaon.ir_embora()
 
 ## Ele para, chega perto, baixa a cabeça e uiva: a névoa se abre e a lua entra.
@@ -148,7 +159,7 @@ func _reconhecer() -> void:
 	lycaon.corpo.ir("neutra", 0.6)
 	lycaon.ir_embora()
 	await get_tree().create_timer(0.9, false).timeout
-	_recuar_camera(-RECUO_CAMERA)
+	_recuar_camera(0.0)
 	await _fechar_cena()
 	estado = "encerrado"
 	encontro = null
@@ -184,6 +195,16 @@ func _montar() -> void:
 		var bruma := PlaneMesh.new()
 		bruma.size = Vector2.ONE * RAIO * 2.0
 		_camada(bruma, altura, ruido, true)
+	# Barra Shunpo e Chidori; andando, o herói atravessa.
+	var barreira := StaticBody3D.new()
+	barreira.collision_layer = Jogador.CAMADA_NEVOA
+	barreira.collision_mask = 0
+	_parede = CollisionShape3D.new()
+	_parede.shape = (_camadas[0].mesh as CylinderMesh).create_trimesh_shape()
+	(_parede.shape as ConcavePolygonShape3D).backface_collision = true
+	_parede.position.y = _camadas[0].position.y
+	barreira.add_child(_parede)
+	add_child(barreira)
 	_lua = SpotLight3D.new()
 	_lua.light_color = Color(0.72, 0.84, 1.0)
 	_lua.spot_range = 45.0
@@ -208,6 +229,7 @@ func _camada(malha: Mesh, altura: float, ruido: Texture2D, rasteira: bool) -> vo
 func _atualizar_nevoa(delta: float) -> void:
 	var cacando := estado in ["chegando", "cacando", "despedindo"]
 	_forca = move_toward(_forca, 1.0 if cacando or _ha_nevoa() else 0.0, delta / DURACAO_SURGIR)
+	_parede.disabled = _forca == 0.0
 	var p := _progresso()
 	# De fora parece um banco de névoa; dentro da caçada ela fecha de vez, e só cede no fim.
 	var densa := _forca * (lerpf(1.0, 0.8, p) if cacando else 0.75) * (1.0 - _dissipar)
