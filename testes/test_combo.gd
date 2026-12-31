@@ -186,6 +186,24 @@ func test_aparar_no_aviso_devolve_e_atordoa() -> bool:
 		await _destruir()
 	return resultado
 
+func test_golpe_que_nao_se_apara_fere() -> bool:
+	var resultado := true
+	for aparavel in [true, false]:
+		var cena := await _preparar()
+		var jogador: Jogador = cena[0]
+		var monstro: Monstro = cena[1]
+		monstro.paralisar(99.0)
+		monstro.golpe_aparavel = aparavel
+		await _avancar(0.1)
+		jogador.aparar(Vector3.ZERO)
+		jogador.receber_golpe(10, monstro)
+		var aparou := jogador.vida == jogador.vida_maxima and monstro.estado == "atordoado"
+		var feriu := jogador.vida == jogador.vida_maxima - 10 and jogador.estado == "ferido" and monstro.estado != "atordoado"
+		resultado = resultado and (aparou if aparavel else feriu)
+		Engine.time_scale = 1.0
+		await _destruir()
+	return resultado
+
 func test_aparar_cedo_demais_apanha() -> bool:
 	var cena := await _preparar()
 	var jogador: Jogador = cena[0]

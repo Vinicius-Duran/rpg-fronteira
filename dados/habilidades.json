@@ -14,27 +14,58 @@
 		"shunpo": {
 			"nome": "Shunpo",
 			"custo": 1,
-			"exige": 0
+			"exige": 0,
+			"custo_energia": 15,
+			"recarga": 2.0,
+			"distancia": 6.0,
+			"protegido": 0.3
 		},
 		"chidori": {
 			"nome": "Chidori",
 			"custo": 2,
-			"exige": 1
+			"exige": 1,
+			"custo_energia": 35,
+			"recarga": 8.0,
+			"carga": 0.35,
+			"distancia": 8.0,
+			"velocidade": 30.0,
+			"multiplicador": 3.0,
+			"raio": 1.3,
+			"empurrao": 10.0
 		},
 		"getsuga": {
 			"nome": "Getsuga Tenshō",
 			"custo": 2,
-			"exige": 1
+			"exige": 1,
+			"custo_energia": 30,
+			"recarga": 5.0,
+			"distancia": 15.0,
+			"velocidade": 24.0,
+			"multiplicador": 2.0,
+			"raio": 2.0,
+			"empurrao": 6.0
 		},
 		"azul": {
 			"nome": "Azul",
 			"custo": 2,
-			"exige": 1
+			"exige": 1,
+			"custo_energia": 35,
+			"recarga": 10.0,
+			"distancia": 6.0,
+			"raio": 7.0,
+			"duracao": 1.5,
+			"multiplicador": 1.0
 		},
 		"segunda_marcha": {
 			"nome": "Segunda Marcha",
 			"custo": 3,
-			"exige": 3
+			"exige": 3,
+			"custo_energia": 40,
+			"recarga": 25.0,
+			"duracao": 8.0,
+			"fator_velocidade": 1.3,
+			"fator_dano": 1.3,
+			"custo_vida": 0.15
 		}
 	},
 	"supremas": {

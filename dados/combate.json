@@ -9,6 +9,7 @@
 		"estocada": {"anim": "Sword_Dash_RM", "inicio": 0.0, "pose": 0.20, "janela_de": 0.28, "janela_ate": 0.37, "livre": 0.70, "mult": 2.0, "avanco": 4.0, "empurrao": 7.0, "alcance": 2.6, "interrompe": true, "pesado": true, "forte": true},
 		"giro": {"anim": "Sword_Attack", "inicio": 0.0, "pose": 0.30, "janela_de": 0.34, "janela_ate": 0.52, "livre": 0.65, "ritmo": 0.55, "mult": 2.1, "avanco": 1.2, "empurrao": 9.0, "giro": 720, "giro_ate": 0.52, "arco_graus": 360, "alcance": 2.8, "interrompe": true, "pesado": true, "forte": true},
 		"salto": {"anim": "OverhandThrow", "inicio": 0.0, "pose": 0.30, "janela_de": 0.385, "janela_ate": 0.41, "livre": 0.50, "ritmo": 0.24, "mult": 2.6, "avanco": 2.2, "empurrao": 14.0, "salto": 1.7, "arco_graus": 360, "alcance": 3.2, "interrompe": true, "pesado": true, "forte": true, "onda": 3.2},
+		"mergulho": {"anim": "OverhandThrow", "inicio": 0.385, "janela_de": 0.385, "janela_ate": 0.41, "livre": 0.55, "ritmo": 0.45, "mult": 2.2, "empurrao": 12.0, "arco_graus": 360, "alcance": 3.4, "interrompe": true, "pesado": true, "forte": true, "onda": 3.4},
 		"aparo": {"anim": "Sword_Regular_A", "inicio": 0.18, "janela_de": 9.0, "janela_ate": 9.0, "livre": 0.34, "ritmo": 0.9, "mult": 0.0}
 	},
 	"finalizadores": ["pesado", "estocada", "giro", "giro", "salto"],
@@ -36,5 +37,11 @@
 		"energia": 20,
 		"protegido": 0.5,
 		"empurrao": 5.0
+	},
+	"ar": {
+		"pulo_duplo": {"nivel": 3, "custo_folego": 15, "velocidade": 8.5},
+		"ataque": {"nivel": 4, "golpes": 3, "queda": 0.6, "alcance_vertical": 2.4, "acima_do_heroi": 0.4},
+		"mergulho": {"custo_folego": 15, "espera": 0.14, "velocidade": 24.0, "avanco_maximo": 9.0, "altura_cheia": 5.0},
+		"pairar": {"nivel": 6, "custo_folego": 55, "duracao": 2.5, "queda": 0.9}
 	}
 }

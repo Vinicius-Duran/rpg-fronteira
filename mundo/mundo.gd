@@ -167,7 +167,7 @@ func _ponto_pousada() -> Marker3D:
 func _criar_rotulo_teclas() -> void:
 	var camada := CanvasLayer.new()
 	var rotulo := Label.new()
-	rotulo.text = "WASD move · mouse mira câmera · Shift corre · Espaço pula\nCtrl esquiva · clique esquerdo ataca (segure: golpe pesado) · clique direito apara · E interage · F4 arena de treino"
+	rotulo.text = "WASD move · mouse mira câmera · Shift corre · Espaço pula\nCtrl esquiva · clique esquerdo ataca (segure: golpe pesado) · clique direito apara\n1 a 4 habilidades · R suprema · Q poção · E interage · F4 arena de treino"
 	if _aviso_sem_salvamento:
 		rotulo.text += "\n[sem save: todos os espaços ocupados — este progresso não será gravado]"
 	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)

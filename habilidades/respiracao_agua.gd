@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 			# controle agora, e não 0,15 s antes do fim visual como no ciclo 1, é o que faz o
 			# terceiro golpe aparecer por inteiro.
 			if _jogador.estado == "usando":
-				_jogador.estado = "livre"
+				_jogador._liberar()
 		else:
 			_iniciar_corte()
 
@@ -79,5 +79,4 @@ func _acertar() -> void:
 			continue
 		if not _jogador.no_arco_frontal(monstro.global_position, arco):
 			continue
-		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, mult)
-		_jogador.ferir(monstro, dano, false, Espada.COR_AGUA)
+		_jogador.ferir(monstro, _jogador.calcular_dano(mult), false, Espada.COR_AGUA)
