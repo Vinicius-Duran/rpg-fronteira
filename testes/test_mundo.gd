@@ -190,7 +190,7 @@ func test_bau_marca_interagir_como_tratado() -> bool:
 	return abriu and tratado
 
 func test_bau_trilha_e_rocha_alcancaveis_andando() -> bool:
-	# Os recuos da muralha (SEGMENTOS_COLISAO) precisam abrir caminho de verdade até estes dois, em
+	# Os recuos da muralha (SEGMENTOS_INVISIVEIS) precisam abrir caminho de verdade até estes dois, em
 	# vez de só encostá-los na trilha. Anda de verdade e interage pela ação "interagir"
 	# (bau._unhandled_input), não chamando abrir() direto.
 	var cena := await _preparar_mundo()
@@ -347,24 +347,61 @@ func test_telhado_homeA_alcancavel_pulando() -> bool:
 		and pes_na_telha and desceu_sem_ficar_preso)
 
 func test_camera_ignora_muro_invisivel() -> bool:
-	# A câmera (SpringArm3D) testava a mesma camada 1 dos muros invisíveis e encostava num
-	# obstáculo que não existe visualmente, andando colado a ele. Camada 2
-	# (Mundo.CAMADA_MURO_INVISIVEL) tira os muros do alcance padrão da câmera sem tirar do
-	# jogador/monstro (collision_mask alargado em jogador.gd/monstro.gd).
+	# A câmera (SpringArm3D) testava a mesma camada 1 dos muros sem equivalente visual
+	# (SEGMENTOS_INVISIVEIS) e encostava num obstáculo que não existe visualmente, andando colado a
+	# ele. Camada 2 (Mundo.CAMADA_MURO_INVISIVEL) tira esses muros do alcance padrão da câmera sem
+	# tirar do jogador/monstro (collision_mask alargado em jogador.gd/monstro.gd) — diferente dos
+	# trechos que coincidem com a muralha de pedra (ver test_camera_encosta_na_muralha_da_cidade).
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
-	jogador.global_position = Vector3(31.5, 0.0, 10.0) # colado no muro leste de Firstia (x=32)
+	jogador.global_position = Vector3(34.5, 0.0, 325.0) # colado no muro leste da clareira (x=35)
 	jogador.velocity = Vector3.ZERO
 	var pivot := jogador.find_child("CameraPivot", true, false) as Node3D
 	pivot.rotation.y = deg_to_rad(90.0) # braço da câmera aponta pro leste (+X), na direção do muro
 	await _avancar(0.3)
 	var braco := jogador.find_child("SpringArm3D", true, false) as SpringArm3D
 	var camera_livre := is_equal_approx(braco.get_hit_length(), braco.spring_length)
-	# Controle: o corpo do jogador continua travado pelo muro — não atravessou pra fora da cidade.
-	var jogador_travado := jogador.global_position.x < Mundo.CIDADE_MAX_X
+	# Controle: o corpo do jogador continua travado pelo muro — não atravessou pra fora da clareira.
+	var jogador_travado := jogador.global_position.x < 35.0
 	await _destruir(mundo)
 	return camera_livre and jogador_travado
+
+func test_camera_encosta_na_muralha_da_cidade() -> bool:
+	# A muralha de pedra tem malha visível (_construir_muralha) mas o corpo sólido vem só do colisor
+	# "invisível" por trás dela (_muro_invisivel); sem camada 1 nos cinco trechos que coincidem com
+	# ela (Mundo.SEGMENTOS_MURALHA_VISIVEL), a câmera atravessava a pedra visível, ao contrário de
+	# qualquer outra parede sólida do jogo.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var pivot := jogador.find_child("CameraPivot", true, false) as Node3D
+	var braco := jogador.find_child("SpringArm3D", true, false) as SpringArm3D
+
+	# Muro leste (x=32), por dentro da cidade: a câmera precisa encurtar.
+	jogador.global_position = Vector3(31.5, 0.0, 10.0)
+	jogador.velocity = Vector3.ZERO
+	pivot.rotation.y = deg_to_rad(90.0) # braço pro leste (+X), na direção do muro
+	await _avancar(0.3)
+	var encosta_por_dentro := braco.get_hit_length() < braco.spring_length
+
+	# Ala direita do portão (z=40), por fora: de pé na floresta, de costas pra muralha.
+	jogador.global_position = Vector3(15.0, 0.0, 40.7)
+	jogador.velocity = Vector3.ZERO
+	pivot.rotation.y = deg_to_rad(180.0) # braço pro -Z, de volta pra dentro de Firstia
+	await _avancar(0.3)
+	var encosta_de_fora := braco.get_hit_length() < braco.spring_length
+
+	# Vão do portão (x entre -3 e 3, LARGURA_PORTAO): nenhum colisor ali de propósito — a câmera não
+	# pode travar no ar sobre o vão.
+	jogador.global_position = Vector3(0.0, 0.0, 39.5)
+	jogador.velocity = Vector3.ZERO
+	pivot.rotation.y = 0.0 # braço pro +Z, atravessando o vão até a floresta
+	await _avancar(0.3)
+	var vao_do_portao_livre := is_equal_approx(braco.get_hit_length(), braco.spring_length)
+
+	await _destruir(mundo)
+	return encosta_por_dentro and encosta_de_fora and vao_do_portao_livre
 
 func test_muralha_sem_vao_nas_transicoes() -> bool:
 	var cena := await _preparar_mundo()

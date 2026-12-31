@@ -220,10 +220,12 @@ const COMPRIMENTO_SEGMENTO := 2.0 * ESCALA_MURALHA
 const ALTURA_MURALHA_COLISAO := 6.0
 const LARGURA_PORTAO := 6.0
 
-# Camada 2, só para os muros invisíveis (_muro_invisivel): o SpringArm3D da câmera (ver
-# atores/jogador.gd) testa só a camada 1 por padrão, então ela deixava de encostar num obstáculo que
-# não existe visualmente, andando colado nele. Jogador e Monstro alargam o próprio collision_mask
-# para continuar travando neles.
+# Camada 2, para os muros sem equivalente visual (SEGMENTOS_INVISIVEIS): o SpringArm3D da câmera
+# (ver atores/jogador.gd) testa só a camada 1 por padrão; sem isolar esses muros numa camada à
+# parte, a câmera encostava num obstáculo que não existe visualmente, andando colado nele. Os
+# trechos que coincidem com a muralha de pedra visível (SEGMENTOS_MURALHA_VISIVEL) ficam também na
+# camada 1 — ali a câmera deve mesmo encostar, como em qualquer parede sólida do jogo. Jogador e
+# Monstro alargam o próprio collision_mask para travar nos dois tipos.
 const CAMADA_MURO_INVISIVEL := 2
 
 const CIDADE_MIN_X := -32.0
@@ -234,24 +236,34 @@ const CENA_MURO := preload("res://modelos/construcoes/wall_straight.gltf")
 const CENA_PORTAO := preload("res://modelos/construcoes/wall_straight_gate.gltf")
 const CENA_QUINA := preload("res://modelos/construcoes/wall_corner_A_outside.gltf")
 
-# Colisores invisíveis: muralha de Firstia + limites laterais da floresta, pensados para
-# barrar o pulo de 2 m do herói e um futuro pulo duplo (ver atores/jogador.gd).
+# Colisores da muralha de Firstia (visível, camadas 1+2 — ver CAMADA_MURO_INVISIVEL) + limites
+# laterais da floresta (sem equivalente visual, só camada 2), pensados para barrar o pulo de 2 m do
+# herói e um futuro pulo duplo (ver atores/jogador.gd).
 ## Cada trecho é um segmento alinhado a um eixo (_muro_invisivel só sabe fazer caixa reta); um
 ## trecho diagonal vira caixa alinhada ao eixo dominante e deixa vão de um lado e bloqueia chão
 ## válido do outro na transição — por isso toda largura muda em "L" (dois trechos retos) em vez
 ## de uma diagonal direta, e cada recuo (ver abaixo) é um "L" duplo (um nicho) em vez de alargar a
 ## trilha inteira.
-##
-## Quatro trechos (RochaAlcancavel, BauTrilha, BauEscondido, BauVista/PlataformaVista) abrem um
-## nicho real fora da trilha — a parede salta para fora, corre ao lado do ponto e volta, em vez de
-## só alargar a faixa inteira — e cada nicho fica dentro do chão visual/colisão da própria região
-## (ChaoBorda cobre ±13 m, ChaoFundo ±20 m: ver floresta.tscn), com folga para o raio do herói.
-const SEGMENTOS_COLISAO := [
+
+## Os cinco trechos que coincidem com a malha visível da muralha de pedra (_construir_muralha):
+## marcados explicitamente aqui (não deduzidos por coordenada) porque só eles precisam da camada 1 —
+## a malha do KayKit não tem colisão própria, e sem isso a câmera atravessava pedra visível. Os dois
+## últimos (z=40) são as duas alas do portão; o vão entre elas (x entre -3 e 3) fica sem colisor de
+## propósito, para a câmera não travar no ar sobre o vão.
+const SEGMENTOS_MURALHA_VISIVEL := [
 	[Vector2(-32.0, -24.0), Vector2(32.0, -24.0)],
 	[Vector2(32.0, -24.0), Vector2(32.0, 40.0)],
 	[Vector2(-32.0, -24.0), Vector2(-32.0, 40.0)],
 	[Vector2(-32.0, 40.0), Vector2(-3.0, 40.0)],
 	[Vector2(3.0, 40.0), Vector2(32.0, 40.0)],
+]
+
+## Quatro trechos (RochaAlcancavel, BauTrilha, BauEscondido, BauVista/PlataformaVista) abrem um
+## nicho real fora da trilha — a parede salta para fora, corre ao lado do ponto e volta, em vez de
+## só alargar a faixa inteira — e cada nicho fica dentro do chão visual/colisão da própria região
+## (ChaoBorda cobre ±13 m, ChaoFundo ±20 m: ver floresta.tscn), com folga para o raio do herói. Sem
+## equivalente visual nenhum destes — só camada 2 (ver CAMADA_MURO_INVISIVEL).
+const SEGMENTOS_INVISIVEIS := [
 	# Borda (z 40-160): nicho da RochaAlcancavel (x=-10, z=110) à esquerda...
 	[Vector2(-8.0, 40.0), Vector2(-8.0, 104.0)],
 	[Vector2(-8.0, 104.0), Vector2(-13.0, 104.0)],
@@ -287,13 +299,15 @@ const SEGMENTOS_COLISAO := [
 
 
 func _construir_colisores_de_limite() -> void:
-	for segmento in SEGMENTOS_COLISAO:
+	for segmento in SEGMENTOS_MURALHA_VISIVEL:
+		_muro_invisivel(segmento[0], segmento[1], ALTURA_MURALHA_COLISAO, 1 | CAMADA_MURO_INVISIVEL)
+	for segmento in SEGMENTOS_INVISIVEIS:
 		_muro_invisivel(segmento[0], segmento[1])
 
 
-func _muro_invisivel(a: Vector2, b: Vector2, altura: float = ALTURA_MURALHA_COLISAO) -> void:
+func _muro_invisivel(a: Vector2, b: Vector2, altura: float = ALTURA_MURALHA_COLISAO, camada: int = CAMADA_MURO_INVISIVEL) -> void:
 	var corpo := StaticBody3D.new()
-	corpo.collision_layer = CAMADA_MURO_INVISIVEL
+	corpo.collision_layer = camada
 	var colisao := CollisionShape3D.new()
 	var forma := BoxShape3D.new()
 	var comprimento: float = maxf(a.distance_to(b), 1.0)
@@ -372,8 +386,8 @@ func _instanciar_muro(cena: PackedScene, posicao: Vector3, rotacao_y: float) -> 
 const NOMES_FOLHA_PORTAO := ["wall_straight_gate_door_left", "wall_straight_gate_door_right"]
 const ANGULO_PORTAO_ABERTO := 100.0 # graus; abre pra fora o bastante pra não sobrar madeira no vão
 
-## O vão de colisão do portão (ver SEGMENTOS_COLISAO) já deixa passagem livre; sem girar as folhas,
-## a malha do gltf mostrava o portão fechado e o herói atravessava a madeira visualmente.
+## O vão de colisão do portão (ver SEGMENTOS_MURALHA_VISIVEL) já deixa passagem livre; sem girar as
+## folhas, a malha do gltf mostrava o portão fechado e o herói atravessava a madeira visualmente.
 func _instanciar_portao(posicao: Vector3) -> void:
 	var peca := CENA_PORTAO.instantiate()
 	peca.scale = Vector3.ONE * ESCALA_MURALHA
@@ -483,7 +497,7 @@ func _primeira_malha(no: Node, acumulado: Transform3D = Transform3D.IDENTITY) ->
 	return [null, Transform3D.IDENTITY]
 
 
-# Caixas aproximadas dos quatro recuos da muralha (ver SEGMENTOS_COLISAO): a faixa normal de
+# Caixas aproximadas dos quatro recuos da muralha (ver SEGMENTOS_INVISIVEIS): a faixa normal de
 # vegetação (_ponto_de_vegetacao) cobre justamente a largura que os recuos abrem para o baú/rocha
 # fora da trilha — sem esta exclusão, uma árvore nascia bem em cima (ou na frente) de quem o recuo
 # existe para liberar, como só ficou visível depois que o recuo passou a ser alcançável de verdade.
