@@ -30,7 +30,7 @@
 		"kamehameha_feixe": {"volume": 0.0},
 		"lycaon_ataque": {"volume": -4.0, "variacoes": 2, "variar_tom": 0.12},
 		"lycaon_dor": {"volume": -4.0, "intervalo": 0.6, "variacoes": 1, "variar_tom": 0.12},
-		"lycaon_uivo": {"volume": 0.0},
+		"lycaon_uivo": {"volume": 0.0, "alcance": 12.0},
 		"menu_abrir": {"volume": -4.0},
 		"menu_confirmar": {"volume": -6.0},
 		"menu_erro": {"volume": -6.0},

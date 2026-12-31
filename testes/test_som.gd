@@ -79,18 +79,28 @@ func test_efeito_toca_no_lugar_e_some_ao_acabar() -> bool:
 	await _arvore().create_timer(1.0).timeout
 	return ok and not is_instance_valid(no_mundo) and not is_instance_valid(no_menu)
 
-## A câmera fica a 4 m do herói; acima do teto de cada som, o volume dele em sons.json não vale nada.
+## A câmera fica a 4 m do herói, e a 8,8 m ou mais do lobo quando ele uiva; acima do teto de cada som, o volume dele em sons.json não vale nada.
 func test_perto_da_camera_nenhum_efeito_bate_no_teto() -> bool:
 	for nome: String in _som()._dados["efeitos"]:
 		_som()._ultima_vez.clear()
 		var som: AudioStreamPlayer3D = _som().tocar(nome, Vector3.ZERO)
-		var a_tres_metros := som.volume_db + linear_to_db(som.unit_size / 3.0)
+		var de_perto := som.volume_db + linear_to_db(som.unit_size / (8.8 if nome == "lycaon_uivo" else 3.0))
 		var teto := som.max_db
 		som.free()
-		if a_tres_metros > teto:
+		if de_perto > teto:
 			print("no teto: ", nome)
 			return false
 	return true
+
+## O uivo avisa do perigo: a 17 m ainda chega mais alto que um golpe ao lado do herói.
+func test_uivo_chega_longe() -> bool:
+	_som()._ultima_vez.clear()
+	var uivo: AudioStreamPlayer3D = _som().tocar("lycaon_uivo", Vector3.ZERO)
+	var golpe: AudioStreamPlayer3D = _som().tocar("golpe_pesado", Vector3.ZERO)
+	var ok := uivo.volume_db + linear_to_db(uivo.unit_size / 17.0) > golpe.volume_db + linear_to_db(golpe.unit_size / 4.0)
+	uivo.free()
+	golpe.free()
+	return ok
 
 func test_mesmo_som_nao_se_empilha() -> bool:
 	_som()._ultima_vez.clear()
