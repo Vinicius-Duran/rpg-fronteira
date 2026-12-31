@@ -38,6 +38,7 @@ const AGENDA := [
 # Neblina por profundidade: nos campos se vê a floresta e a cidade; no fundo da mata o ar fecha.
 const NEBLINA_ABERTA := Vector2(60.0, 460.0) # início e fim, em metros
 const NEBLINA_MATA := Vector2(8.0, 95.0)
+const FOLGA_DA_NEBLINA := 1.2
 const COR_MATA_DIA := Color(0.20, 0.33, 0.32)
 const COR_MATA_NOITE := Color(0.05, 0.09, 0.17)
 
@@ -155,6 +156,8 @@ func _atualizar(segundos: float) -> void:
 	ambiente.fog_depth_begin = lerpf(NEBLINA_ABERTA.x, NEBLINA_MATA.x, _mata)
 	ambiente.fog_depth_end = lerpf(NEBLINA_ABERTA.y, NEBLINA_MATA.y, _mata)
 	ambiente.fog_sky_affect = _mata * 0.9
+	if camera: # depois da neblina não há o que ver: cidade e árvores distantes nem são desenhadas
+		camera.far = ambiente.fog_depth_end * FOLGA_DA_NEBLINA
 	var fora: bool = camera != null and camera.global_position.z > Mundo.Z_PORTAO
 	_vagalumes.emitting = fora and (noite > 0.5 or _mata > 0.8)
 	_folhas.emitting = fora and _mata > 0.2

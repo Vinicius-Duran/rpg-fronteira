@@ -14,6 +14,7 @@ const CENAS := {
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0
 const ALCANCE_VISIVEL := 80.0 # mais longe que isto o monstro nem é desenhado
+const SOMBRA_MINIMA := 0.25 # peça menor que isto (nariz, presa) não projeta sombra: a da cabeça já cobre
 
 @export var ids: Array[String] = []
 @export var nome_grupo: String = ""
@@ -55,6 +56,8 @@ func _spawnar(indice: int) -> void:
 		nav.navigation_layers = Floresta.NAVEGACAO_CAMPOS
 	for malha: GeometryInstance3D in monstro.find_children("*", "GeometryInstance3D", true, false):
 		malha.visibility_range_end = ALCANCE_VISIVEL
+		if malha.get_aabb().get_longest_axis_size() < SOMBRA_MINIMA:
+			malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vivos.append(monstro)
 	monstro.morreu.connect(_ao_morrer)
 
