@@ -72,12 +72,25 @@
 		"vazio_ilimitado": {
 			"nome": "Vazio Ilimitado",
 			"feito": ["sobreviveu", "lycaon"],
-			"pista": "A noite respeita quem não cai."
+			"pista": "A noite respeita quem não cai.",
+			"liberada": "Suprema liberada. O Caçador da Noite reconheceu você.",
+			"recarga": 180.0,
+			"raio": 12.0,
+			"duracao": 6.0,
+			"transicao": 0.4
 		},
 		"kamehameha": {
 			"nome": "Kamehameha",
 			"feito": ["venceu_sem_pocao", "rei_goblin"],
-			"pista": "O rei só se curva a quem não bebe."
+			"pista": "O rei só se curva a quem não bebe.",
+			"liberada": "Suprema liberada. O rei caiu sem que você bebesse uma gota.",
+			"recarga": 180.0,
+			"carga": 1.2,
+			"duracao": 3.0,
+			"intervalo": 0.25,
+			"multiplicador": 1.5,
+			"alcance": 20.0,
+			"raio": 1.2
 		}
 	}
 }

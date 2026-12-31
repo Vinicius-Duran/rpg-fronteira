@@ -20,6 +20,7 @@ uniform float espessura_contorno : hint_range(0.0, 0.1, 0.001) = 0.012;
 uniform vec4 cor_contorno : source_color = vec4(0.04, 0.04, 0.07, 1.0);
 uniform sampler2D textura_albedo : source_color, filter_linear, hint_default_white;
 uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec4 tom = vec4(1.0); // tingimento passageiro (fúria do rei)
 uniform int faixas : hint_range(2, 6) = 3;
 
 void vertex() {
@@ -43,7 +44,7 @@ void fragment() {
 		if (!FRONT_FACING && !dois_lados) {
 			discard;
 		}
-		ALBEDO = amostra.rgb;
+		ALBEDO = amostra.rgb * tom.rgb;
 		if (!FRONT_FACING) {
 			NORMAL = -NORMAL;
 		}
