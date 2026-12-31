@@ -115,6 +115,7 @@ func test_monstro_dorme_longe_e_acorda_sem_perseguir_direto() -> bool:
 func test_bruto_nao_e_interrompido() -> bool:
 	var cena := await _preparar()
 	var jogador: Jogador = cena["jogador"]
+	cena["goblin"].free() # solto, ele às vezes acertava o herói e cancelava o golpe antes do impacto
 	var bruto: Monstro = (load("res://atores/bruto.tscn") as PackedScene).instantiate()
 	_arvore().root.add_child(bruto)
 	bruto.global_position = jogador.global_position + Vector3(0.0, 0.0, -2.0)
@@ -124,7 +125,10 @@ func test_bruto_nao_e_interrompido() -> bool:
 	var vida_antes := bruto.vida
 	jogador.alvo = bruto
 	jogador.atacar("pesado") # pesado = interrompe=true (ver jogador.gd:_tentar_acertar)
-	await _avancar(0.42) # dentro da janela de acerto do pesado (0,38 a 0,47 s)
+	for i in 60: # até o golpe acertar; 1 s é folga de sobra
+		await _arvore().physics_frame
+		if bruto.vida < vida_antes:
+			break
 	var mostrou_impacto := bruto._tempo_congelado > 0.0 or bruto._tempo_flash > 0.0
 	await _avancar(1.0) # bem além do congelamento, mas antes do intervalo (2,2 s) acabar
 	var resultado := mostrou_impacto and bruto.estado == "atacando" and bruto.vida < vida_antes

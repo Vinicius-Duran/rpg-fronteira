@@ -954,7 +954,7 @@ func usar_habilidade(casa: int) -> bool:
 	return habilidade.usar(self)
 
 func usar_pocao() -> bool:
-	if estado == "caido" or vida >= vida_maxima or not Jogo.partida.inventario.remover("pocao", 1):
+	if estado in ["caido", "usando", "assistindo"] or vida >= vida_maxima or not Jogo.partida.inventario.remover("pocao", 1):
 		return false
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
 	vida = mini(vida + int(itens.pocao.cura), vida_maxima)

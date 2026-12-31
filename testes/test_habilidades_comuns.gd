@@ -215,6 +215,20 @@ func test_apanhar_no_meio_nao_prende() -> bool:
 			return false
 	return true
 
+func test_cena_e_suprema_nao_aceitam_comando() -> bool:
+	await _preparar(["shunpo"])
+	Jogo.partida.inventario.itens["pocao"] = 1
+	_jogador.vida = 30
+	var resultado := true
+	for estado in ["assistindo", "usando"]:
+		_jogador.estado = estado
+		var agiu := _jogador.usar_pocao() or _jogador.usar_habilidade(0) or _jogador.atacar("leve") or _jogador.atacar("pesado") \
+			or _jogador.aparar(Vector3.ZERO) or _jogador.pular() or _jogador.esquivar(Vector3.FORWARD)
+		await _avancar(0.1)
+		resultado = resultado and not agiu and _jogador.estado == estado and _jogador.vida == 30
+	await _destruir()
+	return resultado
+
 func test_pocao_cura_e_gasta() -> bool:
 	await _preparar()
 	var bebidas := [0]
