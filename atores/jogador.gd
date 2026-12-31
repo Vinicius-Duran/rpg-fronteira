@@ -206,6 +206,10 @@ func _process(delta: float) -> void:
 		_camera.h_offset = 0.0
 		_camera.v_offset = 0.0
 
+## Pública: chefes e supremas sacodem a câmera.
+func tremer(forca: float) -> void:
+	_tremor = maxf(_tremor, forca)
+
 ## No ar o embalo do pulo continua durante golpe, habilidade e dano; no chão o herói para.
 func _parar_no_chao() -> void:
 	if is_on_floor():
