@@ -52,6 +52,8 @@ var _luz_furia: OmniLight3D
 
 func _ready() -> void:
 	super._ready()
+	golpeou.connect(func(_nome: String) -> void: Som.tocar("rei_goblin_ataque", global_position))
+	rugiu.connect(func() -> void: Som.tocar("rei_goblin_rugido", global_position))
 	_vestir()
 	_material_flash.albedo_color = Color(1.0, 0.95, 0.85, 0.0)
 	recomecar()
@@ -437,6 +439,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
 	super.receber_golpe(dano, origem, interrompe)
+	Som.tocar("rei_goblin_morte" if estado == "morto" else "rei_goblin_dor", global_position)
 	if estado == "morto":
 		_morrer()
 	elif fase == 1 and vida <= vida_maxima * float(_dados["fase_2"]["vida"]):

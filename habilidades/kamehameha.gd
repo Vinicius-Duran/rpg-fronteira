@@ -121,6 +121,7 @@ func _carregar() -> void:
 func _soltar() -> void:
 	_etapa = DISPARANDO
 	_tempo = 0.0
+	Som.tocar("kamehameha_feixe", _jogador.global_position)
 	_tempo_golpe = float(_definicao["intervalo"]) # o primeiro acerto sai junto com o feixe
 	_posar(POSE_DISPARO)
 	_abrir_camera(ABERTURA_DISPARO, 0.12)
