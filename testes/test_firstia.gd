@@ -50,20 +50,90 @@ func test_cidade_tem_predios_em_escala_humana() -> bool:
 			return false
 	return predios.size() >= 20 and abertos >= 4 and alturas.has(1.0) and alturas.has(2.0) and alturas.has(3.0)
 
+## Áreas de um prédio no chão da cidade: ele e os anexos, com o andar que avança se `avancos`.
+func _areas(ficha: Dictionary, avancos: bool, pai := Transform3D.IDENTITY) -> Array[Rect2]:
+	var onde := pai * Construtor.lugar(ficha)
+	var planta := Construtor.medidas(ficha, 0)
+	if avancos and ficha["andares"] > 1:
+		planta = planta.max(Construtor.medidas(ficha, 1))
+	var caixa := onde * AABB(Vector3(-planta.x / 2.0, 0.0, -planta.y / 2.0), Vector3(planta.x, 1.0, planta.y))
+	var areas: Array[Rect2] = [Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z).grow(-0.01)]
+	for anexo: Dictionary in ficha.get("anexos", []):
+		areas.append_array(_areas(anexo, avancos, onde))
+	return areas
+
 func test_predios_nao_se_atravessam() -> bool:
-	var areas: Array[Rect2] = []
+	# Anexos, andares que avançam e torres da muralha contam; só o anexo encosta no próprio prédio.
+	var dados := _dados()
+	var cidade := Rect2(Firstia.MIN, Firstia.MAX - Firstia.MIN)
+	var todos: Array = dados["predios"] + dados["torres"]
+	var tudo := true
+	for i in todos.size():
+		for area in _areas(todos[i], true):
+			if i < dados["predios"].size() and not cidade.encloses(area):
+				print("    %s sai da cidade" % todos[i]["nome"])
+				tudo = false
+			for j in i:
+				for outra in _areas(todos[j], true):
+					if area.intersects(outra):
+						print("    %s atravessa %s em %s" % [todos[i]["nome"], todos[j]["nome"], area.intersection(outra)])
+						tudo = false
+	return tudo
+
+func test_objetos_nao_ficam_dentro_de_predio_fechado() -> bool:
+	var cena := await _preparar_mundo()
+	var dados := _dados()
+	var tudo := true
+	for forma: CollisionShape3D in cena["mundo"].get_node("Firstia/Objetos").get_children():
+		var tamanho: Vector3 = forma.shape.size if forma.shape is BoxShape3D else Vector3(forma.shape.radius * 2.0, forma.shape.height, forma.shape.radius * 2.0)
+		var caixa := forma.global_transform * AABB(-tamanho / 2.0, tamanho)
+		if caixa.position.y > 2.0:
+			continue
+		var area := Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z).grow(-minf(0.1, minf(caixa.size.x, caixa.size.z) * 0.4))
+		for ficha: Dictionary in dados["predios"] + dados["torres"]:
+			if ficha.get("aberto", false):
+				continue
+			for predio in _areas(ficha, false):
+				if area.intersects(predio):
+					print("    objeto em %s dentro de %s" % [forma.global_position, ficha["nome"]])
+					tudo = false
+	await _destruir(cena["mundo"])
+	return tudo
+
+func test_camera_nao_atravessa_parede_nem_teto_das_lojas() -> bool:
+	# [loja, posições do herói em coordenadas do prédio]. Gira a câmera toda em cada ponto e confere
+	# que ela fica do lado de dentro das paredes, abaixo do forro e do mesmo lado do mezanino.
+	var visitas := {
+		"Taberna": [Vector3(0.6, 0.0, 1.0), Vector3(-1.75, 0.0, -3.5), Vector3(-3.4, 0.0, -1.2), Vector3(0.1, 3.0, -3.7), Vector3(3.2, 3.0, -3.0)],
+		"Armaria": [Vector3(0.0, 0.0, 0.0), Vector3(1.8, 0.0, 2.0), Vector3(0.0, 0.0, -3.4), Vector3(-2.2, 0.0, -1.0)],
+	}
+	var cena := await _preparar_mundo()
+	var jogador: Jogador = cena["jogador"]
+	var braco := jogador.find_child("SpringArm3D", true, false) as SpringArm3D
+	var camera := braco.get_node("Camera3D") as Camera3D
+	var pivo := jogador.find_child("CameraPivot", true, false) as Node3D
+	var tudo := true
 	for ficha: Dictionary in _dados()["predios"]:
-		var planta := Vector2(ficha["larg"], ficha["comp"])
-		if int(ficha.get("giro", 0)) % 180 != 0:
-			planta = Vector2(planta.y, planta.x)
-		var area := Rect2(Vector2(ficha["x"], ficha["z"]) - planta / 2.0, planta)
-		if not Rect2(Firstia.MIN, Firstia.MAX - Firstia.MIN).encloses(area):
-			return false
-		for outra in areas:
-			if area.intersects(outra):
-				return false
-		areas.append(area)
-	return true
+		for ponto: Vector3 in visitas.get(ficha["nome"], []):
+			var loja := Construtor.lugar(ficha)
+			var topo: float = ficha["andares"] * Construtor.ANDAR
+			jogador.global_position = loja * ponto
+			jogador.velocity = Vector3.ZERO
+			for inclinacao: float in [-55.0, -25.0, 0.0, 25.0]:
+				for giro in range(0, 360, 30):
+					pivo.rotation = Vector3(deg_to_rad(inclinacao), deg_to_rad(giro), 0.0)
+					await _arvore().physics_frame
+					await _arvore().physics_frame
+					var onde := loja.affine_inverse() * camera.global_position
+					var forro: float = topo + (ficha["larg"] / 2.0 - absf(onde.x)) * Construtor.INCLINACAO - Construtor.FOLGA_FORRO
+					var fora: bool = absf(onde.x) > ficha["larg"] / 2.0 - 0.2 or absf(onde.z) > ficha["comp"] / 2.0 - 0.2
+					var no_mezanino: bool = ficha["nome"] == "Taberna" and onde.z < -2.2
+					var trocou_de_piso: bool = no_mezanino and (onde.y > 2.8 if ponto.y < 1.0 else onde.y < 3.05)
+					if fora or onde.y > forro - 0.05 or onde.y < 0.05 or trocou_de_piso:
+						print("    %s, herói %s, giro %d, inclinação %d: câmera em %s" % [ficha["nome"], ponto, giro, inclinacao, onde])
+						tudo = false
+	await _destruir(cena["mundo"])
+	return tudo
 
 func test_postos_livres_e_separados() -> bool:
 	var cena := await _preparar_mundo()
