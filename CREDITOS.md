@@ -16,3 +16,32 @@ do plano.
 | `modelos/vila/` (peças modulares de casas, telhados, escadas e cercas) | Medieval Village MegaKit [Standard], por Quaternius (quaternius.com). Baixado via opengameart.org/content/medieval-village-megakit. Texturas reduzidas para no máximo 1024 px. | CC0 1.0 Universal — domínio público. |
 | `modelos/objetos/` (móveis, ferramentas, poções, barracas e decoração) | Fantasy Props MegaKit [Standard], por Quaternius (quaternius.com). Baixado via opengameart.org/content/fantasy-props-megakit. Texturas reduzidas para no máximo 1024 px. | CC0 1.0 Universal — domínio público. |
 | `modelos/armas/sword_1handed.gltf`, `sword_2handed_color.gltf` (com os `.bin` e `knight_texture.png` correspondentes) | KayKit — Character Pack: Adventurers 1.0, por Kay Lousberg (kaylousberg.com). Mesmo pacote de `Rogue.glb`. Segunda e terceira espadas do herói; a primeira é `modelos/objetos/Sword_Bronze.gltf`. | CC0 (Creative Commons Zero) — livre para uso pessoal, educacional e comercial, sem exigência de atribuição. |
+| `modelos/cidade/aviso_*.png` (papéis do quadro de missões) | Desenhados por `ferramentas/gerar_avisos.py`, deste projeto. | Do projeto, sem material de terceiros. |
+
+## Sons e músicas
+
+Tudo CC0 1.0 (domínio público), com a licença conferida na página de origem em 31/12/2026. Os efeitos
+foram cortados, misturados, às vezes desacelerados ou acelerados, passados para mono e nivelados; as
+músicas só foram niveladas e convertidas. Nomes separados por vírgula, sem `sons/efeitos/` nem `.ogg`.
+
+| Arquivo | Origem | Licença |
+|---|---|---|
+| `sons/musica/cidade.ogg` | Town Theme RPG, por cynicmusic (opengameart.org/content/town-theme-rpg) | CC0 |
+| `sons/musica/floresta.ogg` | Forest Exploration (versão em laço), por Tsorthan Grove (opengameart.org/content/forest-exploration) | CC0 |
+| `sons/musica/noite.ogg` | Fantasy: Rising Moon, por RandomMind (opengameart.org/content/fantasy-rising-moon) | CC0 |
+| `sons/musica/chefe.ogg` | Determined Pursuit, por Emma_MA (opengameart.org/content/determined-pursuit-epic-orchestra-loop) | CC0 |
+| `passo_pedra`, `passo_terra` | Fantozzi's Footsteps, por Fantozzi, publicado por qubodup (opengameart.org/content/fantozzis-footsteps-grasssand-stone) | CC0 |
+| `passo_madeira`, `porta_abrir`, `porta_fechar`, `menu_abrir`, `menu_fechar`, parte de `golpe_leve`, `golpe_pesado` e `acerto` | 50 RPG sound effects, por Kenney (opengameart.org/content/50-rpg-sound-effects) | CC0 |
+| `menu_mover`, `menu_confirmar`, `menu_voltar`, `menu_erro` | Interface Sounds, por Kenney (opengameart.org/content/interface-sounds) | CC0 |
+| `missao_cumprida`, `subir_nivel` | 85 Short music jingles, por Kenney (opengameart.org/content/85-short-music-jingles) | CC0 |
+| `goblin_*`, `bruto_*`, `rei_goblin_*`, `lycaon_ataque`, `lycaon_dor`, `esquiva`, `pulo`, parte de `golpe_leve`, `golpe_pesado`, `aparo`, `getsuga` e `vazio_ilimitado` | RPG Sound Pack, por artisticdude (opengameart.org/content/rpg-sound-pack) | CC0 |
+| `coelho_*`, parte de `lycaon_uivo` | 80 CC0 creature SFX, por rubberduck (opengameart.org/content/80-cc0-creature-sfx) | CC0 |
+| parte de `lycaon_uivo` | Wolf Monster Sound, por CaveboyTup (opengameart.org/content/wolf-monster-sound) | CC0 |
+| parte de `acerto`, `aparo`, `rei_goblin_rugido` e `rei_goblin_morte` | 80 CC0 RPG SFX, por rubberduck (opengameart.org/content/80-cc0-rpg-sfx) | CC0 |
+| parte de `golpe_pesado`, `respiracao_agua`, `shunpo` e `getsuga` | Swishes Sound Pack, por artisticdude (opengameart.org/content/swishes-sound-pack) | CC0 |
+| parte de `respiracao_agua` | 40 CC0 water / splash / slime SFX, por rubberduck (opengameart.org/content/40-cc0-water-splash-slime-sfx) | CC0 |
+| `chidori`, parte de `azul`, `segunda_marcha`, `vazio_ilimitado`, `kamehameha` e `kamehameha_feixe` | Electricity Game Sound Pack, por faxcorp (opengameart.org/content/electricity-game-sound-pack) | CC0 |
+| parte de `shunpo`, `azul` e `kamehameha_feixe` | 50 CC0 Sci-Fi SFX, por rubberduck (opengameart.org/content/50-cc0-sci-fi-sfx) | CC0 |
+| parte de `getsuga` e `azul` | Muffled Distant Explosion, por NenadSimic (opengameart.org/content/muffled-distant-explosion) | CC0 |
+| parte de `segunda_marcha` | Heartbeat (single sound), por Independent.nu (opengameart.org/content/heartbeat-single-sound); Steam release sounds, publicado por bart (opengameart.org/content/steam-release-sounds) | CC0 |
+| `pocao` | Liquid, bottle, drink set, por qubodup (opengameart.org/content/liquid-bottle-drink-set) | CC0 |

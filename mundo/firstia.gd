@@ -98,6 +98,19 @@ func _pintar(de: Vector2, ate: Vector2, cor: Color) -> void:
 	_mapa.fill_rect(Rect2i(Vector2i((de - MIN) * PIXELS_POR_METRO), Vector2i((ate - de) * PIXELS_POR_METRO)), cor)
 
 
+## O que se pisa ali: "pedra", "terra" (vale para a grama) ou "madeira", dentro dos prédios abertos.
+func superficie_em(ponto: Vector3) -> String:
+	for ficha: Dictionary in dados["predios"]:
+		if ficha.get("aberto", false):
+			var dentro := Construtor.lugar(ficha).affine_inverse() * ponto
+			if absf(dentro.x) < ficha["larg"] / 2.0 and absf(dentro.z) < ficha["comp"] / 2.0:
+				return "pedra" if ficha.get("piso", "") == "Brick" else "madeira"
+	var pixel := Vector2i((Vector2(ponto.x, ponto.z) - MIN) * PIXELS_POR_METRO)
+	if not Rect2i(Vector2i.ZERO, _mapa.get_size()).has_point(pixel):
+		return "terra"
+	return "pedra" if _mapa.get_pixelv(pixel).r > 0.5 else "terra"
+
+
 func _montar_chao() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://mundo/cidade/chao.gdshader")
@@ -241,7 +254,7 @@ func _montar_ruas() -> void:
 	pecas.montar(self)
 
 
-## Além das peças dos kits: "@nome" (conjunto de dados.conjuntos), "caixa/material",
+## Além das peças dos kits: "@nome" (conjunto de dados.conjuntos), "caixa/material", "papel/aviso_nome",
 ## "cilindro/material", "anel/material", "solido" (só colisão), "luz/tipo", "fogo" e "fumaca".
 func _por(item: Array, base: Transform3D, pecas: Pecas) -> void:
 	var peca: String = item[0]
