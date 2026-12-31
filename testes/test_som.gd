@@ -95,7 +95,8 @@ func test_perto_da_camera_nenhum_efeito_bate_no_teto() -> bool:
 func test_mesmo_som_nao_se_empilha() -> bool:
 	_som()._ultima_vez.clear()
 	var tocados := [_som().tocar("acerto", Vector3.ZERO), _som().tocar("acerto", Vector3.ONE), _som().tocar("golpe_leve", Vector3.ZERO), _som().tocar("rei_goblin_dor", Vector3.ZERO)]
-	await _arvore().create_timer(0.25).timeout
+	for nome: String in ["acerto", "rei_goblin_dor"]: # como se tivessem passado 0,25 s, sem depender da máquina
+		_som()._ultima_vez[nome] = Time.get_ticks_msec() - 250
 	tocados.append_array([_som().tocar("acerto", Vector3.ZERO), _som().tocar("rei_goblin_dor", Vector3.ZERO)])
 	return tocados.map(func(som: Variant) -> bool: return som != null) == [true, false, true, true, true, false]
 
