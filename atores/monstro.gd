@@ -401,6 +401,20 @@ func _no_cone(alvo_global: Vector3) -> bool:
 	frente.y = 0.0
 	return frente.normalized().angle_to(direcao.normalized()) <= ARCO_ATAQUE / 2.0
 
+## O alvo está dentro da marca que o golpe (dados/monstros.json, "golpes") desenha no chão a partir
+## de "de"? Pular passa por cima dos golpes baixos ("altura").
+func _na_marca(alvo: Node3D, golpe: Dictionary, de: Transform3D) -> bool:
+	if alvo == null:
+		return false
+	var local := de.affine_inverse() * alvo.global_position
+	if local.y > float(golpe["altura"]):
+		return false
+	var plano := Vector2(local.x, local.z)
+	var tamanho: Array = golpe["tamanho"]
+	if golpe["forma"] == "faixa":
+		return absf(plano.x) <= tamanho[0] / 2.0 and plano.y >= -0.5 and plano.y <= tamanho[1]
+	return plano.length() <= tamanho[0] / 2.0 and absf(atan2(plano.x, plano.y)) <= deg_to_rad(float(golpe["angulo"])) / 2.0
+
 func _olhar_para(alvo_global: Vector3) -> void:
 	var direcao := alvo_global - global_position
 	direcao.y = 0.0

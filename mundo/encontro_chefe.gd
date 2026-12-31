@@ -56,9 +56,11 @@ func _tremer(forca: float) -> void:
 
 # --- Feitos e supremas ---
 
-## Registra os feitos e, se algum liberar uma suprema, avisa, equipa na casa vazia e salva.
-func _registrar_feitos(tipos: Array, alvo: String) -> void:
+## Registra os feitos e, se algum liberar uma suprema, equipa na casa vazia e salva. Devolve os
+## dados das liberadas, para anunciar quando a cena acabar: fechar o jogo no meio dela não custa nada.
+func _registrar_feitos(tipos: Array, alvo: String) -> Array:
 	var partida := Jogo.partida
+	var liberadas := []
 	var antes := partida.arvore.supremas_liberadas(partida.feitos)
 	for tipo in tipos:
 		partida.feitos.registrar(tipo, alvo, _jogador.local_atual(), partida.relogio.dia)
@@ -68,9 +70,10 @@ func _registrar_feitos(tipos: Array, alvo: String) -> void:
 		if partida.suprema == "":
 			partida.equipar_suprema(id)
 			_jogador.reequipar()
-		var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Habilidade.CAMINHO_DADOS))["supremas"][id]
-		_anunciar_suprema(dados)
+		liberadas.append(JSON.parse_string(FileAccess.get_file_as_string(Habilidade.CAMINHO_DADOS))["supremas"][id])
+	if not liberadas.is_empty():
 		Jogo.salvar()
+	return liberadas
 
 func _anunciar_suprema(dados: Dictionary) -> void:
 	if not _chamar_hud("avisar", [dados["nome"], dados["liberada"]]):
@@ -90,6 +93,7 @@ func _abrir_cena(olho: Vector3, mira: Vector3, abertura: float = 55.0) -> void:
 	_mirar_camera()
 	_camera_cena.make_current()
 	_jogador.estado = "assistindo" # fora de "livre", nenhum comando do jogador é aceito
+	_jogador.invulneravel = true
 	_jogador.velocity = Vector3.ZERO
 	_jogador.tocar_animacao_de_golpe("Sword_Idle")
 	var hud := _hud()
@@ -128,6 +132,7 @@ func _devolver_controle() -> void:
 		return
 	if _jogador.estado == "assistindo":
 		_jogador.estado = "livre"
+	_jogador.invulneravel = false
 	var hud := _hud()
 	if hud:
 		hud.visible = true

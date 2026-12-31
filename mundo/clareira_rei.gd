@@ -116,8 +116,9 @@ func _ao_vencer(_monstro: Monstro) -> void:
 	# aqui também contaria o rei duas vezes.
 	var feitos := luta.vencer()
 	feitos.erase("matou")
+	var liberadas := _registrar_feitos(feitos, _rei.id)
 	await _cena_da_vitoria()
-	_registrar_feitos(feitos, _rei.id)
+	liberadas.map(_anunciar_suprema)
 
 ## Um instante em câmera lenta no golpe final.
 func _cena_da_vitoria() -> void:

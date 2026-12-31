@@ -333,19 +333,8 @@ func _golpear() -> void:
 			_tremer(2.4)
 	golpeou.emit(nome)
 	# Por último: um aparo aqui dentro chama atordoar() e troca o estado.
-	if _alcanca(_jogador):
+	if _na_marca(_jogador, _golpe, global_transform):
 		_jogador.receber_golpe(int(_golpe["dano"]), self)
-
-## O jogador está dentro da marca? Pular passa por cima dos golpes baixos ("altura").
-func _alcanca(alvo: Node3D) -> bool:
-	if alvo == null or alvo.global_position.y - global_position.y > float(_golpe["altura"]):
-		return false
-	var local := global_transform.affine_inverse() * alvo.global_position
-	var plano := Vector2(local.x, local.z)
-	var tamanho: Array = _golpe["tamanho"]
-	if _golpe["forma"] == "faixa":
-		return absf(plano.x) <= tamanho[0] / 2.0 and plano.y >= -0.5 and plano.y <= tamanho[1]
-	return plano.length() <= tamanho[0] / 2.0 and absf(atan2(plano.x, plano.y)) <= deg_to_rad(float(_golpe["angulo"])) / 2.0
 
 func _processar_investida(delta: float) -> void:
 	_tempo_estado += delta * ritmo * fator_velocidade
