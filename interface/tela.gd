@@ -3,6 +3,11 @@ extends CanvasLayer
 ## Base de toda tela que toma o comando do jogador: solta o mouse, para o mundo, esconde o HUD e devolve
 ## tudo ao fechar. Traz também as peças que as telas repetem.
 
+## Do mais fraco ao mais forte: abrir uma lista acende um botão, e só um dos dois sons deve sair.
+const SONS := ["", "menu_mover", "menu_confirmar", "menu_voltar", "menu_fechar", "menu_abrir", "menu_erro"]
+
+static var _som: String = ""
+
 var pausa_o_mundo: bool = true
 
 
@@ -20,6 +25,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Jogo.tela_aberta = true
 	mouse_livre(true)
+	som("menu_abrir")
 	if pausa_o_mundo:
 		get_tree().paused = true
 		get_tree().call_group("hud", "hide")
@@ -30,10 +36,22 @@ func fechar() -> void:
 		return
 	Jogo.tela_aberta = false
 	mouse_livre(false)
+	som("menu_fechar")
 	if pausa_o_mundo:
 		get_tree().paused = false
 		get_tree().call_group("hud", "show")
 	queue_free()
+
+
+## Toca no fim do quadro, e só o mais forte dos que foram pedidos nele.
+static func som(nome: String) -> void:
+	if _som == "":
+		(func() -> void:
+			if is_instance_valid(Som): # fechar o jogo numa conversa também passa por aqui
+				Som.tocar(_som)
+			_som = "").call_deferred()
+	if SONS.find(nome) > SONS.find(_som):
+		_som = nome
 
 
 ## Fecha esta e abre outra no lugar.
@@ -130,6 +148,9 @@ static func seguir_mouse(b: Control) -> Control:
 	b.gui_input.connect(func(evento: InputEvent) -> void:
 		if evento is InputEventMouseMotion and evento.relative != Vector2.ZERO and not b.has_focus():
 			b.grab_focus())
+	b.focus_entered.connect(som.bind("menu_mover"))
+	if b is Button:
+		b.pressed.connect(som.bind("menu_confirmar"))
 	var tinta := b.get_theme_color("tinta", "Cores")
 	b.focus_entered.connect(b.add_theme_color_override.bind("font_hover_color", tinta))
 	b.focus_exited.connect(b.remove_theme_color_override.bind("font_hover_color"))

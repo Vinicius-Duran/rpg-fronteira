@@ -227,6 +227,8 @@ func _listar(foco: int = 0) -> void:
 func _responder(recusa: String, sucesso: String) -> void:
 	var foco := get_viewport().gui_get_focus_owner()
 	var linha := foco.get_index() if foco and foco.get_parent() == _opcoes else 0
+	if recusa != "":
+		som("menu_erro")
 	falar(TEXTOS.respostas[recusa] if recusa != "" else sucesso)
 	_listar(linha)
 

@@ -1,6 +1,6 @@
 class_name Opcoes
 extends VBoxContainer
-## Volume, sensibilidade e tela cheia. A mesma lista serve à pausa e ao menu inicial. Vale na hora e é
+## Volume da música e dos efeitos, sensibilidade e tela cheia. A mesma lista serve à pausa e ao menu inicial. Vale na hora e é
 ## gravado ao sair da lista.
 
 const LARGURA_ROTULO := 280.0
@@ -9,8 +9,11 @@ const LARGURA_ROTULO := 280.0
 func _init() -> void:
 	add_theme_constant_override("separation", 18)
 	var textos: Dictionary = Conversa.TEXTOS.opcoes
-	_regua(textos.volume, 0.0, 1.0, Config.volume, func(v: float) -> void:
-		Config.volume = v
+	_regua(textos.musica, 0.0, 1.0, Config.musica, func(v: float) -> void:
+		Config.musica = v
+		Config.aplicar_volume())
+	_regua(textos.efeitos, 0.0, 1.0, Config.efeitos, func(v: float) -> void:
+		Config.efeitos = v
 		Config.aplicar_volume())
 	_regua(textos.sensibilidade, Config.SENSIBILIDADE_MINIMA, Config.SENSIBILIDADE_MAXIMA, Config.sensibilidade, func(v: float) -> void:
 		Config.sensibilidade = v)
@@ -51,6 +54,7 @@ func _regua(nome: String, menor: float, maior: float, valor: float, mudar: Calla
 	escrever.call(valor)
 	regua.value_changed.connect(mudar)
 	regua.value_changed.connect(escrever)
+	regua.value_changed.connect(func(_v: float) -> void: Tela.som("menu_mover")) # deixa ouvir o volume escolhido
 	Tela.seguir_mouse(regua)
 	var holo := titulo.get_theme_color("holo", "Cores")
 	regua.focus_entered.connect(titulo.add_theme_color_override.bind("font_color", holo))

@@ -146,6 +146,7 @@ func _selecionar(id: String) -> void:
 func _usar_no(id: String) -> void:
 	if not _tem(id):
 		if _eh_suprema(id) or not _partida.arvore.comprar(id, _partida.progressao.nivel):
+			som("menu_erro")
 			return
 		_equipar(id, _partida.equipadas.find(""))
 	elif _casa_de(id) >= 0:
@@ -164,6 +165,8 @@ func _usar_casa(casa: int) -> void:
 		_equipar("", casa)
 	elif _tem(_selecionada) and _eh_suprema(_selecionada) == (casa == Partida.NUMERO_CASAS):
 		_equipar(_selecionada, casa)
+	else:
+		som("menu_erro")
 
 
 func _equipar(id: String, casa: int) -> void:

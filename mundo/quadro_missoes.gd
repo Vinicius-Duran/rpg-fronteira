@@ -37,6 +37,7 @@ static func entregar() -> Dictionary:
 	var jogador: Jogador = arvore.get_first_node_in_group("jogador")
 	jogador.ganhar_recompensa(int(missao.xp), int(missao.ouro))
 	Jogo.salvar()
+	Som.tocar("missao_cumprida")
 	var avisos: Dictionary = Conversa.TEXTOS.avisos
 	arvore.call_group("hud", "avisar", avisos.missao_concluida, avisos.recompensa % [missao.nome, missao.xp, missao.ouro])
 	return missao

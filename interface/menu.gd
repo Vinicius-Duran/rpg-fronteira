@@ -226,4 +226,5 @@ func _entrar() -> void:
 func _input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("pausa") and _voltar.is_valid():
 		get_viewport().set_input_as_handled()
+		Tela.som("menu_voltar")
 		_voltar.call()

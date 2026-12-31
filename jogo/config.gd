@@ -6,7 +6,8 @@ const CAMINHO := "user://config.cfg"
 const SENSIBILIDADE_MINIMA := 0.2
 const SENSIBILIDADE_MAXIMA := 3.0
 
-static var volume: float = 1.0
+static var musica: float = 1.0
+static var efeitos: float = 1.0
 static var sensibilidade: float = 1.0
 static var tela_cheia: bool = true
 
@@ -16,21 +17,24 @@ static func carregar(caminho: String = CAMINHO) -> void:
 	var arquivo := ConfigFile.new()
 	if arquivo.load(caminho) != OK:
 		return
-	volume = clampf(float(arquivo.get_value("som", "volume", volume)), 0.0, 1.0)
+	musica = clampf(float(arquivo.get_value("som", "musica", musica)), 0.0, 1.0)
+	efeitos = clampf(float(arquivo.get_value("som", "efeitos", efeitos)), 0.0, 1.0)
 	sensibilidade = clampf(float(arquivo.get_value("mouse", "sensibilidade", sensibilidade)), SENSIBILIDADE_MINIMA, SENSIBILIDADE_MAXIMA)
 	tela_cheia = bool(arquivo.get_value("tela", "cheia", tela_cheia))
 
 
 static func gravar(caminho: String = CAMINHO) -> void:
 	var arquivo := ConfigFile.new()
-	arquivo.set_value("som", "volume", volume)
+	arquivo.set_value("som", "musica", musica)
+	arquivo.set_value("som", "efeitos", efeitos)
 	arquivo.set_value("mouse", "sensibilidade", sensibilidade)
 	arquivo.set_value("tela", "cheia", tela_cheia)
 	arquivo.save(caminho)
 
 
 static func aplicar_volume() -> void:
-	AudioServer.set_bus_volume_linear(0, volume)
+	Som.definir_volume(Som.MUSICA, musica)
+	Som.definir_volume(Som.EFEITOS, efeitos)
 
 
 ## Tela cheia sem borda, ou janela maximizada: nos dois casos nada fica atrás da barra do Windows.

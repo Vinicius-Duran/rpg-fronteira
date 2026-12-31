@@ -144,6 +144,8 @@
 		"controles": "Teclas",
 		"menu": "Guardar e ir ao menu",
 		"sem_guardar": "Ir ao menu sem guardar",
+		"falha": "Não deu para guardar",
+		"falha_texto": "O arquivo da partida não pôde ser gravado. Confira o espaço em disco e tente continuar jogando. Se sair agora, o que foi feito desde a última gravação se perde.",
 		"missao": "Missão atual",
 		"sem_missao": "Nenhuma por enquanto",
 		"dia": "Dia %d",
@@ -153,7 +155,8 @@
 	},
 	"opcoes": {
 		"titulo": "Opções",
-		"volume": "Volume",
+		"musica": "Música",
+		"efeitos": "Efeitos",
 		"sensibilidade": "Sensibilidade do mouse",
 		"tela_cheia": "Tela cheia",
 		"ligada": "Ligada",
