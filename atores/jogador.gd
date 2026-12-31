@@ -226,7 +226,7 @@ func _mover(delta: float) -> void:
 		Input.get_action_strength("direita") - Input.get_action_strength("esquerda"),
 		Input.get_action_strength("tras") - Input.get_action_strength("frente")
 	)
-	if entrada.length() == 0.0:
+	if entrada.length() == 0.0 or Jogo.tela_aberta:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if _no_ar:
@@ -517,8 +517,7 @@ func _sincronizar_com_partida() -> void:
 	nivel = partida.progressao.nivel
 	vida_maxima = Progressao.vida_max(nivel)
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
-	var espada: Dictionary = itens.espadas[partida.inventario.espada - 1]
-	dano_base = int(espada.dano)
+	dano_base = partida.inventario.dano_da_espada(itens)
 
 ## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
 func reequipar() -> void:
@@ -545,6 +544,7 @@ func registrar_abate(monstro: Monstro) -> void:
 	var partida := Jogo.partida
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_MONSTROS))[monstro.id]
 	partida.feitos.registrar("matou", monstro.id, local_atual(), partida.relogio.dia)
+	partida.inventario.saquear(dados.get("itens", {}))
 	ganhar_recompensa(int(dados.xp), int(dados.ouro))
 
 ## Pública: qualquer feito registrado por jogador.gd ou grupo.gd usa isto em vez de um local fixo —

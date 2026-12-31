@@ -19,7 +19,12 @@ func pronta(f: Feitos) -> bool:
 	var m := atual()
 	if m.is_empty():
 		return false
-	return f.contar(m.feito[0], m.feito[1]) >= int(m.quantidade)
+	return progresso(f) >= int(m.quantidade)
+
+## Quanto da missão atual já foi feito, sem passar do pedido.
+func progresso(f: Feitos) -> int:
+	var m := atual()
+	return 0 if m.is_empty() else mini(f.contar(m.feito[0], m.feito[1]), int(m.quantidade))
 
 func entregar(f: Feitos) -> Dictionary:
 	if not pronta(f):

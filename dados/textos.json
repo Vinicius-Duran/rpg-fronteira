@@ -1,0 +1,63 @@
+{
+	"conversa": {
+		"conversar": "Conversar",
+		"sair": "Sair",
+		"voltar": "Voltar",
+		"ouro": "Ouro: %d",
+		"preco": "%d de ouro",
+		"rodape": "Setas ou mouse escolhem   E ou Enter confirma   Esc sai"
+	},
+	"servicos": {
+		"espadas": {"opcao": "Comprar", "titulo": "Lâminas afiadas hoje cedo. Escolha uma."},
+		"pocoes": {"opcao": "Comprar ou vender", "titulo": "Poção para levar, ou presa para deixar?"},
+		"forja": {"opcao": "Reforçar a espada", "titulo": "Mostra a espada. Vamos ver o que dá para fazer."},
+		"pousada": {"opcao": "Pousada", "titulo": "O quarto está limpo. Dorme até quando?"},
+		"missoes": {"opcao": "Missões", "titulo": ""}
+	},
+	"ofertas": {
+		"dano": "%s   dano %d",
+		"pocao": "%s   cura %d   (leva %d de %d)",
+		"vender": "Vender %s   (tem %d)",
+		"reforco": "%s +%d   dano %d para %d   pede %s",
+		"dormir_manha": "Dormir até de manhã",
+		"dormir_noite": "Dormir até anoitecer",
+		"devolver_pontos": "Esquecer as habilidades e recuperar os pontos",
+		"entregar": "Entregar: %s"
+	},
+	"respostas": {
+		"comprou": "Feito. %s é sua.",
+		"vendeu": "Negócio fechado: %d de ouro.",
+		"reforcou": "Pronto. Agora ela é +%d.",
+		"devolveu": "Pronto. Cabeça vazia, pontos de volta.",
+		"sem_ouro": "Falta ouro para isso.",
+		"sem_item": "Você não tem isso para vender.",
+		"sem_material": "Falta material. Volte quando tiver tudo.",
+		"pocoes_cheias": "Você já leva todas as que cabem no cinto.",
+		"ja_tem": "Você já tem uma tão boa quanto essa.",
+		"reforco_maximo": "Essa já deu tudo o que podia. Mais uma martelada e ela quebra.",
+		"sem_pontos": "Você ainda não aprendeu nada para esquecer.",
+		"missao_andamento": "%s\n%s: %d de %d.",
+		"missao_pronta": "Serviço feito, pelo que me contaram. Hora de acertar as contas.",
+		"missao_entregue": "%s concluída. Você recebe %d de experiência e %d de ouro.",
+		"sem_missoes": "Nenhum serviço por enquanto. Aproveite o sossego, ele não dura."
+	},
+	"interacao": {
+		"tecla": "E",
+		"falar": "Falar com %s",
+		"quadro": "Ler o quadro de missões",
+		"cama": "Dormir",
+		"bau": "Abrir o baú"
+	},
+	"quadro": {"nome": "Quadro de missões", "oficio": "Avisos da guarda de Firstia", "servico": "missoes"},
+	"cama": {"nome": "Cama da pousada", "oficio": "Lençol limpo", "servico": "pousada"},
+	"rastreador": {
+		"andamento": "%s: %d de %d",
+		"pronta": "Volte ao Capitão Aldric ou ao quadro da praça"
+	},
+	"avisos": {
+		"missao_pronta": "Missão cumprida",
+		"missao_concluida": "Missão concluída",
+		"recompensa": "%s   +%d de experiência   +%d de ouro",
+		"item": "+%d %s"
+	}
+}
