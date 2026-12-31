@@ -13,8 +13,8 @@ extends SceneTree
 
 const QUADROS_POR_SEGUNDO := 30.0
 
-const CAMINHO_LIB1 := "res://.ferramentas/modelos-baixados/AnimationLibrary_Godot_Standard.gltf"
-const CAMINHO_LIB2 := "res://.ferramentas/modelos-baixados/UAL2_Standard.glb"
+# Uma pasta de trabalho separada não tem ".ferramentas": aponte MODELOS_BAIXADOS para a da pasta principal.
+var PASTA := OS.get_environment("MODELOS_BAIXADOS") if OS.has_environment("MODELOS_BAIXADOS") else "res://.ferramentas/modelos-baixados"
 const CAMINHO_HEROI := "res://modelos/personagens/heroi.glb"
 const CAMINHO_SAIDA := "res://modelos/animacoes/heroi.res"
 
@@ -77,6 +77,13 @@ const ANIMACOES := [
 	["Sword_Regular_A", "Sword_Regular_A", 2, false],
 	["Sword_Regular_B", "Sword_Regular_B", 2, false],
 	["Sword_Regular_C", "Sword_Regular_C", 2, false],
+	["Sword_Dash_RM", "Sword_Dash_RM", 2, false],
+	["Sword_Block", "Sword_Block", 2, false],
+	["Melee_Hook", "Melee_Hook", 2, false],
+	["OverhandThrow", "OverhandThrow", 2, false],
+	["NinjaJump_Start", "NinjaJump_Start", 2, false],
+	["NinjaJump_Idle_Loop", "NinjaJump_Idle_Loop", 2, true],
+	["Spell_Simple_Shoot", "Spell_Simple_Shoot", 1, false],
 ]
 
 var _giro := Quaternion(Vector3.UP, PI)
@@ -85,15 +92,14 @@ var _skel_heroi: Skeleton3D
 var _caminho_skel_heroi: NodePath
 
 func _initialize() -> void:
-	_cenas_origem[1] = _carregar_origem(CAMINHO_LIB1)
-	_cenas_origem[2] = _carregar_origem(CAMINHO_LIB2)
+	_cenas_origem[1] = _carregar_origem(PASTA + "/AnimationLibrary_Godot_Standard.gltf")
+	_cenas_origem[2] = _carregar_origem(PASTA + "/UAL2_Standard.glb")
 	var heroi: Node3D = (load(CAMINHO_HEROI) as PackedScene).instantiate()
 	root.add_child(heroi)
 	_skel_heroi = heroi.find_children("*", "Skeleton3D", true, false)[0]
 	_caminho_skel_heroi = heroi.get_path_to(_skel_heroi)
 
-	# Só grava o que ainda não existe: os golpes leves de heroi.res tiveram o quadril corrigido depois
-	# da transferência, e gravá-los de novo desfaria isso. Para refazer uma, apague-a do arquivo antes.
+	# Só grava o que ainda não existe. Para refazer uma, apague-a do arquivo antes.
 	var biblioteca: AnimationLibrary = load(CAMINHO_SAIDA) if ResourceLoader.exists(CAMINHO_SAIDA) else AnimationLibrary.new()
 	for linha in ANIMACOES:
 		var destino: String = linha[0]
@@ -156,7 +162,11 @@ func _gravar_animacao(nome_origem: String, indice_esqueleto: int, repete: bool) 
 				var indice_osso := _skel_heroi.find_bone(caminho_osso)
 				saida.rotation_track_insert_key(trilhas[caminho_osso], tempo, _skel_heroi.get_bone_pose_rotation(indice_osso))
 		var quadril := _skel_heroi.find_bone("J_Bip_C_Hips")
-		saida.position_track_insert_key(trilha_posicao, tempo, _skel_heroi.get_bone_pose_position(quadril))
+		var posicao := _skel_heroi.get_bone_pose_position(quadril)
+		# Quem anda é o corpo do jogador (o avanço do golpe): o quadril só sobe e desce.
+		if indice_esqueleto == 2:
+			posicao = Vector3(0.0, posicao.y, -0.01)
+		saida.position_track_insert_key(trilha_posicao, tempo, posicao)
 	reprodutor_origem.stop()
 	return saida
 

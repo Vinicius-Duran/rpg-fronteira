@@ -111,6 +111,20 @@ func _processar_preparando(delta: float) -> void:
 	if _tempo_estado >= float(_dados["preparacao"]):
 		_saltar()
 
+func _tempo_ate_pousar() -> float:
+	return 2.0 * ALTURA_VOO / _gravidade
+
+func _ponto_da_arma() -> Vector3:
+	return _corpo.global_transform * Vector3(0.2, 0.4, 0.75)
+
+## Parado no meio do bote (aparado ou paralisado), cai ali mesmo e desfaz o achatado do corpo.
+func _largar_ataque() -> void:
+	super._largar_ataque()
+	_voando = false
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_tocar_tween_corpo(Vector3.ONE, 0.1)
+
 func _agachar() -> void:
 	_tocar_tween_corpo(Vector3(1.2, 0.65, 1.2), float(_dados["preparacao"]) * 0.8)
 
@@ -127,8 +141,7 @@ func _saltar() -> void:
 		var direcao := _jogador.global_position - global_position
 		direcao.y = 0.0
 		if direcao.length() > 0.01:
-			var tempo_voo_estimado := 2.0 * ALTURA_VOO / _gravidade
-			var velocidade_horizontal: float = float(_dados["alcance"]) / tempo_voo_estimado
+			var velocidade_horizontal: float = float(_dados["alcance"]) / _tempo_ate_pousar()
 			var plano := direcao.normalized() * velocidade_horizontal
 			velocity.x = plano.x
 			velocity.z = plano.z
@@ -140,7 +153,11 @@ func _saltar() -> void:
 func _processar_atacando(delta: float) -> void:
 	_tempo_estado += delta
 	if _voando:
+		var antes := _tempo_voo
 		_tempo_voo += delta
+		var aviso := _tempo_ate_pousar() - ANTECEDENCIA_AVISO
+		if antes < aviso and _tempo_voo >= aviso:
+			_avisar_golpe()
 		# is_on_floor() primeiro — é o pouso real (achado 6c); TEMPO_MAXIMO_VOO só entra se o
 		# bote nunca encostar o chão.
 		if is_on_floor() or _tempo_voo >= TEMPO_MAXIMO_VOO:
