@@ -1,5 +1,8 @@
 [
-	{"id": "coelhos", "nome": "Praga de coelhos", "feito": ["matou", "coelho"], "quantidade": 5, "xp": 60, "ouro": 30},
-	{"id": "trilha", "nome": "Ronda na trilha", "feito": ["venceu_grupo", "trilha"], "quantidade": 1, "xp": 120, "ouro": 60},
-	{"id": "carroca", "nome": "A carroça perdida", "feito": ["achou", "carroca"], "quantidade": 1, "xp": 200, "ouro": 100}
+	{"id": "coelhos", "nome": "Praga de coelhos", "feito": ["matou", "coelho"], "quantidade": 5, "xp": 60, "ouro": 30,
+		"pedido": "Os coelhos vorpais tomaram o campo depois do portão. São pequenos e miram o pescoço. Abata cinco.", "objetivo": "Coelhos vorpais abatidos"},
+	{"id": "trilha", "nome": "Ronda na trilha", "feito": ["venceu_grupo", "trilha"], "quantidade": 1, "xp": 120, "ouro": 60,
+		"pedido": "Um bando de goblins ronda a trilha da mata. Enquanto ele andar por lá, ninguém passa. Acabe com o bando inteiro.", "objetivo": "Bando da trilha derrotado"},
+	{"id": "carroca", "nome": "A carroça perdida", "feito": ["achou", "carroca"], "quantidade": 1, "xp": 200, "ouro": 100,
+		"pedido": "Uma carroça de mantimentos sumiu no fundo da floresta. Ache o que sobrou dela e volte para contar.", "objetivo": "Carroça encontrada"}
 ]

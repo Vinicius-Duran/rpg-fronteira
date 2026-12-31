@@ -4,5 +4,19 @@
 		{"dano": 18, "preco": 120, "modelo": "res://modelos/armas/sword_1handed.gltf", "escala": 0.78},
 		{"dano": 26, "preco": 350, "modelo": "res://modelos/armas/sword_2handed_color.gltf", "escala": 0.68}
 	],
-	"pocao": {"preco": 15, "cura": 50}
+	"pocao": {"preco": 15, "cura": 50},
+	"nomes": {
+		"pocao": "Poção de vida",
+		"presa_vorpal": "Presa de vorpal",
+		"ferro_torto": "Ferro torto",
+		"couro_bruto": "Couro de bruto"
+	},
+	"venda": {"presa_vorpal": 2, "ferro_torto": 4, "couro_bruto": 10},
+	"nomes_espadas": ["Espada de bronze", "Espada de aço", "Espada larga"],
+	"reforcos": [
+		{"dano": 2, "ouro": 20, "itens": {"presa_vorpal": 3}},
+		{"dano": 2, "ouro": 45, "itens": {"ferro_torto": 4}},
+		{"dano": 2, "ouro": 90, "itens": {"couro_bruto": 2, "ferro_torto": 2}}
+	],
+	"pousada": {"noite": 5, "devolver_pontos": 100}
 }

@@ -121,14 +121,12 @@ func _escrever_teclas(jogador: Jogador) -> void:
 func _criar_rotulo_teclas() -> void:
 	var rotulo := Label.new()
 	_rotulo = rotulo
-	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	rotulo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
-	rotulo.add_theme_font_size_override("font_size", 14)
+	rotulo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	rotulo.theme_type_variation = "SoltoRotulo"
 	var camada := CanvasLayer.new()
 	add_child(camada)
 	camada.add_child(rotulo)
-	rotulo.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	rotulo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 32)
 
 ## "Arena com 1 goblin, depois 3" (Step 4) — leitura adotada: começa com o Goblin de `arena.tscn`
 ## (1,5 m do jogador); vencido ele, entram os três. Nunca colados no jogador (ver code review do

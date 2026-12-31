@@ -50,7 +50,7 @@ func tocar(nome: String, ponto: Variant = null) -> Node:
 	if ponto is Vector3:
 		som = AudioStreamPlayer3D.new()
 		som.position = ponto
-		som.unit_size = _dados["alcance"]
+		som.unit_size = ficha.get("alcance", _dados["alcance"])
 		som.process_mode = Node.PROCESS_MODE_PAUSABLE
 	else:
 		som = AudioStreamPlayer.new()

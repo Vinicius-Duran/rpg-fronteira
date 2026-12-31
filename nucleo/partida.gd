@@ -52,6 +52,7 @@ func exportar() -> Dictionary:
 		"ouro": inventario.ouro,
 		"espada": inventario.espada,
 		"itens": inventario.itens,
+		"reforcos": inventario.reforcos,
 		"missao_indice": missoes.indice,
 		"dia": relogio.dia,
 		"segundos": relogio.segundos,
@@ -75,6 +76,9 @@ func importar(d: Dictionary) -> void:
 	inventario.itens = {}
 	for id in d.get("itens", {}):
 		inventario.itens[id] = int(d.itens[id])
+	inventario.reforcos = {}
+	for numero in d.get("reforcos", {}):
+		inventario.reforcos[numero] = int(d.reforcos[numero])
 	missoes.indice = int(d.get("missao_indice", 0))
 	relogio.dia = int(d.get("dia", 1))
 	relogio.segundos = float(d.get("segundos", 0.0))
