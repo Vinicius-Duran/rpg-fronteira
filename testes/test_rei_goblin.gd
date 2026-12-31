@@ -167,8 +167,14 @@ func test_golpe_so_fere_dentro_da_marca() -> bool:
 func test_aparo_atordoa_por_oito_decimos() -> bool:
 	await _preparar()
 	await _comecar_luta()
+	# O giro vermelho não se apara: fere mesmo com a espada erguida, e o rei não para.
+	_jogador.global_position = _rei.global_position + Vector3(0.0, 0.0, -3.0)
+	var inteira := _jogador.vida
 	_rei._iniciar_golpe("giro")
-	var resultado := not _rei.golpe_aparavel
+	await _avancar_jogo(float(_rei._golpe["preparacao"]) - 0.1)
+	var ergueu := _jogador.aparar(Vector3.ZERO)
+	await _avancar_jogo(0.2)
+	var resultado := ergueu and _jogador.vida == inteira - 28 and _rei.estado != "atordoado"
 	for nome in ["machadada", "corte"]:
 		_rei._cancelar_golpe()
 		_rei.global_position = _clareira.global_position
@@ -326,13 +332,40 @@ func test_vitoria_registra_na_hora() -> bool:
 	await _destruir()
 	return resultado
 
-func test_rei_nao_e_puxado() -> bool:
+## Azul de verdade, com os dados reais: o goblin ao lado é arrastado, o rei fica e termina o golpe.
+func test_azul_nao_puxa_o_rei() -> bool:
 	await _preparar()
 	await _comecar_luta()
+	Jogo.partida.equipadas[0] = "azul"
+	_jogador.reequipar()
+	_jogador.energia.repor(100.0)
+	_jogador.invulneravel = true
+	_jogador.global_position = _rei.global_position + Vector3(2.5, 0.0, -6.0)
+	_jogador._visual.basis = Basis.looking_at(Vector3.BACK)
+	var goblin := _novo_goblin(_rei.global_position + Vector3(5.0, 0.0, 0.0))
+	await _avancar(0.1)
 	var antes := _rei.global_position
-	for i in 30:
-		_rei.puxar(antes + Vector3(8.0, 0.0, 0.0))
-		await _arvore().physics_frame
-	var resultado: bool = _rei._dados["chefe"] and _rei.global_position.distance_to(antes) < 0.3 and _rei.estado == "perseguindo"
+	var de := goblin.global_position
+	var golpes := []
+	_rei.golpeou.connect(golpes.append)
+	var usou := _jogador.usar_habilidade(0)
+	await _avancar(0.5)
+	_rei._iniciar_golpe("giro")
+	await _avancar(1.1)
+	var arrastou := goblin.global_position.distance_to(de) > 1.0
+	var resultado: bool = usou and arrastou and golpes == ["giro"] and _rei.global_position.distance_to(antes) < 0.3
+	if not resultado:
+		print("usou ", usou, " goblin ", goblin.global_position.distance_to(de), " golpes ", golpes, " rei ", _rei.global_position.distance_to(antes))
+	await _destruir()
+	return resultado
+
+func test_suprema_pela_tecla() -> bool:
+	await _preparar()
+	_clareira._registrar_feitos(["venceu_sem_pocao"], "rei_goblin")
+	var tecla := InputEventAction.new()
+	tecla.action = "suprema"
+	tecla.pressed = true
+	_jogador._unhandled_input(tecla)
+	var resultado := _jogador.estado == "usando" and _jogador.suprema_equipada.restante == 180.0
 	await _destruir()
 	return resultado
