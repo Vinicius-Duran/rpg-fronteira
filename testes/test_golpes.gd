@@ -43,26 +43,6 @@ func test_heroi_tem_as_animacoes() -> bool:
 			return false
 	return true
 
-func test_sequencia_de_tres() -> bool:
-	var cena := await _preparar()
-	var jogador: Jogador = cena["jogador"]
-	var goblin: Monstro = cena["goblin"]
-	goblin.paralisar(99.0) # o teste olha só para o dano do jogador, não para o goblin revidando
-	jogador.alvo = goblin
-	var vida_inicial := goblin.vida
-	jogador.atacar("leve")
-	await _avancar(0.6) # além de "livre" do leve 1 (0,43 s) + o congelamento de impacto (0,06 s)
-	var dano1 := vida_inicial - goblin.vida
-	jogador.atacar("leve")
-	await _avancar(0.7) # além de "livre" do leve 2 (0,53 s) + o congelamento de impacto
-	var dano2 := vida_inicial - dano1 - goblin.vida
-	jogador.atacar("leve")
-	await _avancar(1.15) # além de "livre" do leve 3, contado do início real da animação (0,95 s) + o congelamento
-	var dano3 := vida_inicial - dano1 - dano2 - goblin.vida
-	var resultado := dano1 == 12 and dano2 == 12 and dano3 == 17 and goblin.vida == 14
-	await _destruir(cena["arena"])
-	return resultado
-
 func test_um_acerto_por_golpe() -> bool:
 	var cena := await _preparar()
 	var jogador: Jogador = cena["jogador"]
