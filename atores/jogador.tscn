@@ -7,6 +7,9 @@
 radius = 0.35
 height = 1.75
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_camera"]
+radius = 0.3
+
 [node name="Jogador" type="CharacterBody3D"]
 script = ExtResource("1_6utqx")
 
@@ -25,6 +28,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
 unique_name_in_owner = true
+shape = SubResource("SphereShape3D_camera")
 spring_length = 4.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]

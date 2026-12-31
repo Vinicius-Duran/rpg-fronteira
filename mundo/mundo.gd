@@ -280,17 +280,20 @@ func _instanciar_muro(cena: PackedScene, posicao: Vector3, rotacao_y: float) -> 
 # --- Vegetação (árvores, pedras e plantas em MultiMeshInstance3D, sem colisão) ---
 
 const ESCALA_NATUREZA := 1.6
+const TAMANHO_FAIXA_VEGETACAO := 50.0 # ver comentário em _popular_vegetacao
 
 # ponytail: densidade/área fixas aqui; se precisar de mais variedade, mover para dados/.
 # ~160 peças para 300 m ficava rala demais para "parecer Shangri-La Frontier, não protótipo
-# cinza" (achado do coordenador, 30/12/2026) — MultiMesh é um draw call por espécie, então
-# multiplicar a contagem não pesa na taxa de quadros.
+# cinza" (achado do coordenador, 30/12/2026). Densidade medida na prática: o triplo (valor abaixo)
+# já parecia bem cheio nas imagens tiradas (ver .tarefas/11/imagens); o quádruplo chegava a ~10 fps
+# no fundo da floresta com 8 monstros ativos mesmo sem sombra na vegetação e com
+# visibility_range_end — este valor manteve ~87 fps médios (pior 1%: ~36 fps) nas mesmas condições.
 const ESPECIES := {
-	"CommonTree_1": 60, "CommonTree_3": 50, "CommonTree_5": 45,
-	"Pine_2": 45, "Pine_4": 35, "TwistedTree_2": 25, "DeadTree_3": 18,
-	"Rock_Medium_1": 35, "Rock_Medium_2": 25, "Rock_Medium_3": 25,
-	"Bush_Common": 70, "Fern_1": 60, "Grass_Common_Tall": 90,
-	"Flower_3_Group": 45, "Clover_1": 45, "Pebble_Round_1": 35,
+	"CommonTree_1": 38, "CommonTree_3": 31, "CommonTree_5": 28,
+	"Pine_2": 28, "Pine_4": 22, "TwistedTree_2": 16, "DeadTree_3": 11,
+	"Rock_Medium_1": 22, "Rock_Medium_2": 16, "Rock_Medium_3": 16,
+	"Bush_Common": 44, "Fern_1": 38, "Grass_Common_Tall": 56,
+	"Flower_3_Group": 28, "Clover_1": 28, "Pebble_Round_1": 22,
 }
 
 var _rng := RandomNumberGenerator.new()
@@ -308,18 +311,40 @@ func _popular_vegetacao() -> void:
 		modelo.queue_free()
 		if malha == null:
 			continue
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = malha
-		multi.instance_count = quantidade
+		# visibility_range_end usa a distância até o centro da AABB do NÓ inteiro, não de cada
+		# instância do MultiMesh — um só nó cobrindo os ~250 m da floresta inteira faz o centro
+		# ficar longe de quase qualquer ponto da própria floresta (achado medindo desempenho,
+		# 30/12/2026: parado na clareira, de costas para o fundo, as árvores a 25 m sumiam porque
+		# o centro da malha inteira estava a 150+ m). Agrupar por faixa de z mantém a AABB de cada
+		# nó pequena, então a distância até o centro se aproxima da distância até as árvores de
+		# verdade.
+		var pontos_por_faixa: Dictionary = {}
 		for i in quantidade:
 			var ponto := _ponto_de_vegetacao()
-			var t := Transform3D(Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU), ponto)
-			t = t.scaled_local(Vector3.ONE * ESCALA_NATUREZA) * transform_malha
-			multi.set_instance_transform(i, t)
-		var instancia := MultiMeshInstance3D.new()
-		instancia.multimesh = multi
-		_floresta.add_child(instancia)
+			var faixa: int = floori(ponto.z / TAMANHO_FAIXA_VEGETACAO)
+			if not pontos_por_faixa.has(faixa):
+				pontos_por_faixa[faixa] = []
+			(pontos_por_faixa[faixa] as Array).append(ponto)
+		for faixa in pontos_por_faixa:
+			var pontos: Array = pontos_por_faixa[faixa]
+			var multi := MultiMesh.new()
+			multi.transform_format = MultiMesh.TRANSFORM_3D
+			multi.mesh = malha
+			multi.instance_count = pontos.size()
+			for i in pontos.size():
+				var t := Transform3D(Basis.IDENTITY.rotated(Vector3.UP, _rng.randf() * TAU), pontos[i])
+				t = t.scaled_local(Vector3.ONE * ESCALA_NATUREZA) * transform_malha
+				multi.set_instance_transform(i, t)
+			var instancia := MultiMeshInstance3D.new()
+			instancia.multimesh = multi
+			# A neblina (ver ceu.gd, DISTANCIA_NEBLINA_FIM) já esconde tudo visualmente depois de
+			# 65 m; alinhar o alcance de visibilidade a isso faz o motor parar de desenhar o que a
+			# neblina já apaga (medido: ~18 fps em Firstia e ~10 fps no fundo da floresta sem isso).
+			instancia.visibility_range_end = 70.0
+			instancia.visibility_range_end_margin = 10.0
+			instancia.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_floresta.add_child(instancia)
 
 
 ## Devolve a malha e o transform acumulado até ela — os 16 modelos usados hoje só têm um nó na

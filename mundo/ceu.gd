@@ -35,6 +35,11 @@ func _ready() -> void:
 	var material := ProceduralSkyMaterial.new()
 	ambiente.sky = Sky.new()
 	ambiente.sky.sky_material = material
+	# A cor do céu muda a cada quadro (fade dia/noite), então o modo automático escolhe REALTIME e
+	# recalcula o cubemap de irradiância inteiro todo quadro — caríssimo (medido: ~12 fps com 8
+	# monstros ativos). INCREMENTAL espalha esse recálculo em vários quadros; a transição leva 60 s
+	# de jogo, então o atraso de alguns quadros no reflexo/luz ambiente é imperceptível.
+	ambiente.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	ambiente.fog_enabled = true
 	ambiente.fog_mode = Environment.FOG_MODE_DEPTH
