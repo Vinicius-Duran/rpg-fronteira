@@ -92,6 +92,27 @@ func test_pesado_no_ar_mergulha_e_fere_em_volta() -> bool:
 	await _destruir()
 	return resultado
 
+func test_morto_no_ar_cai_ate_o_chao() -> bool:
+	for golpe in ["leve", "pesado"]: # combo aéreo e mergulho
+		await _preparar(4, 2.2)
+		var goblin := _goblin(-1.4, 1.6)
+		await _avancar(0.02)
+		goblin.vida = 1
+		var altura := [0.0]
+		goblin.morreu.connect(func(m: Monstro) -> void: altura[0] = m.global_position.y)
+		_jogador.atacar(golpe)
+		while goblin.estado != "morto" and _jogador.estado != "livre":
+			if golpe == "pesado":
+				goblin.global_position.y = 1.6 # ainda no alto quando o mergulho chega
+			await _arvore().physics_frame
+		await _avancar(0.8)
+		var resultado: bool = goblin.estado == "morto" and altura[0] > 0.8 and absf(goblin.global_position.y) < 0.05
+		await _destruir()
+		if not resultado:
+			print("  pendurado: ", golpe, " morreu a ", altura[0])
+			return false
+	return true
+
 func test_sem_nivel_nao_mergulha() -> bool:
 	await _preparar(3, 4.0)
 	_jogador.atacar("pesado")

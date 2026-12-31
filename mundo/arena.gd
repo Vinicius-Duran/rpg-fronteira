@@ -104,6 +104,8 @@ func _trocar_equipamento() -> void:
 	var jogador := get_tree().get_first_node_in_group("jogador") as Jogador
 	jogador._sincronizar_com_partida()
 	jogador.reequipar()
+	for habilidade: Habilidade in jogador._habilidades_criadas.values():
+		habilidade.restante = 0.0
 	jogador.curar_completamente()
 	jogador.energia.repor(jogador.energia.maximo)
 	_escrever_teclas(jogador)

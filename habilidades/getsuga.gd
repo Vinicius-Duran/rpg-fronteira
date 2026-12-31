@@ -72,7 +72,10 @@ func _soltar() -> void:
 	_lua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_lua.top_level = true
 	add_child(_lua)
-	_lua.global_position = _jogador.global_position + Vector3.UP * ALTURA + _direcao * 0.8
+	# Colado na parede, nasce antes dela e se desfaz ali mesmo.
+	var peito := _jogador.global_position + Vector3.UP * ALTURA
+	var parede := Monstro.raio_no_cenario(self, peito, peito + _direcao * 0.8)
+	_lua.global_position = peito + _direcao * 0.8 if parede.is_empty() else parede.position - _direcao * 0.1
 	_lua.basis = Basis.looking_at(_direcao, Vector3.UP) * Basis(Vector3.BACK, TOMBADA) * Basis(Vector3.RIGHT, EMPINADA)
 	_luz = OmniLight3D.new()
 	_luz.light_color = COR
@@ -93,11 +96,11 @@ func _voar(delta: float) -> void:
 		return
 	var passo := _direcao * float(_definicao["velocidade"]) * delta
 	var de := _lua.global_position
-	var parede := _raio(de, de + passo + _direcao * 0.4)
+	var parede := Monstro.raio_no_cenario(self, de, de + passo + _direcao * 0.4)
 	_andou += passo.length()
-	var ate := de + passo
+	var ate: Vector3 = de + passo if parede.is_empty() else parede.position - _direcao * 0.1
 	# Acompanha o relevo sem subir em quem está no caminho.
-	var chao := _raio(ate + Vector3.UP * 1.5, ate + Vector3.DOWN * 4.0)
+	var chao := Monstro.raio_no_cenario(self, ate + Vector3.UP * 1.5, ate + Vector3.DOWN * 4.0)
 	if not chao.is_empty():
 		ate.y = move_toward(ate.y, chao.position.y + ALTURA, 14.0 * delta)
 		_levantar_poeira(chao.position, delta)
@@ -116,13 +119,6 @@ func _levantar_poeira(chao: Vector3, delta: float) -> void:
 		_ate_poeira = 0.05
 		EfeitosCombate.riscos(get_tree().root, chao + Vector3.UP * 0.5, Vector3.UP * 2.5 - _direcao * 3.0, 7, Color(0.3, 0.6, 1.0, 0.8), 0.35, 0.4, true)
 
-## Só cenário: personagens não param a lua.
-func _raio(de: Vector3, ate: Vector3) -> Dictionary:
-	var ignorados: Array[RID] = [_jogador.get_rid()]
-	for monstro: CollisionObject3D in get_tree().get_nodes_in_group("monstros"):
-		ignorados.append(monstro.get_rid())
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, ate, 1, ignorados))
-
 func _acertar() -> void:
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto" or monstro in _atingidos:
@@ -131,6 +127,8 @@ func _acertar() -> void:
 		var adiante := ate.dot(_direcao)
 		if absf(adiante) > 1.0 or (ate - _direcao * adiante).length() > float(_definicao["raio"]):
 			continue
+		if not Monstro.raio_no_cenario(self, _lua.global_position, _lua.global_position + ate).is_empty():
+			continue # do outro lado de uma parede
 		_atingidos.append(monstro)
 		monstro.empurrar(_direcao * float(_definicao["empurrao"]))
 		_jogador.ferir(monstro, _jogador.calcular_dano(float(_definicao["multiplicador"])), true, COR, 1.3)

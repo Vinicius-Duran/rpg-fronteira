@@ -57,10 +57,6 @@ func _reaparecer() -> void:
 		_jogador._anim.play("Jump_Land", 0.0)
 		_jogador._anim.seek(POSE_CHEGADA, true)
 
-func _exit_tree() -> void:
-	if _tempo >= 0.0:
-		_jogador._visual.visible = true
-
 func _vulto_em(jogador: Jogador, ponto: Vector3, forca: float) -> void:
 	var fica := jogador._visual.global_position
 	jogador._visual.global_position = ponto

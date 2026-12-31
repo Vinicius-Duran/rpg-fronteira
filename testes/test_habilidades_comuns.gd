@@ -177,15 +177,74 @@ func test_segunda_marcha_nao_mata() -> bool:
 	await _destruir()
 	return resultado
 
-func test_trocar_de_habilidade_encerra_a_segunda_marcha() -> bool:
-	await _preparar(["segunda_marcha"])
+func test_trocar_de_casa_nao_zera_a_recarga() -> bool:
+	await _preparar(["shunpo", "segunda_marcha"])
+	_jogador.usar_habilidade(1)
+	await _avancar(0.6)
 	_jogador.usar_habilidade(0)
-	Jogo.partida.equipadas[0] = "shunpo"
+	await _avancar(0.3)
+	Jogo.partida.equipadas = ["", "", "", ""]
 	_jogador.reequipar()
-	await _avancar(0.1)
-	var resultado: bool = _jogador.fator_velocidade == 1.0 and _jogador.fator_dano == 1.0 and _jogador.estado == "livre" and _jogador.habilidades[0].id == "shunpo"
+	var vazias := _jogador.habilidades == [null, null, null, null]
+	await _avancar(0.2)
+	Jogo.partida.equipadas = ["", "", "shunpo", "segunda_marcha"]
+	_jogador.reequipar()
+	var resultado: bool = vazias and _jogador.habilidades[2].restante > 0.5 and _jogador.habilidades[2].restante < 1.7 \
+		and _jogador.habilidades[3].restante > 20.0 and not _jogador.usar_habilidade(2) and _jogador.estado == "livre"
+	_jogador.habilidades[3]._resta = 0.01
+	await _avancar(0.05)
+	resultado = resultado and _jogador.fator_dano == 1.0
 	await _destruir()
 	return resultado
+
+func test_shunpo_nao_termina_dentro_do_chefe() -> bool:
+	await _preparar(["shunpo"])
+	var chefe := _goblin(0.0, -5.2)
+	chefe._colisao.shape = chefe._colisao.shape.duplicate()
+	chefe._colisao.shape.radius = 0.8 # o do Rei Goblin
+	await _avancar(0.05)
+	_jogador.usar_habilidade(0)
+	var ate := _jogador.global_position - chefe.global_position
+	var resultado := Vector2(ate.x, ate.z).length() >= 1.15
+	await _destruir()
+	return resultado
+
+func test_getsuga_colada_na_parede_nao_atravessa() -> bool:
+	await _preparar(["getsuga"])
+	_bloco(Vector3(0.0, 1.5, -0.5), Vector3(8.0, 3.0, 0.2)) # a face fica a 0,4 m do centro do herói
+	var goblin := _goblin(0.0, -1.2)
+	await _avancar(0.05)
+	_jogador.usar_habilidade(0)
+	await _avancar(1.5)
+	var resultado: bool = goblin.vida == 1000 and _jogador.habilidades[0]._lua == null and _jogador.estado == "livre"
+	await _destruir()
+	return resultado
+
+func test_agua_executa_o_comando_guardado() -> bool:
+	await _preparar(["respiracao_agua"])
+	_jogador.usar_habilidade(0)
+	var golpeou := false
+	for i in 240:
+		if _jogador.estado == "usando":
+			_jogador.atacar("leve")
+		golpeou = golpeou or _jogador.estado == "atacando"
+		await _arvore().physics_frame
+	await _destruir()
+	return golpeou
+
+func test_gastar_vida_nao_avisa_como_dano() -> bool:
+	await _preparar(["segunda_marcha"])
+	var hud: HUD = load("res://interface/hud.tscn").instantiate()
+	_base.add_child(hud)
+	hud.vincular(_jogador)
+	await _avancar(0.05)
+	_jogador.usar_habilidade(0)
+	var esforco: bool = hud._aviso_dano.get_shader_parameter("cor") == HUD.COR_ESFORCO
+	await _avancar(0.6)
+	_jogador.receber_golpe(5, null)
+	var dano: bool = hud._aviso_dano.get_shader_parameter("cor") == HUD.COR_DANO
+	await _destruir()
+	return esforco and dano
 
 func test_so_usa_equipada() -> bool:
 	await _preparar(["shunpo"])
@@ -220,11 +279,11 @@ func test_cena_e_suprema_nao_aceitam_comando() -> bool:
 	Jogo.partida.inventario.itens["pocao"] = 1
 	_jogador.vida = 30
 	var resultado := true
-	for estado in ["assistindo", "usando"]:
+	for estado in ["assistindo", "usando", "ferido"]:
 		_jogador.estado = estado
 		var agiu := _jogador.usar_pocao() or _jogador.usar_habilidade(0) or _jogador.atacar("leve") or _jogador.atacar("pesado") \
 			or _jogador.aparar(Vector3.ZERO) or _jogador.pular() or _jogador.esquivar(Vector3.FORWARD)
-		await _avancar(0.1)
+		await _arvore().physics_frame
 		resultado = resultado and not agiu and _jogador.estado == estado and _jogador.vida == 30
 	await _destruir()
 	return resultado

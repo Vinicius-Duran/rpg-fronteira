@@ -2,6 +2,8 @@ class_name Jogador
 extends CharacterBody3D
 
 signal vida_mudou(vida: int, maxima: int)
+## Vida paga por vontade própria (Segunda Marcha), antes do `vida_mudou`: não é dano.
+signal vida_gasta
 signal caiu
 signal pocao_usada
 signal aparou(atacante: Node3D)
@@ -49,7 +51,9 @@ const DURACAO_MAXIMA_FERIDO := 0.6
 # Deslocamento das habilidades (`mover_ate`): passo curto, subindo e descendo com o relevo.
 const PASSO_DESLOCAMENTO := 0.25
 const ALTURA_DEGRAU := 0.3
-const FOLGA_DE_MONSTRO := 0.9
+## Fora destes (cena, suprema, ferido, caído) a poção não é bebida.
+const COM_CONTROLE := ["livre", "atacando", "carregando", "aparando", "esquivando", "mergulhando"]
+const FOLGA_DE_MONSTRO := 0.05
 ## Camada só para o que barra Shunpo e Chidori e deixa o herói andar através (a névoa de Lycaon).
 const CAMADA_NEVOA := 4
 const ALTURA_QUADRIL := 0.9
@@ -84,6 +88,7 @@ var alvo: Monstro = null
 ## Casas 1 a 4 e a suprema (R): Habilidade ou null. Ver `reequipar`.
 var habilidades: Array = [null, null, null, null]
 var suprema_equipada: Habilidade = null
+var _habilidades_criadas: Dictionary = {} # por id
 ## Mudados por habilidades enquanto duram (Segunda Marcha).
 var fator_velocidade: float = 1.0
 var fator_dano: float = 1.0
@@ -923,21 +928,20 @@ func _sincronizar_com_partida() -> void:
 
 ## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
 func reequipar() -> void:
-	if estado == "usando": # a habilidade em uso some agora e não devolveria o controle
-		estado = "livre"
-	for antiga in habilidades + [suprema_equipada]:
-		if antiga != null:
-			antiga.queue_free()
 	for i in habilidades.size():
 		habilidades[i] = _criar_habilidade(Jogo.partida.equipadas[i])
 	suprema_equipada = _criar_habilidade(Jogo.partida.suprema)
 
+## Cada habilidade é criada uma vez só: tirada da casa, continua recarregando e termina o que começou.
 func _criar_habilidade(id: String) -> Habilidade:
+	if _habilidades_criadas.has(id):
+		return _habilidades_criadas[id]
 	var caminho := "res://habilidades/%s.tscn" % id
 	if id == "" or not ResourceLoader.exists(caminho):
 		return null
 	var nova: Habilidade = load(caminho).instantiate()
 	add_child(nova)
+	_habilidades_criadas[id] = nova
 	return nova
 
 ## Casas 0 a 3; a seguinte é a suprema. Apertada no meio de um golpe, sai assim que ele termina.
@@ -954,7 +958,7 @@ func usar_habilidade(casa: int) -> bool:
 	return habilidade.usar(self)
 
 func usar_pocao() -> bool:
-	if estado in ["caido", "usando", "assistindo"] or vida >= vida_maxima or not Jogo.partida.inventario.remover("pocao", 1):
+	if not estado in COM_CONTROLE or vida >= vida_maxima or not Jogo.partida.inventario.remover("pocao", 1):
 		return false
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
 	vida = mini(vida + int(itens.pocao.cura), vida_maxima)
@@ -998,8 +1002,11 @@ func mover_ate(destino: Vector3, atravessa_monstros: bool = false) -> Vector3:
 	return global_position
 
 func _encostado_em_monstro(ponto: Vector3) -> bool:
+	var raio_proprio: float = ($CollisionShape3D.shape as CapsuleShape3D).radius
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
-		if monstro.estado != "morto" and monstro.global_position.distance_to(ponto) < FOLGA_DE_MONSTRO:
+		var ate := ponto - monstro.global_position
+		var folga := raio_proprio + monstro.raio() + FOLGA_DE_MONSTRO
+		if monstro.estado != "morto" and ate.y < monstro.altura() and Vector2(ate.x, ate.z).length() < folga:
 			return true
 	return false
 

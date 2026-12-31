@@ -20,6 +20,7 @@ func _executar(jogador: Jogador) -> void:
 	jogador.tocar_animacao_de_golpe("Jump_Land", POSE, 0.15)
 	jogador.vida -= roundi(jogador.vida * float(_definicao["custo_vida"]))
 	jogador.vida = maxi(jogador.vida, 1)
+	jogador.vida_gasta.emit()
 	jogador.vida_mudou.emit(jogador.vida, jogador.vida_maxima)
 	jogador.fator_velocidade = float(_definicao["fator_velocidade"])
 	jogador.fator_dano = float(_definicao["fator_dano"])
@@ -60,10 +61,6 @@ func _acabar() -> void:
 		_vapor.emitting = false
 		get_tree().create_timer(_vapor.lifetime).timeout.connect(_vapor.queue_free)
 		_vapor = null
-
-func _exit_tree() -> void:
-	if _resta > 0.0:
-		_acabar()
 
 func _pintar_pele(cor: Color) -> void:
 	if _peles.is_empty():

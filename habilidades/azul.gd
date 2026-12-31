@@ -32,18 +32,12 @@ func _ponto() -> Vector3:
 	var direcao := _jogador.direcao_frente()
 	if is_instance_valid(_jogador.alvo) and _jogador.alvo.estado != "morto":
 		alcance = minf(alcance, _jogador.global_position.distance_to(_jogador.alvo.global_position))
-	var parede := _raio(de, de + direcao * (alcance + 0.8))
+	var parede := Monstro.raio_no_cenario(self, de, de + direcao * (alcance + 0.8))
 	if not parede.is_empty():
 		alcance = maxf(de.distance_to(parede.position) - 0.8, 0.0)
 	var ponto := de + direcao * alcance
-	var chao := _raio(ponto + Vector3.UP * 2.0, ponto + Vector3.DOWN * 12.0)
+	var chao := Monstro.raio_no_cenario(self, ponto + Vector3.UP * 2.0, ponto + Vector3.DOWN * 12.0)
 	return ponto if chao.is_empty() else chao.position + Vector3.UP * ALTURA
-
-func _raio(de: Vector3, ate: Vector3) -> Dictionary:
-	var ignorados: Array[RID] = [_jogador.get_rid()]
-	for monstro: CollisionObject3D in get_tree().get_nodes_in_group("monstros"):
-		ignorados.append(monstro.get_rid())
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, ate, 1, ignorados))
 
 func _montar(ponto: Vector3) -> void:
 	_esfera = MeshInstance3D.new()

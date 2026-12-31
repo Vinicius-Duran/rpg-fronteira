@@ -157,7 +157,3 @@ func _terminar() -> void:
 	_raios.queue_free()
 	if _jogador.estado == "usando":
 		_jogador._liberar()
-
-func _exit_tree() -> void:
-	if _etapa != PARADA and is_instance_valid(_mao):
-		_mao.queue_free()
