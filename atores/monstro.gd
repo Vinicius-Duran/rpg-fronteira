@@ -6,6 +6,11 @@ signal morreu(monstro: Monstro)
 const CAMINHO_DADOS := "res://dados/monstros.json"
 const PERCEPCAO := 12.0
 const DESISTENCIA := 20.0
+# Além da percepção, com folga, pra não ligar/desligar a animação bem na borda de despertar.
+# Parado e sem jogador por perto, suspende a animação (AnimationPlayer.active = false): a checagem
+# de distância em si já é barata, o caro é a pose do esqueleto sendo recalculada quadro a quadro
+# para um monstro parado que ninguém está olhando.
+const DISTANCIA_SONO := 25.0
 const ARCO_ATAQUE := deg_to_rad(90.0)
 const DURACAO_FERIDO := 0.3
 const DURACAO_FLASH := 0.1
@@ -198,8 +203,15 @@ func puxar(ponto: Vector3) -> void:
 func _processar_parado() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
+	var distancia := global_position.distance_to(_jogador.global_position) if _jogador else -1.0
+	if _jogador and distancia > DISTANCIA_SONO:
+		if _anim:
+			_anim.active = false
+		return
+	if _anim:
+		_anim.active = true
 	_tocar_animacao("Idle", true)
-	if _jogador and global_position.distance_to(_jogador.global_position) <= PERCEPCAO:
+	if _jogador and distancia <= PERCEPCAO:
 		estado = "perseguindo"
 
 func _processar_perseguindo(delta: float) -> void:
