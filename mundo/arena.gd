@@ -7,10 +7,19 @@ const CENA_GOBLIN := preload("res://atores/monstro.tscn")
 const CENA_COELHO := preload("res://atores/coelho.tscn")
 const CENA_BRUTO := preload("res://atores/bruto.tscn")
 const LIMITE_ARENA := 9.0
+# F6 alterna entre estes dois jogos de habilidades, para testar todas sem comprar.
+const EQUIPAMENTOS := [
+	[["respiracao_agua", "shunpo", "chidori", "getsuga"], "kamehameha"],
+	[["azul", "segunda_marcha", "shunpo", "chidori"], "vazio_ilimitado"],
+]
+const NIVEL_DE_TREINO := 6 # libera pulo duplo, ataque aéreo e pairar
 const DISTANCIA_MINIMA_SPAWN := 4.0
 const ESPACO_ENTRE_MONSTROS := 1.5 # dois corpos no mesmo ponto são arremessados pela física
 
 @onready var _hud: HUD = $HUD
+
+var _equipamento: int = -1
+var _rotulo: Label
 
 func _ready() -> void:
 	var regiao := NavigationRegion3D.new()
@@ -34,6 +43,7 @@ func _ready() -> void:
 		if goblin_inicial:
 			goblin_inicial.morreu.connect(_chamar_tres_goblins)
 		_criar_rotulo_teclas()
+		_trocar_equipamento()
 
 # Tarefa 9, code review do ciclo 1 (achados 1 e 2): colocar coelho/bruto/grupo fixos em
 # arena.tscn quebrava de dois jeitos numa arena de 20x20 — um membro da formação (raio 3 m)
@@ -52,6 +62,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_invocar_avulso(CENA_BRUTO)
 		KEY_F3:
 			_invocar_grupo_de_teste()
+		KEY_F6:
+			_trocar_equipamento()
 		KEY_F5:
 			# F5 recomeça a arena (Tarefa 4, Step 4). Tecla fixa, fora do mapa de ações do jogo: é
 			# um atalho de teste desta arena de demonstração, não uma ação formal.
@@ -82,9 +94,33 @@ func _invocar_grupo_de_teste() -> void:
 	grupo.position = global_transform.affine_inverse() * centro
 	add_child(grupo)
 
+func _trocar_equipamento() -> void:
+	_equipamento = (_equipamento + 1) % EQUIPAMENTOS.size()
+	var partida := Jogo.partida
+	partida.equipadas = EQUIPAMENTOS[_equipamento][0].duplicate()
+	partida.suprema = EQUIPAMENTOS[_equipamento][1]
+	partida.progressao.nivel = maxi(partida.progressao.nivel, NIVEL_DE_TREINO)
+	partida.inventario.adicionar("pocao", Inventario.MAX_POCOES)
+	var jogador := get_tree().get_first_node_in_group("jogador") as Jogador
+	jogador._sincronizar_com_partida()
+	jogador.reequipar()
+	jogador.curar_completamente()
+	jogador.energia.repor(jogador.energia.maximo)
+	_escrever_teclas(jogador)
+
+func _escrever_teclas(jogador: Jogador) -> void:
+	var nomes: Array[String] = []
+	for i in jogador.habilidades.size():
+		nomes.append("%d %s" % [i + 1, jogador.habilidades[i]._definicao.nome])
+	if jogador.suprema_equipada != null:
+		nomes.append("R " + jogador.suprema_equipada._definicao.nome)
+	_rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça · F6 troca habilidades\n%s · Q poção" % " · ".join(nomes)
+
 func _criar_rotulo_teclas() -> void:
 	var rotulo := Label.new()
-	rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça"
+	_rotulo = rotulo
+	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	rotulo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	rotulo.modulate = Color(1.0, 1.0, 1.0, 0.55)
 	rotulo.add_theme_font_size_override("font_size", 14)
 	var camada := CanvasLayer.new()
