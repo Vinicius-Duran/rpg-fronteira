@@ -200,7 +200,7 @@ func test_vazio_paralisa() -> bool:
 	await _avancar(1.3)
 	var rei_acordou := rei._tempo_paralisia == 0.0 and goblin._tempo_paralisia > 0.0
 	await _avancar(4.4)
-	var acabou := goblin._tempo_paralisia == 0.0 and _jogador._camera.cull_mask == mascara and _jogador._camera.environment == null and suprema.recarga == 180.0
+	var acabou := goblin._tempo_paralisia == 0.0 and _jogador._camera.cull_mask == mascara and _jogador._camera.environment == null and suprema.restante > 170.0
 	await _destruir()
 	return usou and tempos and livre and rei_acordou and acabou
 

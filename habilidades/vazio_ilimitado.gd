@@ -158,8 +158,6 @@ func _montar() -> void:
 func _marcar(monstro: Monstro) -> void:
 	if monstro._tempo_paralisia <= 0.0: # Lycaon
 		return
-	var forma := monstro.get_node("CollisionShape3D") as CollisionShape3D
-	var alto: float = forma.position.y + forma.shape.get("height") * 0.5 if forma.shape is CapsuleShape3D else 1.0
 	var aro := MeshInstance3D.new()
 	var malha := TorusMesh.new()
 	malha.inner_radius = 0.42
@@ -169,7 +167,7 @@ func _marcar(monstro: Monstro) -> void:
 	aro.mesh = malha
 	aro.material_override = AparenciaGoblin.luminoso(Color(0.6, 0.82, 1.0), 1.3)
 	aro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	aro.position.y = alto + 0.45
+	aro.position.y = monstro.altura() + 0.45
 	aro.rotation.x = 0.25
 	monstro.add_child(aro)
 	_aros[monstro] = aro

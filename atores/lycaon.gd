@@ -125,6 +125,9 @@ func paralisar(_segundos: float) -> void:
 func puxar(_ponto: Vector3) -> void:
 	pass
 
+func empurrar(_impulso: Vector3) -> void:
+	pass
+
 ## Aparado, recua de um salto, mas não fica aberto.
 func atordoar(_segundos: float) -> void:
 	if estado in ["ausente", "assistindo"]:
