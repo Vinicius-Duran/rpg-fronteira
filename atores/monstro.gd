@@ -49,6 +49,8 @@ const FREIO_EMPURRAO := 9.0
 var vida: int
 var estado: String = "parado"
 var fator_velocidade: float = 1.0
+## Falso enquanto o golpe em andamento não puder ser aparado (só chefes mudam).
+var golpe_aparavel: bool = true
 
 var _dados: Dictionary
 var _origem: Vector3
@@ -108,7 +110,8 @@ func _physics_process(delta: float) -> void:
 		if _tempo_congelado == 0.0:
 			_anim.speed_scale = _velocidade_anim_salva
 		return
-	if is_on_floor():
+	# "velocity.y <= 0": no quadro em que é erguido o corpo ainda está no chão.
+	if is_on_floor() and velocity.y <= 0.0:
 		velocity.y = 0.0
 	else:
 		velocity.y -= _gravidade * delta
@@ -220,6 +223,11 @@ func aproveitar_atordoado() -> bool:
 func empurrar(impulso: Vector3) -> void:
 	_empurrao = impulso if bool(_dados.get("interrompivel", true)) else impulso * 0.25
 
+## Lançado para o alto até `metros` acima de onde está, para apanhar no ar junto com o herói.
+func erguer(metros: float) -> void:
+	if bool(_dados.get("interrompivel", true)):
+		velocity.y = sqrt(2.0 * _gravidade * maxf(metros, 0.2))
+
 func altura() -> float:
 	return (_colisao.shape as CapsuleShape3D).height
 
@@ -277,14 +285,14 @@ func desacelerar(fator: float, segundos: float) -> void:
 	fator_velocidade = fator
 	_tempo_desaceleracao = segundos
 
+## Arrastado até `ponto` enquanto isto for chamado a cada quadro, sem conseguir agir. Chefe não é puxado.
 func puxar(ponto: Vector3) -> void:
-	# ponytail: puxão só dá um impulso na direção do ponto; sem trajetória própria.
-	# A habilidade "Azul" (Tarefa 8) é quem vai precisar de algo mais elaborado, se precisar.
+	if estado == "morto" or bool(_dados.get("chefe", false)):
+		return
 	var direcao := ponto - global_position
 	direcao.y = 0.0
-	if direcao.length() > 0.01:
-		velocity.x = direcao.normalized().x * 10.0
-		velocity.z = direcao.normalized().z * 10.0
+	paralisar(0.1)
+	_empurrao = direcao.limit_length(1.5) * 8.0
 
 func _processar_parado() -> void:
 	velocity.x = 0.0

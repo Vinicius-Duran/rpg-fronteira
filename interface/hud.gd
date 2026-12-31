@@ -1,10 +1,8 @@
 class_name HUD
 extends CanvasLayer
 
-## HUD simples desta tarefa: vida, fôlego, energia e as 5 casas (4 habilidades + suprema) — a
-## árvore e o equipamento são da Tarefa 12. Só a casa 1 tem conteúdo por ora (ponte temporária para
-## a Respiração da Água, ver `jogador.gd:habilidade_hab1`); 2-4 e R seguem vazias. Fonte padrão do
-## Godot (sem serifa).
+## HUD simples: vida, fôlego, energia e as 5 casas (4 habilidades + suprema). Casa sem habilidade
+## fica apagada; em recarga, mostra os segundos que faltam. Fonte padrão do Godot (sem serifa).
 
 const COR_VIDA := Color(0.85, 0.2, 0.25)
 const COR_FOLEGO := Color(0.25, 0.75, 0.35)
@@ -24,8 +22,7 @@ var _jogador: Jogador
 var _barra_vida: ProgressBar
 var _barra_folego: ProgressBar
 var _barra_energia: ProgressBar
-var _casa_hab1: PanelContainer
-var _rotulo_hab1: Label
+var _casas: Array[PanelContainer] = []
 var _aviso_dano: ShaderMaterial
 var _tween_dano: Tween
 
@@ -48,11 +45,8 @@ func _ready() -> void:
 	habilidades.add_theme_constant_override("separation", 8)
 	raiz.add_child(habilidades)
 	for i in NUMERO_CASAS_COMUNS:
-		var casa := _criar_casa(habilidades, str(i + 1))
-		if i == 0:
-			_casa_hab1 = casa
-			_rotulo_hab1 = casa.get_child(0) as Label
-	_criar_casa(habilidades, "R")
+		_casas.append(_criar_casa(habilidades, str(i + 1)))
+	_casas.append(_criar_casa(habilidades, "R"))
 	# Ancorado ao canto inferior direito (em vez de posição calculada uma vez, que ficava fora da
 	# tela ao redimensionar a janela — code review do ciclo 0): acompanha o tamanho do viewport
 	# sozinho, sem precisar esperar um quadro para conhecer o tamanho do contêiner.
@@ -117,17 +111,12 @@ func _process(_delta: float) -> void:
 	_barra_folego.value = _jogador.folego.atual
 	_barra_energia.max_value = _jogador.energia.maximo
 	_barra_energia.value = _jogador.energia.atual
-	_atualizar_recarga_hab1()
+	_atualizar_casas()
 
-## Casa 1: recarga da habilidade ligada a "hab1" (ponte temporária — ver `jogador.gd`). Em
-## recarga, dim a casa e troca o "1" pela contagem regressiva em segundos; pronta, volta ao normal.
-func _atualizar_recarga_hab1() -> void:
-	var habilidade := _jogador.habilidade_hab1
-	if habilidade == null or not is_instance_valid(habilidade):
-		return
-	if habilidade.restante > 0.0:
-		_rotulo_hab1.text = "%d" % ceili(habilidade.restante)
-		_casa_hab1.modulate = Color(1.0, 1.0, 1.0, 0.45)
-	else:
-		_rotulo_hab1.text = "1"
-		_casa_hab1.modulate = Color.WHITE
+func _atualizar_casas() -> void:
+	var habilidades: Array = _jogador.habilidades + [_jogador.suprema_equipada]
+	for i in _casas.size():
+		var habilidade: Habilidade = habilidades[i]
+		var recarregando := habilidade != null and habilidade.restante > 0.0
+		(_casas[i].get_child(0) as Label).text = str(ceili(habilidade.restante)) if recarregando else "1234R"[i]
+		_casas[i].modulate.a = 0.45 if habilidade == null or recarregando else 1.0
