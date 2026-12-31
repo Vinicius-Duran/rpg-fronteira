@@ -14,7 +14,7 @@ func _preparar_mundo() -> Dictionary:
 	await _arvore().process_frame
 	# A malha de navegação (5 polígonos) sincroniza com o NavigationServer de forma assíncrona;
 	# um único physics_frame bastava para o quadro único da arena, mas é curto demais aqui quando
-	# a suíte inteira já está rodando há um tempo (achado do coordenador, 30/12/2026).
+	# a suíte inteira já está rodando há um tempo.
 	for i in 5:
 		await _arvore().physics_frame
 	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
@@ -124,14 +124,109 @@ func test_bau_abre_uma_vez() -> bool:
 	await _destruir(mundo)
 	return abriu_e_pagou and nao_pagou_de_novo and nasceu_aberto and nao_pagou_apos_carregar
 
+func _evento_interagir() -> InputEventAction:
+	var evento := InputEventAction.new()
+	evento.action = "interagir"
+	evento.pressed = true
+	return evento
+
+func test_bau_trilha_e_rocha_alcancaveis_andando() -> bool:
+	# Code review do ciclo 1: os recuos da muralha (SEGMENTOS_COLISAO) tinham que abrir caminho de
+	# verdade até estes dois, em vez de só encostá-los na trilha. Anda de verdade e interage pela
+	# ação "interagir" (bau._unhandled_input), não chamando abrir() direto.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var bau: Bau = mundo.get_node("Floresta/BauTrilha")
+	jogador.global_position = Vector3(0.0, 0.0, 90.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(4.0)
+	Input.action_release("direita")
+	bau._unhandled_input(_evento_interagir())
+	var bau_ok := bau.aberto
+	var rocha: Node3D = mundo.get_node("Floresta/RochaAlcancavel")
+	jogador.global_position = Vector3(0.0, 0.0, 110.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(4.0)
+	Input.action_release("esquerda")
+	var rocha_ok := jogador.global_position.distance_to(rocha.global_position) < 3.0
+	await _destruir(mundo)
+	return bau_ok and rocha_ok
+
+func test_bau_escondido_alcancavel_andando() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var bau: Bau = mundo.get_node("Floresta/BauEscondido")
+	jogador.global_position = Vector3(0.0, 0.0, 200.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("esquerda")
+	await _avancar(5.0)
+	Input.action_release("esquerda")
+	bau._unhandled_input(_evento_interagir())
+	var ok := bau.aberto
+	await _destruir(mundo)
+	return ok
+
+func test_bau_vista_exige_pulo_real() -> bool:
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var bau: Bau = mundo.get_node("Floresta/BauVista")
+	# Controle negativo: sem pular, a PlataformaVista (topo em y=1.6) barra a passagem — o herói
+	# nunca sobe nem abre o baú.
+	jogador.global_position = Vector3(10.0, 0.0, 260.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(4.0)
+	Input.action_release("direita")
+	var nao_chegou_sem_pular := not bau.aberto and jogador.global_position.y < 1.0
+	# Com pulo real: VELOCIDADE_PULO=9 e GRAVIDADE=20 (jogador.gd) sobem o herói a 1,6 m entre
+	# 0,24 s e 0,66 s de arco; pular a 4 m da plataforma (x=14, borda em x=15,5) cai nessa janela
+	# e pular() não cancela o movimento horizontal (_mover roda igual durante o salto).
+	jogador.global_position = Vector3(10.0, 0.0, 260.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(4.0 / Jogador.VELOCIDADE_ANDAR)
+	jogador.pular()
+	await _avancar(1.5)
+	Input.action_release("direita")
+	bau._unhandled_input(_evento_interagir())
+	var chegou_com_pulo := bau.aberto
+	await _destruir(mundo)
+	return nao_chegou_sem_pular and chegou_com_pulo
+
+func test_predios_bloqueiam_o_heroi() -> bool:
+	# Firstia só instanciava os gltf sem corpo de colisão (code review do ciclo 1): o herói
+	# atravessava prédio, poço e carroça. Empurra contra o Market (14,0,20) e a Carroca (10,0,235).
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	jogador.global_position = Vector3(8.0, 0.0, 20.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("direita")
+	await _avancar(3.0)
+	Input.action_release("direita")
+	var market_ok := jogador.global_position.x < 11.0 # Market: centro x=14, meia-largura 3,6
+	jogador.global_position = Vector3(10.0, 0.0, 232.0)
+	jogador.velocity = Vector3.ZERO
+	Input.action_press("tras")
+	await _avancar(3.0)
+	Input.action_release("tras")
+	var carroca_ok := jogador.global_position.z < 234.5 # Carroca: centro z=235, meio-comprimento 0,9
+	await _destruir(mundo)
+	return market_ok and carroca_ok
+
 func test_muralha_sem_vao_nas_transicoes() -> bool:
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
 	# As duas transições de largura (borda→fundo em z=160, x -8→-13; fundo→clareira em z=300,
-	# x -13→-35) viraram "L" de trechos retos para não deixar vão na diagonal (achado do
-	# coordenador, 30/12/2026). Empurra contra a muralha bem no meio de cada transição e confere
-	# que ela segura perto da largura estreita, em vez de deixar escorregar para fora dela.
+	# x -13→-35) viram "L" de trechos retos para não deixar vão na diagonal. Empurra contra a
+	# muralha bem no meio de cada transição e confere que ela segura perto da largura estreita,
+	# em vez de deixar escorregar para fora dela.
 	var ok := true
 	jogador.global_position = Vector3(-5.0, 0.2, 157.5)
 	jogador.velocity = Vector3.ZERO
@@ -152,8 +247,8 @@ func test_muralha_sem_vao_nas_transicoes() -> bool:
 
 func test_espaco_para_comecar_nunca_sobrescreve() -> bool:
 	# Puro (Mundo._espaco_para_comecar), sem tocar em disco: cobre a decisão sem risco a nenhum
-	# user://espaco_*.json real (achado do coordenador, 30/12/2026 — Jogo.nova(ESPACO_MAXIMO)
-	# como último recurso apagaria um save de verdade no próximo Jogo.salvar()).
+	# user://espaco_*.json real — Jogo.nova(ESPACO_MAXIMO) como último recurso apagaria um save de
+	# verdade no próximo Jogo.salvar().
 	var mundo: Mundo = Mundo.new()
 	var novo_jogo := mundo._espaco_para_comecar(false, [1, 2, 3]) == Jogo.ESPACO_MINIMO
 	var carrega_direto := mundo._espaco_para_comecar(true, [2, 3]) == 2

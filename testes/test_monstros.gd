@@ -32,8 +32,7 @@ func _frente_real_por_ossos(monstro: Monstro) -> Vector3:
 	frente.y = 0.0
 	return frente.normalized()
 
-# Guarda de regressão (achado do autor, 30/12/2026, e code review do ciclo 1, achado 3): um
-# monstro que acabou de desistir (mais de DESISTENCIA m da própria origem) e ainda tinha o jogador
+# Guarda de regressão (code review do ciclo 1, achado 3): um monstro que acabou de desistir (mais de DESISTENCIA m da própria origem) e ainda tinha o jogador
 # perto voltava a perseguir no quadro seguinte, caía de novo em "desistiu" por não ter se movido, e
 # oscilava "parado"/"perseguindo" a cada quadro sem nunca se mover de fato. A primeira correção
 # (um corte que simplesmente não fazia nada além de DESISTENCIA) trocou a oscilação por uma
@@ -77,6 +76,39 @@ func test_monstro_volta_a_origem_em_vez_de_virar_estatua() -> bool:
 			notou_jogador_de_volta = true
 			break
 	var resultado := entrou_voltando and andou_de_volta and nao_oscilou and notou_jogador_de_volta
+	await _destruir(cena["arena"])
+	return resultado
+
+func test_monstro_dorme_longe_e_acorda_sem_perseguir_direto() -> bool:
+	# Code review do ciclo 1 (item 9): monstro parado e sem o jogador perto suspende a animação
+	# (DISTANCIA_SONO, monstro.gd::_processar_parado) em vez de recalcular o esqueleto à toa.
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var goblin: Monstro = cena["goblin"]
+	goblin.estado = "parado"
+	var base := goblin.global_position
+	jogador.global_position = base + Vector3(Monstro.DISTANCIA_SONO + 5.0, 0.0, 0.0)
+	await _avancar(0.1) # um único "await physics_frame" resume antes do _physics_process da mudança
+	var dormiu := not goblin._anim.active and goblin.estado == "parado"
+	jogador.global_position = base + Vector3(18.0, 0.0, 0.0) # acorda (< 25 m), mas ainda fora da percepção (12 m)
+	await _avancar(0.1)
+	var acordou_sem_perseguir := goblin._anim.active and goblin.estado == "parado"
+	jogador.global_position = base + Vector3(10.0, 0.0, 0.0) # dentro da percepção agora
+	await _avancar(0.1)
+	var passou_a_perseguir := goblin.estado == "perseguindo"
+	# O sono só existe dentro de _processar_parado; "voltando" tem seu próprio ramo no match de
+	# _physics_process e nunca passa por ali, então o retorno à origem não pode travar mesmo com o
+	# jogador longe o bastante para dormir.
+	goblin.estado = "voltando"
+	# Deslocamento pequeno e dentro da malha de navegação da arena (±9,5 m, ver comentário em
+	# test_monstro_volta_a_origem_em_vez_de_virar_estatua): um alvo fora dela deixaria o
+	# NavigationAgent3D sem caminho, e o teste mediria a malha, não o sono.
+	goblin._origem = goblin.global_position + Vector3(-3.0, 0.0, 0.0)
+	jogador.global_position = goblin.global_position + Vector3(Monstro.DISTANCIA_SONO + 5.0, 0.0, 0.0)
+	var distancia_antes := goblin.global_position.distance_to(goblin._origem)
+	await _avancar(0.5)
+	var voltando_anda := goblin.global_position.distance_to(goblin._origem) < distancia_antes - 0.5
+	var resultado := dormiu and acordou_sem_perseguir and passou_a_perseguir and voltando_anda
 	await _destruir(cena["arena"])
 	return resultado
 
@@ -291,12 +323,11 @@ func test_grupo_nao_reaparece_se_membro_longe_do_centro_estiver_na_vista() -> bo
 	await _destruir(cena["arena"])
 	return resultado
 
-# "Saltar deve ser uma defesa que funciona" (achado do autor, 30/12/2026) — o pulo do herói sobe
-# 2 m; o bote do coelho pousa à altura do chão, então um herói ainda no ar quando o coelho pousa
-# deve escapar ileso. Testado a partir do alcance real de uso (3 m), não de 1 m (code review ciclo
-# 1, achado 6d) — e o pouso agora é decidido por contato real com o chão, não por um tempo fixo
-# (achado 6c), então a janela de voo usada aqui é a real (~0,51 s sob a gravidade do projeto), não
-# os 0,3 s antigos.
+# "Saltar deve ser uma defesa que funciona" — o pulo do herói sobe 2 m; o bote do coelho pousa à
+# altura do chão, então um herói ainda no ar quando o coelho pousa deve escapar ileso. Testado a
+# partir do alcance real de uso (3 m), não de 1 m (code review ciclo 1, achado 6d) — e o pouso
+# agora é decidido por contato real com o chão, não por um tempo fixo (achado 6c), então a janela
+# de voo usada aqui é a real (~0,51 s sob a gravidade do projeto), não os 0,3 s antigos.
 
 func test_coelho_salto_erra_se_heroi_pular() -> bool:
 	var cena := await _preparar()
