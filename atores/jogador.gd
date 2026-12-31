@@ -122,7 +122,8 @@ func _ready() -> void:
 	# save real (code review da Tarefa 7, achado 3).
 	if Jogo.partida == null:
 		Jogo.nova(0)
-	_equipar_espada()
+	_espada = montar_espada(_visual)
+	_anexo_mao = _espada.get_parent()
 	_sincronizar_com_partida()
 	vida = vida_maxima
 	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
@@ -142,21 +143,19 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _equipar_espada() -> void:
-	var skel := _visual.find_child("Skeleton3D", true, false) as Skeleton3D
-	if skel == null:
-		return
+## A espada na mão direita de um modelo do herói; o inventário usa em um herói que é só imagem.
+static func montar_espada(modelo: Node3D) -> Espada:
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "J_Bip_R_Hand"
-	skel.add_child(anexo)
-	_anexo_mao = anexo
-	_espada = Espada.new()
+	modelo.find_child("Skeleton3D", true, false).add_child(anexo)
+	var espada_nova := Espada.new()
 	# Na mão, +X aponta para os dedos e -Z para o polegar: a lâmina (+Y da espada) sai do punho pelo
 	# lado do polegar, com o fio voltado para onde os dedos apontam.
 	var lamina := Vector3(sin(INCLINACAO_ESPADA), 0.0, -cos(INCLINACAO_ESPADA))
-	_espada.basis = Basis(Vector3(cos(INCLINACAO_ESPADA), 0.0, sin(INCLINACAO_ESPADA)), lamina, Vector3.UP)
-	_espada.position = Vector3(0.06, -0.02, 0.0) + lamina * 0.08
-	anexo.add_child(_espada)
+	espada_nova.basis = Basis(Vector3(cos(INCLINACAO_ESPADA), 0.0, sin(INCLINACAO_ESPADA)), lamina, Vector3.UP)
+	espada_nova.position = Vector3(0.06, -0.02, 0.0) + lamina * 0.08
+	anexo.add_child(espada_nova)
+	return espada_nova
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0 # sair da cena no meio da câmera lenta do aparo não pode deixar o jogo lento
@@ -165,8 +164,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Jogo.tela_aberta:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
-		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE
+		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE * Config.sensibilidade, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
+		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE * Config.sensibilidade
 	if event.is_action_pressed("leve"):
 		_segurando = 0.0
 		atacar("leve")
