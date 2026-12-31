@@ -81,6 +81,49 @@ func test_monstro_nao_entra_na_cidade() -> bool:
 	await _destruir(mundo)
 	return nunca_entrou
 
+func test_monstro_da_trilha_percebe_jogador_sozinho() -> bool:
+	# Grupo._ready() guarda _jogador uma vez só (get_first_node_in_group); com Firstia/Floresta
+	# antes de Jogador na árvore de mundo.tscn, isso rodava antes do jogador existir, e todo monstro
+	# nascia com _jogador nulo — perseguia sozinho só se alguém chamasse perseguir() na mão (como
+	# este teste fazia antes). Aqui ninguém toca em "estado": o goblin precisa perceber e perseguir
+	# por conta própria, e causar dano de verdade.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var grupo := mundo.get_node("Floresta/GrupoTrilha")
+	var goblin: Monstro = null
+	for filho in grupo.get_children():
+		if filho is Monstro:
+			goblin = filho
+			break
+	jogador.global_position = goblin.global_position + Vector3(5.0, 0.0, 0.0) # dentro de PERCEPCAO (12 m)
+	var vida_antes := jogador.vida
+	await _avancar(6.0)
+	var perseguiu := goblin.estado in ["perseguindo", "preparando", "atacando"]
+	var causou_dano := jogador.vida < vida_antes
+	await _destruir(mundo)
+	return perseguiu and causou_dano
+
+func test_grupos_da_floresta_tem_jogador_valido() -> bool:
+	# Mesma causa do teste acima: confirma que _jogador aponta pro jogador de verdade (não nulo,
+	# não outra instância) em todo grupo que nasce dentro de Floresta, não só na trilha.
+	var cena := await _preparar_mundo()
+	var mundo: Node3D = cena["mundo"]
+	var jogador: Jogador = cena["jogador"]
+	var ok := true
+	for caminho in ["Floresta/GrupoCoelhos", "Floresta/GrupoGoblinsFundo", "Floresta/GrupoBrutosFundo"]:
+		var grupo := mundo.get_node(caminho)
+		var achou_algum := false
+		for filho in grupo.get_children():
+			if filho is Monstro:
+				achou_algum = true
+				if filho._jogador != jogador:
+					ok = false
+		if not achou_algum:
+			ok = false
+	await _destruir(mundo)
+	return ok
+
 func test_queda_volta_ao_chao() -> bool:
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
@@ -93,8 +136,8 @@ func test_queda_volta_ao_chao() -> bool:
 	await _arvore().physics_frame
 	await _arvore().physics_frame
 	var voltou := jogador.global_position.y > -1.0 and jogador.global_position.distance_to(segura) < 1.0
-	# Code review ciclo 2, observação: "sem perder vida" do critério original não era verificado —
-	# hoje nada causa dano de queda, mas o teste não falharia se alguém adicionasse.
+	# "Sem perder vida" do critério original não era verificado de fato — hoje nada causa dano de
+	# queda, mas o teste não falharia se alguém adicionasse.
 	var sem_perder_vida := jogador.vida == vida_antes
 	await _destruir(mundo)
 	return voltou and sem_perder_vida
@@ -135,8 +178,7 @@ func _evento_interagir() -> InputEventAction:
 	return evento
 
 func test_bau_marca_interagir_como_tratado() -> bool:
-	# Code review ciclo 2, achado 7: sem set_input_as_handled, o "E" de interagir podia vazar pra
-	# outros nós depois de abrir o baú.
+	# Sem set_input_as_handled, o "E" de interagir podia vazar pra outros nós depois de abrir o baú.
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var bau: Bau = mundo.get_node("Floresta/BauTrilha")
@@ -148,9 +190,9 @@ func test_bau_marca_interagir_como_tratado() -> bool:
 	return abriu and tratado
 
 func test_bau_trilha_e_rocha_alcancaveis_andando() -> bool:
-	# Code review do ciclo 1: os recuos da muralha (SEGMENTOS_COLISAO) tinham que abrir caminho de
-	# verdade até estes dois, em vez de só encostá-los na trilha. Anda de verdade e interage pela
-	# ação "interagir" (bau._unhandled_input), não chamando abrir() direto.
+	# Os recuos da muralha (SEGMENTOS_COLISAO) precisam abrir caminho de verdade até estes dois, em
+	# vez de só encostá-los na trilha. Anda de verdade e interage pela ação "interagir"
+	# (bau._unhandled_input), não chamando abrir() direto.
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
@@ -216,8 +258,8 @@ func test_bau_vista_exige_pulo_real() -> bool:
 	return nao_chegou_sem_pular and chegou_com_pulo
 
 func test_predios_bloqueiam_o_heroi() -> bool:
-	# Firstia só instanciava os gltf sem corpo de colisão (code review do ciclo 1): o herói
-	# atravessava prédio, poço e carroça. Empurra contra o Market (14,0,20) e a Carroca (10,0,235).
+	# Firstia só instanciava os gltf sem corpo de colisão: o herói atravessava prédio, poço e
+	# carroça. Empurra contra o Market (14,0,20) e a Carroca (10,0,235).
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
@@ -236,63 +278,78 @@ func test_predios_bloqueiam_o_heroi() -> bool:
 	await _destruir(mundo)
 	return market_ok and carroca_ok
 
-func test_telhado_blacksmith_alcancavel_pulando() -> bool:
-	# Code review ciclo 2, achado 4: nenhum telhado era alcançável (o pulo sobe 2,025 m; o mais
-	# baixo dos prédios tinha 3,32 m de topo). Dois degraus reais (CaixaBlacksmithA/B) mais um
-	# anexo encostado no Blacksmith (TelhadoBlacksmith) — cada subida <= 1,6 m, pulada de verdade.
+func test_telhado_homeA_alcancavel_pulando() -> bool:
+	# O telhado do Blacksmith era um anexo solto no ar (sem conexão com o prédio) e a caixa de apoio
+	# não tinha nada embaixo — ambos flutuavam de verdade, não só "pareciam" flutuar. Substituídos
+	# pelo telhado de HomeA, com colisão tirada da própria malha (Mundo._construir_telhado_homeA,
+	# create_trimesh_shape) em vez de uma caixa inventada: os pés encostam na telha visível. Dois
+	# degraus reais (DegrauHomeA1/2, cada subida <= 1,6 m) levam até a beirada leste, de onde um
+	# segundo pulo já pousa na malha do telhado (medido entre 44,4° e 47,7° — ver jogador.gd,
+	# floor_max_angle).
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
 	var firstia: Node3D = mundo.get_node("Firstia")
-	var telhado: Node3D = firstia.get_node("TelhadoBlacksmith")
+	var degrau1: Node3D = firstia.get_node("DegrauHomeA1")
+	var degrau2: Node3D = firstia.get_node("DegrauHomeA2")
+	var space_state := jogador.get_world_3d().direct_space_state
 
-	# Chão -> CaixaA (topo y=1,5).
-	jogador.global_position = Vector3(17.3, 0.0, -3.5)
+	# Cada degrau precisa estar genuinamente apoiado (chão ou a caixa de baixo), não flutuando: raio
+	# para baixo a partir de perto da base de cada um.
+	var apoiada := func(caixa: Node3D) -> bool:
+		var meia_altura: float = (caixa.get_node("CollisionShape3D").shape as BoxShape3D).size.y / 2.0
+		var base := caixa.global_position + Vector3(0, -meia_altura + 0.05, 0)
+		var r := space_state.intersect_ray(PhysicsRayQueryParameters3D.create(base, base + Vector3(0, -0.3, 0)))
+		return not r.is_empty()
+	var degraus_apoiados: bool = apoiada.call(degrau1) and apoiada.call(degrau2)
+
+	# Chão -> topo dos dois degraus empilhados (mesma pegada em x/z: um pulo só já limpa os dois).
+	jogador.global_position = Vector3(-9.5, 0.0, -8.0)
 	jogador.velocity = Vector3.ZERO
-	Input.action_press("tras")
+	Input.action_press("esquerda")
 	await _avancar(2.0 / Jogador.VELOCIDADE_ANDAR)
 	jogador.pular()
 	await _avancar(0.6)
-	Input.action_release("tras")
+	Input.action_release("esquerda")
 	await _avancar(0.4)
-	var subiu_a := jogador.global_position.y > 1.2
+	var subiu_nos_degraus := jogador.global_position.y > 1.2
 
-	# CaixaA -> CaixaB (topo y=3,0): pula logo ao chegar, antes de andar até a borda (a caixa só
-	# tem 1,4 m de fundo e o pouso da etapa anterior já deixa pouca sobra).
+	# Degraus -> telhado de verdade (a malha, não uma caixa): mesma técnica, pulo curto.
 	jogador.velocity.x = 0.0
 	jogador.velocity.z = 0.0
-	Input.action_press("tras")
-	await _avancar(0.05)
+	Input.action_press("esquerda")
+	await _avancar(0.1)
 	jogador.pular()
 	await _avancar(0.6)
-	Input.action_release("tras")
+	Input.action_release("esquerda")
 	await _avancar(0.4)
-	var subiu_b := jogador.global_position.y > 2.7
+	var chegou_ao_telhado := jogador.global_position.y > 1.6 and jogador.is_on_floor()
 
-	# CaixaB -> TelhadoBlacksmith (topo y=3,92): mesma técnica.
-	Input.action_press("tras")
-	await _avancar(0.05)
-	jogador.pular()
-	await _avancar(0.55)
-	Input.action_release("tras")
-	await _avancar(0.4)
-	var chegou_ao_telhado := jogador.global_position.y > 3.5 and jogador.global_position.distance_to(telhado.position) < 2.0
+	# Parado 1 s: sem escorregar nem tremer (floor_max_angle cobre a inclinação real medida).
+	var pos_antes := jogador.global_position
+	await _avancar(1.0)
+	var ficou_parado := jogador.global_position.distance_to(pos_antes) < 0.05 and jogador.is_on_floor()
 
-	# De lá não dá pra sair por cima da muralha (17,3 m em x, a mais de 14 m do muro leste em
-	# x=32, bem abaixo dos 6 m dele) nem ficar preso — andar pra qualquer lado derruba de volta ao
-	# chão em vez de travar em algum lugar.
+	# Raio para baixo a partir dos pés: tem superfície de verdade logo abaixo, e é o telhado (o
+	# StaticBody3D criado por _construir_telhado_homeA), não o chão plano do mundo.
+	var raio_pes := space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		jogador.global_position + Vector3(0, 0.2, 0), jogador.global_position + Vector3(0, -1.0, 0)))
+	var pes_na_telha: bool = not raio_pes.is_empty() and raio_pes["collider"].name == "TelhadoHomeA"
+
+	# Desce andando sem ficar preso.
 	Input.action_press("direita")
-	await _avancar(2.0)
+	await _avancar(3.0)
 	Input.action_release("direita")
-	var nao_ficou_preso := jogador.global_position.y < 1.0 and jogador.global_position.x < Mundo.CIDADE_MAX_X
+	var desceu_sem_ficar_preso := jogador.global_position.y < 0.6
 
 	await _destruir(mundo)
-	return subiu_a and subiu_b and chegou_ao_telhado and nao_ficou_preso
+	return (degraus_apoiados and subiu_nos_degraus and chegou_ao_telhado and ficou_parado
+		and pes_na_telha and desceu_sem_ficar_preso)
 
 func test_camera_ignora_muro_invisivel() -> bool:
-	# Code review ciclo 2, achado 6: a câmera (SpringArm3D) testava a mesma camada 1 dos muros
-	# invisíveis e encostava num obstáculo que não existe visualmente, andando colado a ele. Camada
-	# 2 (Mundo.CAMADA_MURO_INVISIVEL) tira os muros do alcance padrão da câmera sem tirar do
+	# A câmera (SpringArm3D) testava a mesma camada 1 dos muros invisíveis e encostava num
+	# obstáculo que não existe visualmente, andando colado a ele. Camada 2
+	# (Mundo.CAMADA_MURO_INVISIVEL) tira os muros do alcance padrão da câmera sem tirar do
 	# jogador/monstro (collision_mask alargado em jogador.gd/monstro.gd).
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
@@ -342,16 +399,16 @@ func test_espaco_para_comecar_nunca_sobrescreve() -> bool:
 	var mundo: Mundo = Mundo.new()
 	var novo_jogo := mundo._espaco_para_comecar([]) == Jogo.ESPACO_MINIMO
 	var pula_ilegivel := mundo._espaco_para_comecar([1]) == 2
-	# "Todos ilegíveis" (code review ciclo 2, achado 3): os três têm algum arquivo (principal ou
-	# .bak) mas nenhum carregou — nenhum espaço é seguro, toca sem salvar.
+	# "Todos ilegíveis": os três têm algum arquivo (principal ou .bak) mas nenhum carregou — nenhum
+	# espaço é seguro, toca sem salvar.
 	var sem_salvamento := mundo._espaco_para_comecar([1, 2, 3]) == 0
 	mundo.free()
 	return novo_jogo and pula_ilegivel and sem_salvamento
 
 func test_carrega_primeiro_disponivel_pula_ilegivel_e_para_no_bom() -> bool:
-	# Code review ciclo 2, achado 3: a versão antiga só tentava o espaço 1, e só se o arquivo
-	# principal dele existisse — ignorando o .bak (Salvamento.carregar já cobre) e os espaços 2/3.
-	# Callable injetado em vez de Jogo.carregar: cobre "só .bak" (carregar(1) simplesmente devolve
+	# A versão antiga só tentava o espaço 1, e só se o arquivo principal dele existisse —
+	# ignorando o .bak (Salvamento.carregar já cobre) e os espaços 2/3. Callable injetado em vez de
+	# Jogo.carregar: cobre "só .bak" (carregar(1) simplesmente devolve
 	# true, do jeito que Jogo.carregar/Salvamento.carregar já fariam de verdade) e "1 ilegível com 2
 	# bom" sem tocar em nenhum user://espaco_*.json real.
 	var mundo: Mundo = Mundo.new()
@@ -377,8 +434,8 @@ func test_carrega_primeiro_disponivel_pula_ilegivel_e_para_no_bom() -> bool:
 	return carregou and parou_no_2 and carregou_so_bak and parou_no_1 and nenhum_carregou and tentou_os_tres
 
 func test_relogio_avanca_jogando_de_verdade() -> bool:
-	# Code review ciclo 2, achado 1: só o _physics_process de Mundo avança o relógio agora, e só
-	# quando current_scene == self (mesma guarda do F4 e da decisão de espaço) — por isso o teste
+	# Só o _physics_process de Mundo avança o relógio agora, e só quando current_scene == self
+	# (mesma guarda do F4 e da decisão de espaço) — por isso o teste
 	# precisa tornar o mundo a cena de verdade em vez de chamar relogio.avancar() direto.
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
@@ -420,16 +477,16 @@ func test_derrota_volta_a_pousada() -> bool:
 	var vida_ok := jogador.vida == jogador.vida_maxima
 	var pousada: Vector3 = mundo.get_node("Firstia/PontoPousada").global_position
 	var posicao_ok := jogador.global_position.distance_to(pousada) < 0.5
-	# Code review ciclo 2, achado 2: com o HUD vinculado, a barra de vida precisa voltar a cheia
-	# depois da derrota (curar_completamente já emite vida_mudou — só faltava alguém escutando).
+	# Com o HUD vinculado, a barra de vida precisa voltar a cheia depois da derrota
+	# (curar_completamente já emite vida_mudou — só faltava alguém escutando).
 	await _arvore().process_frame
 	var barra_cheia_ok := hud._barra_vida.value == hud._barra_vida.max_value
 	await _destruir(mundo)
 	return ouro_ok and vida_ok and posicao_ok and barra_cheia_ok
 
 func test_hud_vinculado_ao_jogador_no_mundo() -> bool:
-	# Code review ciclo 2, achado 2: HUD.vincular() só era chamado em arena.gd — no mundo o HUD
-	# ficava com _jogador nulo pra sempre (hud.gd:111-113), a barra de vida sempre cheia e o
+	# HUD.vincular() só era chamado em arena.gd — no mundo o HUD ficava com _jogador nulo pra
+	# sempre (hud.gd:111-113), a barra de vida sempre cheia e o
 	# clarão de dano nunca disparava, por mais que o jogador apanhasse de verdade.
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
