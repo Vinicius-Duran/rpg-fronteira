@@ -9,30 +9,30 @@ albedo_color = Color(0.32, 0.5, 0.26, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_borda"]
 material = SubResource("StandardMaterial3D_borda")
-size = Vector3(26, 0.4, 115)
+size = Vector3(90, 0.4, 115)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_borda"]
-size = Vector3(26, 0.4, 115)
+size = Vector3(90, 0.4, 115)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fundo"]
 albedo_color = Color(0.22, 0.4, 0.22, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_fundo"]
 material = SubResource("StandardMaterial3D_fundo")
-size = Vector3(40, 0.4, 140)
+size = Vector3(110, 0.4, 140)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_fundo"]
-size = Vector3(40, 0.4, 140)
+size = Vector3(110, 0.4, 140)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_clareira"]
 albedo_color = Color(0.4, 0.58, 0.3, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_clareira"]
 material = SubResource("StandardMaterial3D_clareira")
-size = Vector3(72, 0.4, 55)
+size = Vector3(140, 0.4, 55)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_clareira"]
-size = Vector3(72, 0.4, 55)
+size = Vector3(140, 0.4, 55)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pedra"]
 albedo_color = Color(0.45, 0.44, 0.42, 1)
@@ -89,7 +89,7 @@ nome_grupo = "trilha"
 [node name="GrupoCoelhos" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 90)
 script = ExtResource("1_grupo")
-ids = Array[String](["coelho", "coelho", "coelho"])
+ids = Array[String](["coelho", "coelho", "coelho", "coelho", "coelho"])
 nome_grupo = "coelhos_borda"
 
 [node name="GrupoGoblinsFundo" type="Node3D" parent="."]
