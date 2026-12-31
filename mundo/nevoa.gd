@@ -18,13 +18,14 @@ var estado: String = "esperando" # esperando, chegando, cacando, despedindo, enc
 var encontro: EncontroLycaon
 
 var _apresentado: bool = false
+var _dia_da_cacada: int = -1
 var _dia_reconhecido: int = -1
 var _forca: float = 0.0
 var _dissipar: float = 0.0
 var _camadas: Array[MeshInstance3D] = []
 var _lua: SpotLight3D
 var _parede: CollisionShape3D
-var _braco: float
+var _recuo: float = 0.0
 var _tween_braco: Tween
 
 @onready var lycaon: Lycaon = $Lycaon
@@ -32,8 +33,6 @@ var _tween_braco: Tween
 func _ready() -> void:
 	super._ready()
 	lycaon.centro = global_position
-	if _jogador:
-		_braco = _jogador._braco.spring_length
 	_montar()
 
 func _physics_process(delta: float) -> void:
@@ -72,7 +71,17 @@ func _recuar_camera(metros: float) -> void:
 	if _tween_braco: # entrou e saiu depressa: a volta parte de onde a ida estava
 		_tween_braco.kill()
 	_tween_braco = create_tween()
-	_tween_braco.tween_property(_jogador._braco, "spring_length", _braco + metros, 1.0).set_trans(Tween.TRANS_SINE)
+	_tween_braco.tween_method(_por_recuo, _recuo, metros, 1.0).set_trans(Tween.TRANS_SINE)
+
+func _por_recuo(metros: float) -> void:
+	_recuo = metros
+	_jogador.recuar_camera("nevoa", metros)
+
+## Onde o jogador está no chão, mesmo no meio de um pulo.
+func _pes_do_jogador() -> Vector3:
+	var ponto := _jogador.global_position
+	ponto.y = lycaon._chao(ponto, ponto.y)
+	return ponto
 
 ## De noite, menos na noite em que ele já reconheceu o jogador. Uma caçada em curso atravessa o amanhecer.
 func _ha_nevoa() -> bool:
@@ -83,6 +92,7 @@ func _progresso() -> float:
 
 func _comecar() -> void:
 	encontro = EncontroLycaon.new()
+	_dia_da_cacada = Jogo.partida.relogio.dia
 	_recuar_camera(RECUO_CAMERA)
 	Som.musica_de_luta("chefe")
 	estado = "chegando"
@@ -102,7 +112,7 @@ func _comecar() -> void:
 
 ## Primeiro os olhos no escuro, depois o tamanho dele.
 func _apresentar(direcao: Vector3) -> void:
-	var heroi := _jogador.global_position
+	var heroi := _pes_do_jogador()
 	var lado := direcao.cross(Vector3.UP)
 	_virar_heroi(lycaon.global_position)
 	lycaon.andar_ate(heroi + direcao * 8.5, 2.6)
@@ -129,10 +139,10 @@ func _encerrar() -> void:
 func _reconhecer() -> void:
 	estado = "despedindo"
 	Som.musica_de_luta("")
-	_dia_reconhecido = Jogo.partida.relogio.dia
+	_dia_reconhecido = _dia_da_cacada # pode ter amanhecido no meio
 	var liberadas := _registrar_feitos(["sobreviveu"], lycaon.id)
 	lycaon.assistir()
-	var heroi := _jogador.global_position
+	var heroi := _pes_do_jogador()
 	var direcao := (global_position - heroi).slide(Vector3.UP)
 	direcao = direcao.normalized() if direcao.length() > 1.0 else Vector3.BACK
 	var lado := direcao.cross(Vector3.UP)
