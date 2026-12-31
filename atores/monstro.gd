@@ -56,7 +56,7 @@ var _dados: Dictionary
 var _origem: Vector3
 var _tempo_estado: float = 0.0
 var _quadro_da_rota: int = 0
-var _vez_na_fila: int = -1 # tique reservado para refazer a rota; -1 = não pediu
+var _vez_na_fila: int = -1 # tique reservado para refazer a rota; no passado = usado ou perdido
 static var _proxima_vez: int = 0
 var _tempo_paralisia: float = 0.0
 var _tempo_desaceleracao: float = 0.0
@@ -454,13 +454,12 @@ func _mover_para(alvo: Vector3) -> void:
 	var desvio := alvo.distance_squared_to(_nav.target_position)
 	if desvio > 36.0 or (desvio > 0.04 and tique >= _quadro_da_rota):
 		# Uma rota por tique entre todos os monstros, por ordem de chegada: um grupo que acorda junto não trava o quadro.
-		if _vez_na_fila < 0:
+		if _vez_na_fila < tique:
 			_vez_na_fila = maxi(tique, _proxima_vez)
 			_proxima_vez = _vez_na_fila + 1
-		if tique >= _vez_na_fila:
+		if tique == _vez_na_fila:
 			_nav.target_position = alvo
 			_quadro_da_rota = tique + 15
-			_vez_na_fila = -1
 	var proximo := _nav.get_next_path_position()
 	var direcao := proximo - global_position
 	direcao.y = 0.0

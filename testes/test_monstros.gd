@@ -484,6 +484,9 @@ func test_monstro_dormindo_ainda_cai_e_empurrado_se_move_e_percebe() -> bool:
 	var caindo := goblin.global_position.y
 	await _avancar(1.5)
 	var pousou := caindo > 0.5 and caindo < 3.0 and absf(goblin.global_position.y) < 0.1 and goblin._dormindo()
+	goblin.velocity.x = 1.0 # um tique simulado de quem está parado zeraria isto
+	await _avancar(0.1)
+	var pulou_a_fisica := goblin.velocity.x == 1.0
 	goblin.erguer(2.0)
 	await _avancar(0.3)
 	var subiu := goblin.global_position.y > 1.0
@@ -497,7 +500,7 @@ func test_monstro_dormindo_ainda_cai_e_empurrado_se_move_e_percebe() -> bool:
 	await _avancar(0.1)
 	var percebeu := goblin.estado == "perseguindo"
 	await _destruir(cena["arena"])
-	return pousou and subiu and voltou_ao_chao and andou and percebeu
+	return pousou and pulou_a_fisica and subiu and voltou_ao_chao and andou and percebeu
 
 # Oito acordando juntos calculavam oito rotas no mesmo tique (mais de 8 ms na mata).
 func test_monstros_que_acordam_juntos_calculam_uma_rota_por_tique() -> bool:
@@ -513,6 +516,7 @@ func test_monstros_que_acordam_juntos_calculam_uma_rota_por_tique() -> bool:
 		monstros[i].global_position = Vector3(sin(TAU * i / 8.0), 0.0, cos(TAU * i / 8.0)) * 8.0
 		monstros[i]._origem = monstros[i].global_position
 		monstros[i].estado = "parado"
+		monstros[i]._vez_na_fila = 1 # reserva perdida (paralisado antes de usá-la) não fura a fila
 	var inicio := Engine.get_physics_frames()
 	var rotas := {} # tique -> quem calculou rota nele
 	for i in 60:
