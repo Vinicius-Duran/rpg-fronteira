@@ -7,16 +7,18 @@ extends SceneTree
 
 const TAMANHO := Vector2i(1920, 1080)
 const META_MS := 1000.0 / 60.0
-const AQUECIMENTO := 5.0 # sombreadores e texturas do primeiro olhar não contam
+const AQUECIMENTO := 10.0 # uma volta inteira: sombreadores e texturas do primeiro olhar não contam
 const VOLTA := 20.0 # segundos por volta da câmera
 const MONSTROS := ["goblin", "goblin", "goblin", "goblin", "coelho", "coelho", "bruto", "bruto"]
 const CENAS := {"goblin": "res://atores/monstro.tscn", "coelho": "res://atores/coelho.tscn", "bruto": "res://atores/bruto.tscn"}
-const NO_FUNDO := Vector3(0.0, 0.0, 220.0)
+const DENTRO_DA_MATA := 30.0 # metros além do começo do fundo da floresta
 const NA_PRACA := Vector3(0.0, 0.0, 8.0)
 const RAIO := 6.0
 const MEIO_DA_NOITE := 960.0
 
 var _monstros: Array[Node] = []
+var _sempre_ativos: Array[Node] = []
+var _minimo_ativos := 0
 
 
 func _initialize() -> void:
@@ -34,28 +36,38 @@ func _initialize() -> void:
 	await process_frame
 	var jogador: Node3D = mundo.get_node("Jogador")
 	jogador.invulneravel = true
-	jogador.global_position = NO_FUNDO if modo == "floresta" else NA_PRACA
+	jogador.global_position = _no_chao(mundo, Vector3(0.0, 0.0, mundo.Z_FUNDO + DENTRO_DA_MATA) if modo == "floresta" else NA_PRACA)
 	if modo == "floresta":
-		_cercar(mundo)
+		_cercar(mundo, jogador.global_position)
 	else:
 		root.get_node("Jogo").partida.relogio.segundos = MEIO_DA_NOITE
 	var pivo := jogador.find_child("CameraPivot", true, false) as Node3D
-	await _rodar(pivo, AQUECIMENTO)
-	var tempos := await _rodar(pivo, segundos)
+	await _rodar(pivo, AQUECIMENTO, AQUECIMENTO)
+	_sempre_ativos = _monstros.filter(_ativo)
+	_minimo_ativos = _sempre_ativos.size()
+	var tempos := await _rodar(pivo, segundos, VOLTA)
 	_relatar(modo, tempos)
 	quit()
 
 
-func _cercar(mundo: Node3D) -> void:
+func _no_chao(mundo: Node3D, ponto: Vector3) -> Vector3:
+	return Vector3(ponto.x, mundo.altura_em(ponto.x, ponto.z), ponto.z)
+
+
+func _ativo(monstro: Node) -> bool:
+	return monstro.estado not in ["parado", "voltando", "morto"]
+
+
+func _cercar(mundo: Node3D, centro: Vector3) -> void:
 	for i in MONSTROS.size():
 		var monstro: Node3D = load(CENAS[MONSTROS[i]]).instantiate()
-		monstro.position = NO_FUNDO + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / MONSTROS.size()) * RAIO
+		monstro.position = _no_chao(mundo, centro + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / MONSTROS.size()) * RAIO)
 		mundo.add_child(monstro)
 		_monstros.append(monstro)
 
 
 ## Duração de cada quadro, em ms.
-func _rodar(pivo: Node3D, segundos: float) -> PackedFloat64Array:
+func _rodar(pivo: Node3D, segundos: float, volta: float) -> PackedFloat64Array:
 	var tempos := PackedFloat64Array()
 	var antes := Time.get_ticks_usec()
 	var fim := antes + int(segundos * 1e6)
@@ -63,7 +75,9 @@ func _rodar(pivo: Node3D, segundos: float) -> PackedFloat64Array:
 		await process_frame
 		var agora := Time.get_ticks_usec()
 		tempos.append((agora - antes) / 1000.0)
-		pivo.rotation.y += TAU * (agora - antes) / 1e6 / VOLTA
+		pivo.rotation.y += TAU * (agora - antes) / 1e6 / volta
+		_minimo_ativos = mini(_minimo_ativos, _monstros.filter(_ativo).size())
+		_sempre_ativos = _sempre_ativos.filter(_ativo)
 		antes = agora
 	return tempos
 
@@ -76,8 +90,7 @@ func _relatar(modo: String, tempos: PackedFloat64Array) -> void:
 		acima += int(t > META_MS)
 	tempos.sort()
 	var p99 := tempos[ceili(tempos.size() * 0.99) - 1]
-	var ativos := _monstros.filter(func(m: Node) -> bool: return m.estado not in ["parado", "voltando", "morto"]).size()
 	print("%s, %s, %dx%d" % [modo, RenderingServer.get_video_adapter_name(), root.size.x, root.size.y])
-	print("monstros ativos: %d; moradores: %d" % [ativos, get_nodes_in_group("moradores").size()])
+	print("monstros ativos do começo ao fim: %d de %d (mínimo ao mesmo tempo: %d); moradores: %d" % [_sempre_ativos.size(), _monstros.size(), _minimo_ativos, get_nodes_in_group("moradores").size()])
 	print("%d quadros em %.1f s; média %.2f ms; pior %.2f ms" % [tempos.size(), total / 1000.0, total / tempos.size(), tempos[-1]])
 	print("99%% dos quadros em até %.2f ms (meta %.1f): %s; acima da meta: %.2f%%" % [p99, META_MS, "cumpre" if p99 <= META_MS else "NÃO cumpre", 100.0 * acima / tempos.size()])

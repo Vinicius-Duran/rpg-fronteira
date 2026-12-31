@@ -283,6 +283,9 @@ func test_nao_conversa_pelos_fundos_da_loja() -> bool:
 		await _arvore().physics_frame
 	var aviso: Interacao = mundo.get_node("HUD")._interacao
 	var jogador: Jogador = mundo.get_node("%Jogador")
+	for morador: Node in mundo.get_node("Moradores").get_children():
+		if morador is Morador and morador.rota: # quem passa pela rua de trás é sorteado, e com ele se conversa
+			morador.remove_from_group("interagiveis")
 	var tudo := true
 	for caso: Array in [["alquimista", 2.1], ["armeiro", 2.2]]: # distância até a rua de trás
 		var dono: Morador = mundo.get_node("Moradores/" + caso[0])
@@ -367,3 +370,40 @@ func test_morador_barra_o_heroi_sem_espremer_a_camera() -> bool:
 	nina.free()
 	await _destruir(jogador)
 	return ok
+
+## O recuo pedido pela névoa ou pelo Kamehameha atravessa a conversa, e a parede continua encurtando a câmera.
+func test_recuo_da_camera_convive_com_conversa_e_parede() -> bool:
+	var jogador := await _jogador()
+	var braco: SpringArm3D = jogador._braco
+	var base := braco.spring_length
+	jogador.recuar_camera("teste", 2.8)
+	var nina := Morador.criar("camponesa")
+	nina.position = Vector3(0, 0, -2)
+	_arvore().root.add_child(nina)
+	await _arvore().physics_frame
+	var tela := Conversa.abrir(nina)
+	var na_conversa := not jogador._camera.is_current() and is_equal_approx(braco.spring_length, base + 2.8)
+	tela.fechar()
+	var depois := jogador._camera.is_current() and is_equal_approx(braco.spring_length, base + 2.8)
+	for i in 3:
+		await _arvore().physics_frame
+	var livre := braco.get_hit_length()
+	var parede := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(20.0, 20.0, 0.5)
+	parede.add_child(forma)
+	_arvore().root.add_child(parede)
+	parede.global_transform = Transform3D(braco.global_basis, braco.global_position + braco.global_basis.z * 2.5)
+	for i in 3:
+		await _arvore().physics_frame
+	var apertada := braco.get_hit_length()
+	jogador.recuar_camera("teste", 0.0)
+	var voltou := is_equal_approx(braco.spring_length, base)
+	await _destruir(parede)
+	await _destruir(nina)
+	await _destruir(jogador)
+	if not (na_conversa and depois and voltou and livre > base and apertada < 2.5):
+		print("conversa ", na_conversa, " depois ", depois, " voltou ", voltou, " livre ", livre, " apertada ", apertada)
+		return false
+	return true
