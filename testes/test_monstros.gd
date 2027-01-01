@@ -88,7 +88,7 @@ func test_monstro_dorme_longe_e_acorda_sem_perseguir_direto() -> bool:
 	goblin.estado = "parado"
 	var base := goblin.global_position
 	jogador.global_position = base + Vector3(Monstro.DISTANCIA_SONO + 5.0, 0.0, 0.0)
-	await _avancar(0.1) # um único "await physics_frame" resume antes do _physics_process da mudança
+	await _avancar(Monstro.TEMPO_ATE_DORMIR + 0.3)
 	var dormiu := not goblin._anim.active and goblin.estado == "parado"
 	jogador.global_position = base + Vector3(18.0, 0.0, 0.0) # acorda (< 25 m), mas ainda fora da percepção (12 m)
 	await _avancar(0.1)
@@ -112,6 +112,47 @@ func test_monstro_dorme_longe_e_acorda_sem_perseguir_direto() -> bool:
 	await _destruir(cena["arena"])
 	return resultado
 
+func _dormiu_na_pose_de_idle(goblin: Monstro) -> bool:
+	return not goblin._anim.active and goblin._anim.current_animation == "Idle" \
+		and goblin._anim.current_animation_position >= Monstro.TEMPO_ATE_DORMIR
+
+func test_quem_volta_a_origem_so_dorme_em_idle() -> bool:
+	# Chegava correndo, virava "parado" e congelava no meio da passada, à vista até 80 m.
+	var cena := await _preparar()
+	var goblin: Monstro = cena["goblin"]
+	cena["jogador"].global_position = goblin.global_position + Vector3(Monstro.DISTANCIA_SONO + 15.0, 0.0, 0.0)
+	goblin._origem = goblin.global_position + Vector3(-3.0, 0.0, 0.0)
+	goblin.estado = "voltando"
+	await _avancar(0.2)
+	var correu := goblin._anim.current_animation == "Running_A"
+	var acordado_ao_chegar := false
+	for i in 300:
+		await _arvore().physics_frame
+		if goblin.estado == "parado":
+			acordado_ao_chegar = goblin._anim.active
+			break
+	await _avancar(Monstro.TEMPO_ATE_DORMIR + 0.3)
+	var ok := correu and acordado_ao_chegar and _dormiu_na_pose_de_idle(goblin)
+	await _destruir(cena["arena"])
+	return ok
+
+func test_quem_nasce_longe_so_dorme_depois_da_primeira_pose() -> bool:
+	var cena := await _preparar()
+	cena["goblin"].free()
+	cena["jogador"].set_physics_process(false)
+	cena["jogador"].global_position = Vector3(0.0, 0.0, Monstro.DISTANCIA_SONO + 15.0)
+	var goblin: Monstro = (load("res://atores/monstro.tscn") as PackedScene).instantiate()
+	_arvore().root.add_child(goblin)
+	var esqueleto: Skeleton3D = goblin._visual.find_child("Skeleton3D", true, false)
+	var osso := esqueleto.find_bone("upperarm.l")
+	var de_fabrica := esqueleto.get_bone_rest(osso).basis.get_rotation_quaternion()
+	await _avancar(Monstro.TEMPO_ATE_DORMIR + 0.5)
+	var saiu_da_pose_de_fabrica := esqueleto.get_bone_pose_rotation(osso).angle_to(de_fabrica) > 0.1
+	var ok := _dormiu_na_pose_de_idle(goblin) and saiu_da_pose_de_fabrica
+	goblin.free()
+	await _destruir(cena["arena"])
+	return ok
+
 func test_golpe_de_longe_acorda_a_animacao() -> bool:
 	# Dormindo, o esqueleto inteiro para junto com a animação; morto por uma habilidade a mais de 25 m,
 	# o goblin tem de cair em vez de continuar de pé.
@@ -119,7 +160,7 @@ func test_golpe_de_longe_acorda_a_animacao() -> bool:
 	var goblin: Monstro = cena["goblin"]
 	goblin.estado = "parado"
 	cena["jogador"].global_position = goblin.global_position + Vector3(Monstro.DISTANCIA_SONO + 5.0, 0.0, 0.0)
-	await _avancar(0.1)
+	await _avancar(Monstro.TEMPO_ATE_DORMIR + 0.3)
 	var esqueleto := goblin._visual.find_child("Skeleton3D", true, false)
 	var dormiu := not goblin._anim.active and not esqueleto.can_process()
 	goblin.receber_golpe(goblin.vida, cena["jogador"], true)

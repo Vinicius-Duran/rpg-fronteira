@@ -169,7 +169,7 @@ func recomecar() -> void:
 		_coroa_caida.queue_free()
 		_coroa_caida = null
 	(_pecas["postura"] as Postura).influence = 1.0
-	_anim.active = true
+	_animar(true)
 	_anim.speed_scale = 1.0
 	_visual.rotation = Vector3.ZERO
 	_tocar_animacao("Sit_Chair_Idle", true)
