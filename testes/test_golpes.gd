@@ -130,9 +130,16 @@ func test_goblin_pisca_no_impacto() -> bool:
 	var goblin: Monstro = cena["goblin"]
 	goblin.paralisar(99.0)
 	jogador.alvo = goblin
+	var vida_antes := goblin.vida
 	jogador.atacar("leve")
-	await _avancar(0.3)
-	var resultado := goblin._tempo_flash > 0.0
+	# O piscar se apaga pelo tempo real do quadro: um quadro lento o zeraria antes de um olhar com hora
+	# marcada. process_frame vem depois da física e antes de _process, com o piscar ainda inteiro.
+	var piscou_antes_da_hora := false
+	var limite := Engine.get_physics_frames() + 60
+	while goblin.vida == vida_antes and Engine.get_physics_frames() < limite:
+		piscou_antes_da_hora = piscou_antes_da_hora or goblin._tempo_flash > 0.0
+		await _arvore().process_frame
+	var resultado := goblin.vida < vida_antes and goblin._tempo_flash > 0.0 and not piscou_antes_da_hora
 	await _destruir(cena["arena"])
 	return resultado
 

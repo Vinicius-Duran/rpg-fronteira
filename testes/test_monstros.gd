@@ -469,3 +469,66 @@ func test_bruto_golpeado_na_volta_revida() -> bool:
 	var resultado := bruto.estado == "perseguindo"
 	await _destruir(cena["arena"])
 	return resultado
+
+# Quem dorme no chão pula o tique inteiro (Monstro._dormindo): nada pode ficar pendurado no ar,
+# insensível a um empurrão ou surdo ao herói por causa disso.
+func test_monstro_dormindo_ainda_cai_e_empurrado_se_move_e_percebe() -> bool:
+	var cena := await _preparar()
+	var goblin: Monstro = cena["goblin"]
+	var jogador: Jogador = cena["jogador"]
+	jogador.set_physics_process(false)
+	jogador.global_position = Vector3(0.0, 0.0, Monstro.DISTANCIA_SONO + 15.0)
+	goblin.global_position = Vector3(0.0, 3.0, 0.0)
+	goblin.estado = "parado"
+	await _avancar(0.2)
+	var caindo := goblin.global_position.y
+	await _avancar(1.5)
+	var pousou := caindo > 0.5 and caindo < 3.0 and absf(goblin.global_position.y) < 0.1 and goblin._dormindo()
+	goblin.velocity.x = 1.0 # um tique simulado de quem está parado zeraria isto
+	await _avancar(0.1)
+	var pulou_a_fisica := goblin.velocity.x == 1.0
+	goblin.erguer(2.0)
+	await _avancar(0.3)
+	var subiu := goblin.global_position.y > 1.0
+	await _avancar(1.5)
+	var voltou_ao_chao := absf(goblin.global_position.y) < 0.1 and goblin._dormindo()
+	var antes := goblin.global_position
+	goblin.empurrar(Vector3(6.0, 0.0, 0.0))
+	await _avancar(1.0)
+	var andou := goblin.global_position.x - antes.x > 0.3
+	jogador.global_position = goblin.global_position + Vector3(0.0, 0.0, Monstro.PERCEPCAO - 2.0)
+	await _avancar(0.1)
+	var percebeu := goblin.estado == "perseguindo"
+	await _destruir(cena["arena"])
+	return pousou and pulou_a_fisica and subiu and voltou_ao_chao and andou and percebeu
+
+# Oito acordando juntos calculavam oito rotas no mesmo tique (mais de 8 ms na mata).
+func test_monstros_que_acordam_juntos_calculam_uma_rota_por_tique() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	jogador.set_physics_process(false)
+	jogador.global_position = Vector3(1.0, 0.0, 0.0)
+	var monstros: Array[Monstro] = [cena["goblin"]]
+	for i in 7:
+		monstros.append(load("res://atores/monstro.tscn").instantiate())
+		cena["arena"].add_child(monstros[-1])
+	for i in 8:
+		monstros[i].global_position = Vector3(sin(TAU * i / 8.0), 0.0, cos(TAU * i / 8.0)) * 8.0
+		monstros[i]._origem = monstros[i].global_position
+		monstros[i].estado = "parado"
+		monstros[i]._vez_na_fila = 1 # reserva perdida (paralisado antes de usá-la) não fura a fila
+	var inicio := Engine.get_physics_frames()
+	var rotas := {} # tique -> quem calculou rota nele
+	for i in 60:
+		await _arvore().physics_frame
+		for monstro in monstros:
+			if monstro._quadro_da_rota > 0: # tique da última rota + 15
+				rotas.get_or_add(monstro._quadro_da_rota - 15, {})[monstro] = true
+	var uma_por_tique: bool = rotas.values().all(func(quem: Dictionary) -> bool: return quem.size() == 1)
+	var atendidos := {}
+	for tique: int in rotas:
+		if tique - inicio <= 10:
+			atendidos.merge(rotas[tique])
+	var andaram := monstros.all(func(m: Monstro) -> bool: return m.global_position.distance_to(m._origem) > 0.5)
+	await _destruir(cena["arena"])
+	return uma_por_tique and atendidos.size() == 8 and andaram
