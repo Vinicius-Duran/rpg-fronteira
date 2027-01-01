@@ -203,7 +203,9 @@ estradas = []
 for c in DADOS["caminhos"]:
     a, b = CIDADE[c["liga"][0]]["pos"], CIDADE[c["liga"][1]]["pos"]
     estradas += [(px(p)[0] * E, px(p)[1] * E) for p in curva([a] + c["pontos"] + [b], 12)]
-cidades = [(px(c["pos"])[0] * E, px(c["pos"])[1] * E) for c in DADOS["cidades"]]
+# A cidade é pintada acima do ponto dela, para o número e o nome da tela não a cobrirem.
+ACIMA = 112
+cidades = [(px(c["pos"])[0] * E, px(c["pos"])[1] * E - ACIMA * .7) for c in DADOS["cidades"]]
 
 
 def livre(x, y, da_estrada=46, da_cidade=150, da_agua=34):
@@ -553,12 +555,9 @@ for x, y in espalhar(260, (nenhum > .85) * (1 - bosque) * (alto < .4), .5, 150, 
     h = r.uniform(26, 44)
     por(y, T.montanha, x, y, h * 2.6, h, (150, 160, 102), 0, tuple(int(v) for v in np.clip(imagem[int(y / E), int(x / E)], 0, 255)), (74, 88, 60))
 
-# Cidades: muralha, casas em volta de uma torre alta, e lavoura ao lado.
-TELHAS = [(184, 84, 62), (204, 112, 70), (92, 116, 140), (170, 72, 60), (196, 140, 76)]
-TORRE = {
-    1: (79, 98, 140), 2: (178, 76, 60), 3: (66, 130, 136), 4: (90, 138, 96), 5: (206, 158, 66), 6: (158, 96, 62), 7: (214, 118, 72), 8: (122, 122, 138), 9: (70, 142, 84),
-    10: (74, 96, 110), 11: (150, 156, 178), 12: (132, 150, 164), 13: (150, 60, 56), 14: (116, 80, 158), 15: (226, 184, 84),
-}
+# Cidades: cada uma com o visual que o autor descreveu.
+MADEIRA, ESCURA, BRANCO, TRACO = (150, 106, 68), (88, 62, 48), (238, 234, 222), (44, 34, 34)
+PEDRA = (206, 198, 182)
 
 
 def lavoura(x, y, s):
@@ -571,45 +570,290 @@ def lavoura(x, y, s):
                 d.line((a + s * .9 * k, b + 3, a + s * (.9 * k + .2), b + s * .48 - 3), fill=(104, 108, 58), width=3)
 
 
-def cidade(c):
-    x, y = px(c["pos"])
-    x, y, n = x * E, y * E, c["numero"]
-    s, alcance = (40, 104) if n == 15 else (34, 84)
-    for lado in (-1, 1):
-        lavoura(x + lado * alcance * 1.02, y + alcance * .56, s * 1.1)
-    arco = np.linspace(math.pi, 2 * math.pi, 15)
-    for frente in (False, True):  # muralha de trás, as casas, e a muralha da frente por cima
-        linha = [(x + math.cos(t) * alcance, y + 10 + math.sin(t) * alcance * .5 * (-1 if frente else 1)) for t in arco]
-        if frente:
-            _casas(x, y, s, alcance, n)
+def oval(x, y, l, h, cor, traco=TRACO):
+    d.ellipse((x - l, y - h, x + l, y + h), fill=cor, outline=traco, width=4)
+
+
+def bloco(x, y, l, h, cor):
+    """Parede com a direita na sombra."""
+    T.poligono([(x - l / 2, y), (x - l / 2, y - h), (x + l / 2, y - h), (x + l / 2, y)], cor, TRACO, 3)
+    d.rectangle((x + l * .12, y - h + 3, x + l / 2 - 3, y - 3), fill=tom(cor, .72))
+
+
+def murada(x, y, alcance, pedra, telha, altura=24, chao=(184, 166, 132), dentro=None, torres=3, quebrada=False):
+    """Muralha de trás, o que há dentro, e a muralha da frente por cima."""
+    T.ds.ellipse((x - alcance, y - alcance * .4, x + alcance * 1.25, y + alcance * .62), fill=255)
+    oval(x, y, alcance, alcance * .5, chao)
+    for frente in (False, True):
+        t = np.linspace(math.pi, 2 * math.pi, 15)
+        linha = [(x + math.cos(k) * alcance, y + math.sin(k) * alcance * .5 * (-1 if frente else 1)) for k in t]
+        if frente and dentro:
+            dentro()
+        cor = tom(pedra, 1.0 if frente else .74)
+        if quebrada:
+            for i in range(0, 14, 3):
+                h = altura * r.uniform(.5, 1.2)
+                T.poligono([linha[i], linha[i + 1], linha[min(i + 2, 14)], (linha[min(i + 2, 14)][0], linha[min(i + 2, 14)][1] - h * .4), (linha[i + 1][0], linha[i + 1][1] - h), (linha[i][0], linha[i][1] - h * .7)], cor, TRACO, 3)
         else:
-            T.poligono([(x + math.cos(t) * alcance, y + 10 + math.sin(t) * alcance * .5) for t in np.linspace(0, 2 * math.pi, 40)], (184, 166, 132))
-        T.poligono(linha + [(a, b - 24) for a, b in linha[::-1]], (206, 198, 182) if frente else (150, 146, 138), (48, 42, 42), 3)
-        for a, b in linha[::3]:
-            T.torre(a, b + 3, 17, 40, TORRE[n], ponta=frente)
-    d.rectangle((x - 13, y + 10 + alcance * .5 - 21, x + 13, y + 10 + alcance * .5), fill=(52, 40, 36))
+            T.poligono(linha + [(a, b - altura) for a, b in linha[::-1]], cor, TRACO, 3)
+            for a, b in linha[::torres]:
+                T.torre(a, b + 3, 17, altura + 18, telha, pedra, ponta=frente)
+    if not quebrada:
+        d.rectangle((x - 13, y + alcance * .5 - 22, x + 13, y + alcance * .5), fill=(52, 40, 36))
 
 
-def _casas(x, y, s, alcance, n):
+def casario(x, y, alcance, telhas, s=27, parede=(226, 212, 186), vago=.34):
+    """Casas soltas em volta de um centro que fica livre para o que marca a cidade."""
     lugares = []
-    for _ in range(140):
-        a, b = r.uniform(-.8, .8) * alcance, r.uniform(-.36, .42) * alcance
-        if (a / alcance) ** 2 + (b / alcance / .5) ** 2 < .72 and all(math.hypot(a - e, (b - f) * 1.7) > s * .92 for e, f in lugares):
+    for _ in range(160):
+        a, b = r.uniform(-.84, .84) * alcance, r.uniform(-.34, .42) * alcance
+        if (a / alcance) ** 2 + (b / alcance / .5) ** 2 < .74 and (abs(a) > alcance * vago or b > alcance * .2) and all(math.hypot(a - e, (b - f) * 1.7) > s * 1.1 for e, f in lugares):
             lugares.append((a, b))
-    lugares.sort(key=lambda p: p[1])
-    feita = False
-    for a, b in lugares:
-        if not feita and b > 0:
-            feita = True
-            T.torre(x - s * .7, y - 2, s * .7, s * 1.9, TORRE[n])
-            T.torre(x + s * .6, y, s * .6, s * 1.5, TORRE[n])
-            T.torre(x, y + 4, s * .95, s * 2.5, TORRE[n])
-        if abs(a) > s * .9 or b > s * .3:
-            T.casa(x + a, y + b + 8, s * r.uniform(.66, .86), r.choice(TELHAS))
+    for a, b in sorted(lugares, key=lambda q: q[1]):
+        T.casa(x + a, y + b + 8, s * r.uniform(.88, 1.1), r.choice(telhas), parede)
+
+
+def moinho(x, y, s, giro):
+    T.torre(x, y, s * .5, s, (150, 74, 54), BRANCO)
+    for k in range(4):
+        t = giro + k * math.pi / 2
+        a, b, c, e = x, y - s * 1.1, math.cos(t), math.sin(t)
+        T.poligono([(a, b), (a + c * s * .85, b + e * s * .85), (a + c * s * .85 - e * s * .2, b + e * s * .85 + c * s * .2), (a + c * s * .15 - e * s * .2, b + e * s * .15 + c * s * .2)], (246, 238, 216), (70, 54, 46), 3)
+
+
+def palmeira(x, y, s):
+    d.line((x, y, x + s * .12, y - s * .8), fill=(112, 82, 54), width=8)
+    for k in (-2.9, -2.3, -1.6, -.9, -.2):
+        d.line((x + s * .12, y - s * .8, x + s * .12 + math.cos(k) * s * .5, y - s * .8 + math.sin(k) * s * .34), fill=(40, 88, 54), width=12)
+        d.line((x + s * .12, y - s * .8, x + s * .12 + math.cos(k) * s * .46, y - s * .82 + math.sin(k) * s * .34), fill=(86, 152, 78), width=6)
+
+
+def barraca(x, y, s, cor):
+    """Toldo listrado."""
+    bloco(x, y, s * .9, s * .4, (196, 164, 120))
+    for k in range(4):
+        T.poligono([(x - s * .6 + k * s * .3, y - s * .34), (x - s * .4 + k * s * .2, y - s * .8), (x - s * .2 + k * s * .2, y - s * .8), (x - s * .3 + k * s * .3, y - s * .34)], cor if k % 2 else BRANCO, TRACO, 2)
+
+
+def fogueira(x, y, s, cor=(250, 150, 60)):
+    T.poligono([(x - s * .4, y), (x - s * .3, y - s * .6), (x, y - s * 1.3), (x + s * .3, y - s * .6), (x + s * .4, y)], cor, tom(cor, .4), 3)
+    T.poligono([(x - s * .2, y), (x, y - s * .7), (x + s * .2, y)], tom(cor, 1.6))
+
+
+def firstia(x, y):
+    lavoura(x - 112, y + 44, 36)
+    lavoura(x + 116, y + 44, 36)
+
+    def dentro():
+        casario(x, y, 92, [(184, 84, 62), (204, 112, 70), (92, 116, 140)])
+        bloco(x, y - 4, 62, 42, (214, 190, 150))  # a guilda
+        T.poligono([(x - 42, y - 42), (x - 22, y - 92), (x + 22, y - 92), (x + 42, y - 42)], (79, 98, 140), TRACO, 4)
+        oval(x, y + 18, 15, 8, (110, 196, 204))
+        estandarte(x + 4, y - 88, 34, (196, 72, 58))
+    murada(x, y, 92, PEDRA, (79, 98, 140), 18, dentro=dentro)
+
+
+def secondil(x, y):
+    casario(x, y, 84, [(150, 92, 58), (126, 84, 58), (168, 116, 70)], parede=(188, 148, 104), vago=.2)
+    for k in np.linspace(0, math.pi, 25):  # estacas na frente
+        a, b = x + math.cos(k) * 94, y + math.sin(k) * 46
+        T.poligono([(a - 6, b), (a - 6, b - 26), (a, b - 38), (a + 6, b - 26), (a + 6, b)], MADEIRA, ESCURA, 3)
+    for a, b in ((-90, 4), (90, 4), (-6, -14)):  # torres de vigia sobre pernas
+        for k in (-14, 14):
+            d.line((x + a + k, y + b, x + a + k * .6, y + b - 66), fill=ESCURA, width=8)
+        d.line((x + a - 12, y + b - 12, x + a + 9, y + b - 46, x + a - 9, y + b - 46, x + a + 12, y + b - 12), fill=ESCURA, width=5)
+        bloco(x + a, y + b - 60, 36, 22, MADEIRA)
+        T.poligono([(x + a - 28, y + b - 80), (x + a, y + b - 110), (x + a + 28, y + b - 80)], (178, 76, 60), TRACO, 3)
+
+
+def thirdrema(x, y):
+    def dentro():
+        casario(x, y, 92, [(66, 130, 136), (84, 104, 150), (196, 140, 76)], vago=.3)
+        for a, cor in ((-24, (66, 130, 136)), (26, (120, 90, 150))):
+            T.torre(x + a, y - 2, 28, 72, cor)
+    murada(x, y, 94, (196, 196, 188), (66, 130, 136), 20, dentro=dentro)
+    for folga, cor in ((8, (40, 70, 76)), (0, (86, 186, 196))):  # os canais saem pela frente, em três
+        for a in (-62, 0, 62):
+            d.line((x + a * .4, y + 8, x + a * .7, y + 40, x + a, y + 74), fill=cor, width=15 + folga, joint="curve")
+    d.arc((x - 24, y + 34, x + 24, y + 78), 180, 360, fill=TRACO, width=14)
+    d.arc((x - 22, y + 36, x + 22, y + 76), 180, 360, fill=(222, 214, 196), width=8)
+
+
+def fourfolkshire(x, y):
+    sombria = (128, 130, 142)
+
+    def dentro():
+        casario(x, y, 84, [(74, 78, 96), (88, 84, 104)], parede=(160, 158, 164))
+        bloco(x, y + 4, 50, 92, tom(sombria, 1.15))  # campanário
+        T.poligono([(x - 34, y - 86), (x, y - 140), (x + 34, y - 86)], (74, 78, 96), TRACO, 4)
+        d.rectangle((x - 15, y - 78, x + 15, y - 40), fill=(36, 36, 44))
+        T.poligono([(x - 12, y - 46), (x - 8, y - 68), (x + 8, y - 68), (x + 12, y - 46)], (222, 160, 72), (90, 58, 30), 3)
+    murada(x, y, 88, sombria, (74, 78, 96), 36, (118, 116, 116), dentro)
+
+
+def fivelle(x, y):
+    def dentro():
+        casario(x, y, 112, [(206, 158, 66), (184, 84, 62), (150, 72, 84)], s=25, vago=.3)
+        bloco(x, y + 4, 88, 50, (230, 212, 172))  # casa de leilão
+        oval(x, y - 50, 40, 32, (222, 172, 70))
+        d.rectangle((x - 44, y - 50, x + 44, y - 42), fill=(230, 212, 172))
+        T.torre(x - 50, y + 4, 20, 76, (206, 158, 66))
+        T.torre(x + 50, y + 4, 20, 76, (206, 158, 66))
+    murada(x, y, 112, (222, 208, 178), (206, 158, 66), 24, dentro=dentro, torres=2)
+    for a, cor in ((-78, (196, 72, 58)), (-40, (70, 120, 160)), (44, (214, 150, 60)), (82, (110, 140, 76))):
+        barraca(x + a, y + 78 - abs(a) * .16, 32, cor)
+
+
+def sixenveldt(x, y):
+    for k, (l, h) in enumerate(((112, 40), (82, 34), (48, 30))):  # degraus de rocha
+        b = y + 44 - k * 36
+        T.poligono([(x - l, b), (x - l * .9, b - h), (x + l * .88, b - h), (x + l, b)], tom((158, 142, 122), 1 + k * .08), TRACO, 4)
+        T.poligono([(x + l * .2, b), (x + l * .24, b - h + 4), (x + l * .86, b - h + 4), (x + l * .96, b - 2)], tom((158, 142, 122), .74))
+        for a in np.arange(-l * .66, l * .7, 36):
+            T.casa(x + a, b - h + 4, 25, r.choice([(158, 96, 62), (184, 84, 62)]))
+    d.line([(x - 104 + k * 9, y - 6 + 16 * math.sin(k / 6 * math.pi)) for k in range(7)], fill=ESCURA, width=6)
+    moinho(x - 86, y + 2, 62, .5)
+    moinho(x + 84, y + 2, 62, .2)
+    moinho(x + 2, y - 48, 76, .8)
+
+
+def sevanseble(x, y):
+    oval(x, y, 110, 50, (226, 190, 128), (150, 104, 70))
+    arcos(x - 104, y - 18, 46, 4)
+    oval(x + 8, y + 20, 46, 19, (74, 172, 180), (60, 110, 84))
+    for a, b, cor in ((-76, 20, (214, 92, 72)), (-38, -4, (232, 178, 70)), (40, -6, (92, 120, 170)), (82, 14, (186, 84, 130)), (-44, 48, (80, 150, 140)), (56, 50, (214, 118, 72))):
+        tenda(x + a, y + b, 38, cor)
+    for a, b in ((-20, 12), (52, 20), (-96, 44), (98, 42)):
+        palmeira(x + a, y + b, 52)
+
+
+def eighthold(x, y):
+    T.montanha(x, y + 46, 250, 150, (104, 96, 98), 0, (118, 108, 100), (30, 26, 30))
+    oval(x, y - 34, 78, 32, (58, 48, 50))  # a cratera
+    oval(x, y - 28, 64, 22, (120, 92, 80))
+    casario(x, y - 28, 62, [(122, 122, 138), (96, 90, 100)], s=22, parede=(170, 150, 134), vago=.3)
+    for a, h in ((-44, 66), (-14, 92), (18, 80), (46, 60)):
+        bloco(x + a, y - 18, 17, h, (142, 104, 88))
+        d.rectangle((x + a - 10, y - 24 - h, x + a + 10, y - 16 - h), fill=(74, 58, 54))
+        for k in range(7):
+            fumaca.append((x + a + k * 8, y - 30 - h - k * 11, 10 + k * 3.4, 120, 130 - k * 16))
+    T.poligono([(x - 20, y + 46), (x - 20, y + 14), (x, y - 2), (x + 20, y + 14), (x + 20, y + 46)], (48, 36, 36), TRACO, 4)
+    fogueira(x, y + 44, 22)
+
+
+def neenesshill(x, y):
+    copas = ((-78, 20, 150), (78, 24, 146), (0, 44, 176))
+    for a, b, h in copas:
+        T.sombra(x + a + 24, y + b, 60, 18)
+        T.poligono([(x + a - 26, y + b), (x + a - 13, y + b - 30), (x + a - 11, y + b - h * .7), (x + a + 11, y + b - h * .7), (x + a + 13, y + b - 30), (x + a + 28, y + b)], (118, 84, 58), TRACO, 4)
+        for k, l, e in ((-.36, 0, .8), (.36, 0, .8), (0, -.24, .96)):
+            T.bola(x + a + k * 86, y + b - h * .76 + l * 86, 46 * e + 5, (18, 50, 34))
+            T.bola(x + a + k * 86, y + b - h * .76 + l * 86, 46 * e, (46, 122, 68))
+            T.bola(x + a + k * 86 - 9, y + b - h * .76 + l * 86 - 10, 31 * e, (84, 162, 82))
+        T.casa(x + a, y + b - h * .36, 34, (196, 140, 76))
+    for a, b in ((-62, 4), (62, 8)):
+        d.line([(x + a * (1 - k / 6), y - 22 + (k / 6) * 8 + 16 * math.sin(k / 6 * math.pi)) for k in range(7)], fill=(226, 196, 140), width=7)
+    for _ in range(26):
+        T.bola(x + u(-120, 120), y + u(-120, 30), 4, (252, 236, 130))
+
+
+def tenverdt(x, y):
+    casario(x, y + 14, 92, [(74, 96, 110), (92, 72, 62)], parede=(140, 104, 76), vago=.1)
+    for a in (-70, -24, 24, 70):  # docas para o lago, ao norte
+        d.line((x + a, y - 20, x + a * 1.06, y - 82), fill=TRACO, width=18)
+        d.line((x + a, y - 20, x + a * 1.06, y - 82), fill=MADEIRA, width=11)
+    for a, lado in ((-48, -1), (50, 1)):  # guindastes
+        d.line((x + a, y + 6, x + a, y - 96), fill=TRACO, width=14)
+        d.line((x + a, y + 6, x + a, y - 96), fill=(176, 126, 74), width=8)
+        d.line((x + a - lado * 22, y - 84, x + a + lado * 58, y - 122), fill=TRACO, width=12)
+        d.line((x + a - lado * 22, y - 84, x + a + lado * 58, y - 122), fill=(176, 126, 74), width=6)
+        d.line((x + a + lado * 56, y - 120, x + a + lado * 56, y - 74), fill=TRACO, width=4)
+        bloco(x + a + lado * 56, y - 56, 22, 20, (196, 140, 76))
+    navio(x, y - 92, 36)
+
+
+def eleventar(x, y):
+    cinza = (188, 192, 206)
+
+    def dentro():
+        casario(x, y, 92, [(96, 104, 134), (116, 120, 148)], parede=(204, 206, 214), vago=.5)
+        for a, h in ((-38, 84), (38, 84), (-20, 112), (20, 112)):
+            T.torre(x + a, y + 4, 19, h, (96, 104, 134), cinza)
+        T.torre(x, y + 8, 32, 128, (96, 104, 134), tom(cinza, 1.1))
+        oval(x, y - 50, 11, 11, (126, 200, 236))
+    murada(x, y, 94, cinza, (96, 104, 134), 24, (150, 152, 160), dentro)
+    bloco(x + 88, y + 52, 46, 28, cinza)  # observatório
+    d.pieslice((x + 64, y - 2, x + 112, y + 46), 180, 360, fill=(116, 168, 186), outline=TRACO, width=4)
+    d.line((x + 90, y + 14, x + 118, y - 16), fill=(60, 60, 76), width=10)
+
+
+def twelvemuth(x, y):
+    def dentro():
+        for a, b, l in ((-50, -4, 60), (50, -2, 60), (0, 26, 92)):  # salões compridos
+            bloco(x + a, y + b, l, 24, (132, 98, 72))
+            T.poligono([(x + a - l * .62, y + b - 18), (x + a - l * .5, y + b - 62), (x + a + l * .5, y + b - 62), (x + a + l * .62, y + b - 18)], (104, 82, 70), TRACO, 4)
+            T.poligono([(x + a - l * .55, y + b - 42), (x + a - l * .5, y + b - 62), (x + a + l * .5, y + b - 62), (x + a + l * .55, y + b - 42), (x + a + l * .2, y + b - 34), (x + a - l * .1, y + b - 44), (x + a - l * .3, y + b - 34)], NEVE)
+            for k in (-1, 1):
+                d.line((x + a + k * l * .5, y + b - 60, x + a + k * l * .64, y + b - 82), fill=ESCURA, width=8)
+    murada(x, y, 98, (140, 148, 156), (132, 150, 164), 34, (206, 214, 218), dentro, torres=7)
+    for a, b in ((-98, -32), (98, -32), (-50, 76), (50, 76)):
+        fogueira(x + a, y + b, 27)
+
+
+def thirteed(x, y):
+    def dentro():
+        casario(x, y, 90, [(150, 60, 56), (126, 110, 92)], parede=(178, 164, 140), vago=.34)
+        T.poligono([(x - 30, y + 6), (x - 30, y - 84), (x - 12, y - 66), (x, y - 96), (x + 12, y - 52), (x + 30, y - 40), (x + 30, y + 6)], (176, 166, 146), TRACO, 4)
+        d.rectangle((x + 4, y - 40, x + 26, y + 2), fill=(126, 118, 104))
+        for k in (-44, -14):  # andaime da obra
+            d.line((x + k, y + 8, x + k, y - 70), fill=MADEIRA, width=6)
+        d.line((x - 50, y - 36, x - 8, y - 36), fill=MADEIRA, width=7)
+    murada(x, y, 96, (176, 166, 146), (150, 60, 56), 38, (150, 132, 102), dentro, quebrada=True)
+    for a, b in ((-92, 6), (92, 6), (-44, 58), (50, 58)):
+        estandarte(x + a, y + b, 58, (164, 48, 46))
+
+
+def fourtean(x, y):
+    basalto = (70, 66, 82)
+    for a, l, h in ((-84, 64, 118), (84, 64, 128), (-34, 62, 158), (34, 62, 170)):
+        bloco(x + a, y + 46, l, h, tom(basalto, 1.1))
+        for k in (-.3, 0, .3):
+            d.line((x + a + k * l, y + 44, x + a + k * l, y + 50 - h), fill=tom(basalto, .6), width=4)
+        for k in range(int(h / 42)):
+            for lado in (-.22, .22):
+                d.rectangle((x + a + lado * l - 5, y + 22 - k * 40, x + a + lado * l + 5, y + 36 - k * 40), fill=(206, 152, 250))
+        T.torre(x + a, y + 48 - h, 24, 34, (116, 80, 158), tom(basalto, 1.3))
+    for b in (-34, 4):  # pontes de corrente
+        d.line([(x - 84 + k * 28, y + b + 18 * math.sin(k / 6 * math.pi)) for k in range(7)], fill=(24, 20, 30), width=11)
+        d.line([(x - 84 + k * 28, y + b + 18 * math.sin(k / 6 * math.pi)) for k in range(7)], fill=(176, 172, 190), width=5)
+    for a in (-104, 0, 104):
+        fogueira(x + a, y + 54, 25, (170, 96, 236))
+
+
+def fifticia(x, y):
+    OURO = (226, 178, 72)
+    for k in (-34, 12, 54):
+        d.line((x - 110, y + k, x - 224, y + k + 12), fill=(60, 44, 38), width=18)
+        d.line((x - 110, y + k - 3, x - 222, y + k + 9), fill=(176, 134, 90), width=11)
+    T.torre(x - 148, y - 48, 27, 100, (196, 72, 58), BRANCO)
+    d.ellipse((x - 158, y - 162, x - 138, y - 142), fill=(255, 224, 130))
+
+    def dentro():
+        casario(x, y, 126, [OURO, (214, 160, 84), (92, 140, 176)], s=26, parede=BRANCO, vago=.42)
+        for a in (-46, 46):
+            T.torre(x + a, y + 8, 25, 112, OURO, BRANCO)
+        bloco(x, y + 10, 84, 68, BRANCO)  # catedral
+        oval(x, y - 62, 38, 38, OURO)
+        d.rectangle((x - 41, y - 60, x + 41, y - 50), fill=BRANCO)
+        d.line((x, y - 98, x, y - 128), fill=TRACO, width=8)
+        d.line((x - 10, y - 116, x + 10, y - 116), fill=TRACO, width=8)
+        oval(x, y - 26, 13, 13, (110, 190, 220))
+    murada(x, y, 128, BRANCO, OURO, 26, (222, 208, 176), dentro, torres=2)
 
 
 for c in DADOS["cidades"]:
-    por(c["pos"][1] * ALTURA * E + 60, cidade, c)
+    a, b = px(c["pos"])
+    por(c["pos"][1] * ALTURA * E + 20, globals()[c["id"]], a * E, b * E - ACIMA)
 
 
 def navio(x, y, s, vela=(238, 230, 208)):
@@ -621,18 +865,6 @@ def navio(x, y, s, vela=(238, 230, 208)):
         T.poligono([(x + a * s + s * .12, y - s * h + 3), (x + a * s + s * .25, y - s * h + 3), (x + a * s + s * .33, y - s * .44), (x + a * s + s * .18, y - s * .42)], tom(vela, .78))
 
 
-def porto():
-    """Cais, farol e barcos de Fifticia."""
-    x, y = px(CIDADE["fifticia"]["pos"])
-    x, y = x * E, y * E
-    for k in (-34, 12, 54):
-        d.line((x - 96, y + k, x - 200, y + k + 12), fill=(60, 44, 38), width=16)
-        d.line((x - 96, y + k - 3, x - 198, y + k + 9), fill=(158, 118, 80), width=9)
-    T.torre(x - 122, y - 62, 24, 84, (196, 72, 58), (236, 228, 212))
-    d.ellipse((x - 130, y - 160, x - 114, y - 144), fill=(255, 224, 130))
-
-
-por(CIDADE["fifticia"]["pos"][1] * ALTURA * E + 40, porto)
 for x, y, s in ((.022, .49, 54), (.018, .6, 42), (.03, .4, 40), (.42, .975, 46), (.965, .5, 50), (.93, .12, 52), (.1, .06, 46)):
     por(y * ALTURA * E, navio, x * LARGURA * E, y * ALTURA * E, s)
 

@@ -70,6 +70,16 @@ func test_lugares_da_lista_do_autor() -> bool:
 		and ligam.size() == 16 and secretas.size() == 4 and TelaMapa.DADOS.regioes.size() == 23
 
 
+func test_de_firstia_se_chega_a_todas() -> bool:
+	var numeros: Array = TelaMapa.DADOS.cidades.map(func(c: Dictionary) -> int: return int(c.numero))
+	var vistas := ["firstia"]
+	for id: String in vistas: # cresce enquanto anda
+		for outra: String in TelaMapa._vizinhas(id):
+			if not outra in vistas:
+				vistas.append(outra)
+	return numeros == range(1, 16) and vistas.size() == 15
+
+
 ## De Thirdrema saem três rotas, e as três acabam em Fifticia, no extremo oeste.
 func test_caminhos_ligam_tudo() -> bool:
 	for c: Dictionary in TelaMapa.DADOS.caminhos:

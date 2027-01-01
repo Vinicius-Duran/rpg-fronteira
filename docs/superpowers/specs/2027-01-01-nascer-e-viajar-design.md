@@ -115,7 +115,7 @@ Como fica [proposta]:
 | Ruína Sombria Estéril | Eleventar e Fifticia | Black Dragon, Hodragon, Contour Knight | Usurper Dragon |
 
 - O Rei Goblin continua na clareira como chefe de missão, não como chefe de área.
-- Cidades da lista: Firstia 1, Secondil 2, Thirdrema 3, Fourfolkshire 4, Sixenveldt 6, Eighthold 8, Eleventar 11, Fifticia 15. As de número 5, 7, 9, 10, 12, 13 e 14 não estão na lista do autor e ficam como marcas sem nome no mapa.
+- Cidades: as 15 têm nome. Lista, visual e ligações em `2027-01-01-continente-design.md`.
 
 ## Fora desta entrega
 
