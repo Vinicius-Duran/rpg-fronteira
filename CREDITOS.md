@@ -28,7 +28,7 @@ do plano.
 |---|---|---|
 | `interface/fontes/ChakraPetch-SemiBold.ttf`, `interface/fontes/ChakraPetch-Bold.ttf` | Chakra Petch, por Cadson Demak. Obtida do repositório google/fonts. Licença em `interface/fontes/OFL-ChakraPetch.txt`. | SIL Open Font License 1.1 — livre para usar e distribuir junto do jogo. |
 | `interface/fontes/Barlow-Medium.ttf`, `interface/fontes/Barlow-SemiBold.ttf` | Barlow, por Jeremy Tribby. Obtida do repositório google/fonts. Licença em `interface/fontes/OFL-Barlow.txt`. | SIL Open Font License 1.1 — livre para usar e distribuir junto do jogo. |
-| `interface/icones/*.svg` | Desenhados para este projeto. | Do próprio projeto. |
+| `interface/icones/*.svg`, `interface/icone.svg`, `interface/abertura.png` | Desenhados para este projeto. | Do próprio projeto. |
 | `interface/icones/*.png` | Fotos dos modelos já creditados acima, tiradas por `ferramentas/fotografar_itens.gd`. | A mesma dos modelos (CC0). |
 | `modelos/cidade/aviso_*.png` (papéis do quadro de missões) | Desenhados por `ferramentas/gerar_avisos.py`, deste projeto. | Do projeto, sem material de terceiros. |
 

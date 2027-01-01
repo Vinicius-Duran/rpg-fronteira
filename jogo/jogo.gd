@@ -17,8 +17,10 @@ var partida: Partida
 var espaco: int = 0
 ## Verdadeiro enquanto conversa, loja, árvore ou menu está aberto: o jogador ignora comandos.
 var tela_aberta: bool = false
+var caminho_salvo := CAMINHO_SALVO # os testes trocam
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false # quem fecha é _notification, depois de guardar
 	Config.carregar()
 	Config.aplicar_volume()
 	# As teclas de andar também percorrem as telas, e a de interagir confirma.
@@ -44,7 +46,7 @@ func nova(p_espaco: int) -> void:
 func carregar(p_espaco: int) -> bool:
 	if p_espaco < ESPACO_MINIMO or p_espaco > ESPACO_MAXIMO:
 		return false
-	var dados := Salvamento.carregar(CAMINHO_SALVO % p_espaco)
+	var dados := Salvamento.carregar(caminho_salvo % p_espaco)
 	if dados.is_empty():
 		return false
 	nova(p_espaco)
@@ -57,4 +59,24 @@ func carregar(p_espaco: int) -> bool:
 func salvar() -> bool:
 	if partida == null or espaco < ESPACO_MINIMO or espaco > ESPACO_MAXIMO:
 		return false
-	return Salvamento.gravar(CAMINHO_SALVO % espaco, partida.exportar())
+	return Salvamento.gravar(caminho_salvo % espaco, partida.exportar())
+
+## O X da janela e o Alt+F4.
+func _notification(aviso: int) -> void:
+	if aviso == NOTIFICATION_WM_CLOSE_REQUEST and pode_fechar():
+		get_tree().quit()
+
+## Guarda como o "Guardar e ir ao menu". Se não der, mostra o aviso da pausa, no lugar da tela que
+## estiver aberta, e só o pedido seguinte, com ele ainda à vista, fecha sem guardar.
+func pode_fechar() -> bool:
+	var avisada: TelaPausa = get_tree().get_first_node_in_group("falha_ao_guardar")
+	if avisada and not avisada.deu_para_ler():
+		return false
+	if Mundo.guardar_e_sair(avisada != null):
+		return true
+	get_tree().call_group("telas", "fechar")
+	var tela: TelaPausa = Tela.abrir_cena("res://interface/pausa.tscn")
+	if tela == null: # menu inicial entrando na partida: ainda não há nada a perder
+		return true
+	tela.mostrar_falha()
+	return false

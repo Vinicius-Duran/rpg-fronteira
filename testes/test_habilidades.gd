@@ -159,9 +159,11 @@ func test_estado_so_volta_a_livre_apos_o_terceiro_corte() -> bool:
 	var agua := _nova_agua(jogador)
 	jogador.energia.atual = 100.0
 	agua.usar(jogador)
-	await _avancar(1.2) # além do "livre" dos cortes 1 (0,43 s) e 2 (mais 0,53 s = 0,96 s); falta o 3º
-	var ainda_usando := jogador.estado == "usando"
-	await _avancar(0.6) # além do "livre" do 3º corte também (mais 0,70 s = 1,66 s no total)
-	var resultado := ainda_usando and jogador.estado == "livre"
+	# Espera o estado mudar, sem hora marcada: cada corte passa do "livre" em até um quadro.
+	var limite := Engine.get_physics_frames() + 300
+	while jogador.estado == "usando" and Engine.get_physics_frames() < limite:
+		await _arvore().process_frame
+	var terceiro_inteiro: bool = agua._indice_corte == 3 and agua._pos_anterior >= float(agua._golpe_atual["livre"])
+	var resultado := terceiro_inteiro and jogador.estado == "livre"
 	await _destruir(jogador)
 	return resultado
