@@ -119,6 +119,7 @@ func _ready() -> void:
 		_jogador.global_position = _ponto_pousada().global_position
 		_ultima_posicao_segura = _jogador.global_position
 		local_atual = local_de(_jogador.global_position)
+		Jogo.partida.descobrir(local_atual)
 		_hud.vincular(_jogador)
 		# O jogador sempre nasce na pousada (Firstia); sem isto, um jogo novo só seria salvo depois
 		# de sair e voltar à cidade uma vez, porque _physics_process só salva numa mudança de local.
@@ -170,6 +171,8 @@ func _physics_process(delta: float) -> void:
 	var novo_local := local_de(_jogador.global_position)
 	if novo_local != local_atual:
 		local_atual = novo_local
+		if Jogo.partida:
+			Jogo.partida.descobrir(novo_local)
 		local_mudou.emit(novo_local)
 		if novo_local == "firstia":
 			Jogo.salvar()
