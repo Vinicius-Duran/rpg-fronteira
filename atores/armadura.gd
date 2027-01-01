@@ -1,0 +1,220 @@
+class_name Armadura
+extends RefCounted
+## Armadura no corpo: quatro lugares, cada um com uma peça de dados/armaduras.json. As malhas vêm de
+## ferramentas/armaduras/gerar.py, uma por corpo, com os pesos do esqueleto dele: dobram e alargam junto.
+## O que a peça cobre da roupa, da pele e do cabelo sai do desenho, para nada furar em movimento.
+
+const PASTA := "res://modelos/armaduras/"
+const LUGARES: Array[String] = ["cabeca", "tronco", "bracos", "pernas"]
+const INTEIRA := &"malha_inteira"
+const OSSO_CABECA := "J_Bip_C_Head"
+## Do quadril ao ombro, o corpo de homem é mais largo: é o que diz de qual corpo é o esqueleto.
+const LARGURA_DO_OMBRO := 0.128
+const CONTORNO := 0.006
+
+static var DADOS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/armaduras.json"))
+static var _recortes: Dictionary = {} # malha e peças -> a malha sem o que elas cobrem
+
+
+static func vazia() -> Dictionary:
+	return {"cabeca": "", "tronco": "", "bracos": "", "pernas": "", "esconder_elmo": false}
+
+
+## Dados de uma peça, com `conjunto`, `lugar` e `nivel`. Vazio se o id não existe.
+static func peca(id: String) -> Dictionary:
+	return DADOS.pecas.get(id, {})
+
+
+static func defesa(equipadas: Dictionary) -> int:
+	return _somar(equipadas, "defesa")
+
+
+static func _somar(equipadas: Dictionary, campo: String) -> int:
+	var total := 0
+	for lugar in LUGARES:
+		total += int(peca(equipadas.get(lugar, "")).get(campo, 0))
+	return total
+
+
+## Dano que passa pela armadura. Cada ponto vale menos que o anterior, e nada zera um golpe.
+static func reduzir(dano: int, equipadas: Dictionary) -> int:
+	var base := float(DADOS.base_da_defesa)
+	return maxi(roundi(dano * base / (base + defesa(equipadas))), 1) if dano > 0 else dano
+
+
+## Quanto da velocidade sobra com o peso do que se veste.
+static func velocidade(equipadas: Dictionary) -> float:
+	return 1.0 - _somar(equipadas, "peso") / 100.0
+
+
+## Veste o modelo. Pode ser chamada de novo a cada troca: começa devolvendo tudo ao que era. Vem sempre
+## depois de AparenciaHeroi.vestir, que troca a roupa e o cabelo que aqui se escondem.
+static func vestir(modelo: Node3D, equipadas: Dictionary) -> void:
+	var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
+	for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+		if malha.has_meta("armadura"):
+			malha.get_parent().remove_child(malha)
+			malha.queue_free()
+		elif malha.has_meta(INTEIRA):
+			malha.mesh = malha.get_meta(INTEIRA)
+			malha.remove_meta(INTEIRA)
+	var vestidas: Array[String] = []
+	for lugar in LUGARES:
+		var id: String = equipadas.get(lugar, "")
+		if peca(id).is_empty() or (lugar == "cabeca" and equipadas.get("esconder_elmo", false)):
+			continue
+		vestidas.append(id)
+	if vestidas.is_empty():
+		return
+	var corpo := corpo_de(esqueleto)
+	for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+		if malha.visible and malha.mesh is ArrayMesh:
+			_esconder(malha, esqueleto, vestidas)
+	for id in vestidas:
+		var dados := peca(id)
+		var cena: Node3D = load(PASTA + "%s_%s.glb" % [dados.conjunto, corpo]).instantiate()
+		var malha: MeshInstance3D = cena.find_child(dados.lugar, true, false)
+		malha.owner = null
+		malha.get_parent().remove_child(malha)
+		cena.free()
+		malha.set_meta("armadura", id)
+		esqueleto.add_child(malha)
+		malha.skeleton = NodePath("..")
+		malha.transform = Transform3D.IDENTITY
+		Aparencia.aplicar(malha, load(PASTA + "%s_%s.png" % [dados.conjunto, dados.lugar]))
+		var material: ShaderMaterial = malha.get_surface_override_material(0)
+		material.next_pass.set_shader_parameter("espessura_contorno", CONTORNO)
+
+
+static func corpo_de(esqueleto: Skeleton3D) -> String:
+	var ombro := esqueleto.get_bone_global_rest(esqueleto.find_bone("J_Bip_L_UpperArm")).origin
+	return "homem" if absf(ombro.x) > LARGURA_DO_OMBRO else "mulher"
+
+
+# --- O que a peça cobre ---
+
+static func _esconder(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Array[String]) -> void:
+	var chave := "%d %s" % [malha.mesh.get_instance_id(), " ".join(vestidas)]
+	if not _recortes.has(chave):
+		_recortes[chave] = _recortar(malha, esqueleto, vestidas)
+	if _recortes[chave] != malha.mesh:
+		malha.set_meta(INTEIRA, malha.mesh)
+		malha.mesh = _recortes[chave]
+
+
+## Trechos de osso cobertos pelas peças vestidas: osso -> [de, até], em fração do comprimento dele.
+static func _cobertura(vestidas: Array[String]) -> Dictionary:
+	var total := {}
+	for id in vestidas:
+		var trechos: Dictionary = DADOS.cobre[peca(id).lugar]
+		for osso: String in trechos:
+			for lado: String in (["L", "R"] if "*" in osso else [""]):
+				var nome := osso.replace("*", lado)
+				var t: Array = trechos[osso]
+				var antes: Array = total.get(nome, t)
+				total[nome] = [minf(antes[0], t[0]), maxf(antes[1], t[1])]
+	return total
+
+
+static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Array[String]) -> Mesh:
+	var original: ArrayMesh = malha.mesh
+	var elmo := {}
+	for id in vestidas:
+		if peca(id).lugar == "cabeca":
+			elmo = DADOS.conjuntos[peca(id).conjunto].elmo
+	var cobertura := _cobertura(vestidas)
+	var regras := _regras(malha, esqueleto, cobertura)
+	# Sem esqueleto próprio é coisa presa na cabeça (penteado): só o elmo mexe nela.
+	var ate_cabeca := Transform3D.IDENTITY
+	var centro := esqueleto.get_bone_global_rest(esqueleto.find_bone(OSSO_CABECA)).origin
+	if malha.skin == null:
+		var no: Node = malha
+		while no != esqueleto:
+			if no is BoneAttachment3D:
+				ate_cabeca = Transform3D(Basis.IDENTITY, centro) * ate_cabeca
+				break
+			ate_cabeca = (no as Node3D).transform * ate_cabeca
+			no = no.get_parent()
+	var nova := ArrayMesh.new()
+	var mudou := false
+	for s in original.get_surface_count():
+		var dados := original.surface_get_arrays(s)
+		var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		var nome := original.surface_get_material(s).resource_name.to_lower() if original.surface_get_material(s) else ""
+		var coberto := PackedByteArray()
+		coberto.resize(pontos.size())
+		if malha.skin == null or "hair" in nome or "cabelo" in nome:
+			if not elmo.is_empty():
+				for v in pontos.size():
+					coberto[v] = int(_no_elmo(ate_cabeca * pontos[v] - centro, elmo))
+		elif not regras.is_empty():
+			_cobrir(coberto, pontos, dados[Mesh.ARRAY_BONES], dados[Mesh.ARRAY_WEIGHTS], regras)
+		var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
+		var ficam := PackedInt32Array()
+		for i in range(0, indices.size(), 3):
+			if coberto[indices[i]] + coberto[indices[i + 1]] + coberto[indices[i + 2]] < 3:
+				ficam.append_array([indices[i], indices[i + 1], indices[i + 2]])
+		if ficam.size() < indices.size():
+			mudou = true
+			if ficam.is_empty(): # a superfície precisa existir: os materiais vão pelo número dela
+				ficam = PackedInt32Array([0, 0, 0])
+			dados[Mesh.ARRAY_INDEX] = ficam
+		var formato := original.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], {}, formato)
+		nova.surface_set_material(s, original.surface_get_material(s))
+	return nova if mudou else original
+
+
+## Para cada osso da pele: [início, direção ao longo do osso, de, até] do trecho coberto, ou nulo.
+static func _regras(malha: MeshInstance3D, esqueleto: Skeleton3D, cobertura: Dictionary) -> Array:
+	if malha.skin == null:
+		return []
+	var regras := []
+	for i in malha.skin.get_bind_count():
+		var osso := esqueleto.find_bone(malha.skin.get_bind_name(i)) if malha.skin.get_bind_name(i) != &"" else malha.skin.get_bind_bone(i)
+		# Osso de saia, busto ou manga vale pelo osso do corpo em que está preso.
+		while osso >= 0 and not esqueleto.get_bone_name(osso).begins_with("J_Bip"):
+			osso = esqueleto.get_bone_parent(osso)
+		var nome := _sem_dedo(esqueleto.get_bone_name(osso)) if osso >= 0 else ""
+		if not cobertura.has(nome):
+			regras.append(null)
+			continue
+		var inicio := esqueleto.get_bone_global_rest(osso).origin
+		var eixo := Vector3.ZERO
+		for filho in esqueleto.get_bone_children(osso):
+			if esqueleto.get_bone_name(filho).begins_with("J_Bip"):
+				eixo = esqueleto.get_bone_global_rest(filho).origin - inicio
+				break
+		var trecho: Array = cobertura[nome]
+		# Trecho que vai até a ponta cobre também o que passa dela.
+		regras.append([inicio, eixo / maxf(eixo.length_squared(), 1e-6), -INF if trecho[0] <= 0.0 else trecho[0], INF if trecho[1] >= 1.0 else trecho[1]])
+	return regras
+
+
+## Os dedos contam como a mão.
+static func _sem_dedo(nome: String) -> String:
+	for dedo in ["Thumb", "Index", "Middle", "Ring", "Little"]:
+		if dedo in nome:
+			return nome.left(8) + "Hand"
+	return nome.trim_suffix("_end")
+
+
+static func _cobrir(coberto: PackedByteArray, pontos: PackedVector3Array, ossos: PackedInt32Array, pesos: PackedFloat32Array, regras: Array) -> void:
+	var por_ponto := ossos.size() / pontos.size()
+	for v in pontos.size():
+		var maior := 0
+		for k in range(1, por_ponto):
+			if pesos[v * por_ponto + k] > pesos[v * por_ponto + maior]:
+				maior = k
+		var regra: Variant = regras[ossos[v * por_ponto + maior]]
+		if regra == null:
+			continue
+		var t: float = (pontos[v] - regra[0]).dot(regra[1])
+		coberto[v] = int(t >= regra[2] and t <= regra[3])
+
+
+## `p` a partir do osso da cabeça. O elmo cobre o que está acima da borda dele: na frente ela sobe até a
+## testa (ou nem existe, no elmo fechado) e a franja fica; atrás desce até a nuca.
+static func _no_elmo(p: Vector3, elmo: Dictionary) -> bool:
+	var frente := absf(rad_to_deg(atan2(p.x, -p.z))) < float(elmo.abre)
+	return p.y > float(elmo.testa if frente else elmo.nuca)

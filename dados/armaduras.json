@@ -1,0 +1,256 @@
+{
+	"base_da_defesa": 100,
+	"cobre": {
+		"cabeca": {},
+		"tronco": {
+			"J_Bip_C_Hips": [
+				0,
+				1
+			],
+			"J_Bip_C_Spine": [
+				0,
+				1
+			],
+			"J_Bip_C_Chest": [
+				0,
+				1
+			],
+			"J_Bip_C_UpperChest": [
+				0,
+				1
+			],
+			"J_Bip_C_Neck": [
+				0,
+				0.45
+			],
+			"J_Bip_*_Shoulder": [
+				0,
+				1
+			],
+			"J_Bip_*_UpperArm": [
+				0,
+				0.48
+			]
+		},
+		"bracos": {
+			"J_Bip_*_UpperArm": [
+				0.45,
+				1
+			],
+			"J_Bip_*_LowerArm": [
+				0,
+				1
+			],
+			"J_Bip_*_Hand": [
+				0,
+				1
+			]
+		},
+		"pernas": {
+			"J_Bip_C_Hips": [
+				0,
+				1
+			],
+			"J_Bip_*_UpperLeg": [
+				0,
+				1
+			],
+			"J_Bip_*_LowerLeg": [
+				0,
+				1
+			],
+			"J_Bip_*_Foot": [
+				0,
+				1
+			],
+			"J_Bip_*_ToeBase": [
+				0,
+				1
+			]
+		}
+	},
+	"conjuntos": {
+		"couro": {
+			"nome": "Batedor",
+			"nivel": 1,
+			"elmo": {
+				"abre": 50,
+				"testa": 0.16,
+				"nuca": -0.05
+			}
+		},
+		"manto": {
+			"nome": "Arcanista",
+			"nivel": 3,
+			"elmo": {
+				"abre": 52,
+				"testa": 0.17,
+				"nuca": -0.05
+			}
+		},
+		"malha": {
+			"nome": "Guarda",
+			"nivel": 4,
+			"elmo": {
+				"abre": 50,
+				"testa": 0.13,
+				"nuca": -9
+			}
+		},
+		"placas": {
+			"nome": "Cavaleiro",
+			"nivel": 7,
+			"elmo": {
+				"abre": 75,
+				"testa": -9,
+				"nuca": -0.03
+			}
+		}
+	},
+	"pecas": {
+		"couro_cabeca": {
+			"nome": "couro cabeca",
+			"conjunto": "couro",
+			"lugar": "cabeca",
+			"nivel": 1,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"couro_tronco": {
+			"nome": "couro tronco",
+			"conjunto": "couro",
+			"lugar": "tronco",
+			"nivel": 1,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"couro_bracos": {
+			"nome": "couro bracos",
+			"conjunto": "couro",
+			"lugar": "bracos",
+			"nivel": 1,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"couro_pernas": {
+			"nome": "couro pernas",
+			"conjunto": "couro",
+			"lugar": "pernas",
+			"nivel": 1,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"manto_cabeca": {
+			"nome": "manto cabeca",
+			"conjunto": "manto",
+			"lugar": "cabeca",
+			"nivel": 3,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"manto_tronco": {
+			"nome": "manto tronco",
+			"conjunto": "manto",
+			"lugar": "tronco",
+			"nivel": 3,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"manto_bracos": {
+			"nome": "manto bracos",
+			"conjunto": "manto",
+			"lugar": "bracos",
+			"nivel": 3,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"manto_pernas": {
+			"nome": "manto pernas",
+			"conjunto": "manto",
+			"lugar": "pernas",
+			"nivel": 3,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"malha_cabeca": {
+			"nome": "malha cabeca",
+			"conjunto": "malha",
+			"lugar": "cabeca",
+			"nivel": 4,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"malha_tronco": {
+			"nome": "malha tronco",
+			"conjunto": "malha",
+			"lugar": "tronco",
+			"nivel": 4,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"malha_bracos": {
+			"nome": "malha bracos",
+			"conjunto": "malha",
+			"lugar": "bracos",
+			"nivel": 4,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"malha_pernas": {
+			"nome": "malha pernas",
+			"conjunto": "malha",
+			"lugar": "pernas",
+			"nivel": 4,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"placas_cabeca": {
+			"nome": "placas cabeca",
+			"conjunto": "placas",
+			"lugar": "cabeca",
+			"nivel": 7,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"placas_tronco": {
+			"nome": "placas tronco",
+			"conjunto": "placas",
+			"lugar": "tronco",
+			"nivel": 7,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"placas_bracos": {
+			"nome": "placas bracos",
+			"conjunto": "placas",
+			"lugar": "bracos",
+			"nivel": 7,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		},
+		"placas_pernas": {
+			"nome": "placas pernas",
+			"conjunto": "placas",
+			"lugar": "pernas",
+			"nivel": 7,
+			"defesa": 5,
+			"peso": 0,
+			"preco": 10
+		}
+	}
+}
