@@ -43,7 +43,9 @@ const PLANTAS := {
 	"Grass": {"cores": VERDE_CAPIM, "altura": 1.3, "vento": 0.10, "some": 46.0, "sombra": false},
 }
 
-const ERRO_DO_TRONCO_NA_SOMBRA := 0.35 # metros
+# Erro que o importador declara para cada redução, em unidades do modelo: a escala da planta (até 2,4 nas
+# árvores e 4,2 nas pedras) o multiplica. Acima de 0,1 a redução sai da casca e a mancha de sombra.
+const ERRO_DO_TRONCO_NA_SOMBRA := 0.07
 
 static var _malhas := {} # espécie -> malha já com os materiais, para não refazer a cada mundo
 static var _malhas_da_sombra := {}
