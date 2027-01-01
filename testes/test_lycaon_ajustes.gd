@@ -5,7 +5,7 @@ var _base: RefCounted = load("res://testes/test_lycaon.gd").new()
 
 ## Lycaon para na frente do jogador e arma o golpe.
 func _armar(golpe: String) -> void:
-	_base._lycaon.global_position = _base._jogador.global_position + Vector3(0.0, 0.0, 4.0)
+	_base._lycaon.global_position = _base._jogador.global_position + Vector3(0.0, 0.0, 12.0)
 	_base._lycaon.rotation.y = PI
 	_base._lycaon._fila = []
 	_base._lycaon._preparar(golpe)
@@ -57,7 +57,7 @@ func test_kamehameha_ao_sair_da_nevoa_nao_prende_a_camera() -> bool:
 	await _base._entrar()
 	await _base._avancar(1.5)
 	var na_nevoa := jogador._braco.spring_length
-	await _base._entrar(Vector3(0.0, 0.0, -30.0))
+	await _base._entrar(Vector3(0.0, 0.0, -NevoaLycaon.RAIO - 5.0))
 	await _base._avancar(0.2)
 	var voltando := jogador._braco.spring_length
 	var suprema: Habilidade = load("res://habilidades/kamehameha.tscn").instantiate()
@@ -118,7 +118,7 @@ func test_golpe_nao_passa_por_cima_do_jogador() -> bool:
 		while _base._lycaon.estado in ["preparando", "saltando"]:
 			await _base._avancar(1.0 / 60.0)
 		var distancia: float = _base._lycaon.global_position.distance_to(_base._jogador.global_position)
-		if distancia < 3.2 or distancia > 4.2:
+		if absf(distancia - Lycaon.ALCANCE_DENTES) > 1.5:
 			print(golpe, " parou a ", distancia)
 			resultado = false
 	await _base._destruir()

@@ -167,7 +167,8 @@ func _acertar(alcance: float) -> void:
 	if alcance < float(_definicao["alcance"]):
 		Efeitos.pedras(_jogador.get_parent(), ponta, 6.0, 5)
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
-		var ate := monstro.global_position - _jogador.global_position
+		var onde := monstro.ponto_perto(_jogador.global_position)
+		var ate := onde - _jogador.global_position
 		ate.y = 0.0
 		var adiante := ate.dot(frente)
 		if monstro.estado == "morto" or adiante < 0.0 or adiante > alcance + float(_definicao["raio"]):
@@ -181,7 +182,7 @@ func _acertar(alcance: float) -> void:
 			monstro._tempo_flash = clarao
 		else:
 			_atingidos.append(monstro)
-		Efeitos.faiscas(_jogador.get_parent(), monstro.global_position + Vector3.UP * ALTURA_MAOS - frente * 0.8, 9.0, 12, Color(0.6, 0.85, 1.0))
+		Efeitos.faiscas(_jogador.get_parent(), onde + Vector3.UP * ALTURA_MAOS - frente * 0.8, 9.0, 12, Color(0.6, 0.85, 1.0))
 
 ## Até a primeira parede; monstros não param o feixe.
 func _alcance_livre() -> float:

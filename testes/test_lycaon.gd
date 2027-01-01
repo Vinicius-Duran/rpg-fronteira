@@ -83,6 +83,7 @@ func test_sobreviver_registra_e_libera() -> bool:
 	await _entrar()
 	_jogador.invulneravel = true
 	_nevoa.encontro.tempo = EncontroLycaon.DURACAO - 2.0
+	_nevoa.dividido = true # a divisão, aos 60 s, já teria passado
 	await _avancar(1.0)
 	var partida := Jogo.partida
 	var antes_da_hora := partida.feitos.contar("sobreviveu", "lycaon") == 0
@@ -107,7 +108,7 @@ func test_nao_morre() -> bool:
 	_lycaon.receber_golpe(10000, _jogador, true)
 	_lycaon.atordoar(2.0)
 	var recuou := _lycaon.estado == "recuando"
-	await _avancar(0.7)
+	await _avancar(1.0)
 	var resultado := recuou and _lycaon.vida > 0 and _lycaon.visible and _lycaon.estado not in ["morto", "ausente", "recuando", "atordoado"]
 	await _destruir()
 	return resultado
@@ -120,7 +121,7 @@ func test_alcanca_parado_em_qualquer_ponto() -> bool:
 		await _entrar(Vector3(0.0, 0.0, -40.0))
 		_jogador.curar_completamente()
 		var vida := _jogador.vida
-		await _entrar(Vector3(sin(angulo), 0.0, cos(angulo)) * (24.0 if i % 2 == 0 else 12.0))
+		await _entrar(Vector3(sin(angulo), 0.0, cos(angulo)) * (NevoaLycaon.RAIO - 1.0 if i % 2 == 0 else 12.0))
 		var levou := 0.0
 		while _jogador.vida == vida and levou < 10.0:
 			await _avancar(0.1)
@@ -163,7 +164,7 @@ func test_sair_da_nevoa_encerra() -> bool:
 	await _preparar()
 	await _entrar()
 	await _avancar(1.0)
-	await _entrar(Vector3(0.0, 0.0, -26.0))
+	await _entrar(Vector3(0.0, 0.0, -NevoaLycaon.RAIO - 1.0))
 	await _avancar(1.0)
 	var saiu := _nevoa.encontro == null and _lycaon.estado == "ausente" and Jogo.partida.feitos.contar("sobreviveu", "lycaon") == 0
 	# Voltar começa outra caçada, do zero.
@@ -228,20 +229,20 @@ func test_nao_empurra_para_fora_do_chao() -> bool:
 ## Shunpo e Chidori (Jogador.mover_ate) param na névoa, dos dois lados; andando, atravessa. De dia não há parede.
 func test_nevoa_barra_deslocamento() -> bool:
 	await _preparar(false)
-	_jogador.global_position = Vector3(0.0, 0.0, -30.0)
+	_jogador.global_position = Vector3(0.0, 0.0, -37.0)
 	await _avancar(0.2)
-	var de_dia := _jogador.mover_ate(Vector3(0.0, 0.0, -20.0)).z > -21.0
-	_jogador.global_position = Vector3(0.0, 0.0, -30.0)
+	var de_dia := _jogador.mover_ate(Vector3(0.0, 0.0, -27.0)).z > -28.0
+	_jogador.global_position = Vector3(0.0, 0.0, -37.0)
 	Jogo.partida.relogio.dormir_ate("noite")
 	await _avancar(0.2)
-	var para_dentro := _jogador.mover_ate(Vector3(0.0, 0.0, -20.0)).z < -25.0
-	_jogador.global_position = Vector3(0.0, 0.0, -20.0)
+	var para_dentro := _jogador.mover_ate(Vector3(0.0, 0.0, -27.0)).z < -32.0
+	_jogador.global_position = Vector3(0.0, 0.0, -27.0)
 	await _avancar(0.1)
-	var para_fora := _jogador.mover_ate(Vector3(0.0, 0.0, -30.0)).z > -25.0
+	var para_fora := _jogador.mover_ate(Vector3(0.0, 0.0, -37.0)).z > -32.0
 	Input.action_press("frente")
 	await _avancar(3.0)
 	Input.action_release("frente")
-	var andando := _jogador.global_position.z < -25.5
+	var andando := _jogador.global_position.z < -32.5
 	if not (de_dia and para_dentro and para_fora and andando):
 		print("dia ", de_dia, " dentro ", para_dentro, " fora ", para_fora, " andando ", andando, " z ", _jogador.global_position.z)
 	await _destruir()
@@ -253,7 +254,7 @@ func test_camera_volta_ao_lugar() -> bool:
 	var braco := _jogador._braco.spring_length
 	await _entrar()
 	await _avancar(0.2)
-	await _entrar(Vector3(0.0, 0.0, -30.0))
+	await _entrar(Vector3(0.0, 0.0, -NevoaLycaon.RAIO - 5.0))
 	await _avancar(1.5)
 	var resultado := is_equal_approx(_jogador._braco.spring_length, braco)
 	await _destruir()

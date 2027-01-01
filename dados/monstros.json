@@ -140,18 +140,20 @@
 		"dano": 45,
 		"xp": 0,
 		"ouro": 0,
-		"velocidade": 7.0,
-		"alcance": 3.5,
-		"preparacao": 0.6,
+		"velocidade": 10.0,
+		"alcance": 10.5,
+		"preparacao": 1.35,
 		"intervalo": 1.2,
 		"interrompivel": false,
 		"ritmo_final": 1.25,
-		"raio_espreita": 7.5,
+		"raio_espreita": 20.0,
 		"paciencia": 2.5,
+		"clone_aos": 60.0,
+		"intervalo_da_dupla": 1.0,
 		"golpes": {
-			"mordida": {"forma": "leque", "tamanho": [11.0, 11.0], "angulo": 75, "preparacao": 0.6, "dano": 45, "altura": 3.0, "aparavel": true, "avanco": 2.0, "recuperacao": 0.7},
-			"salto": {"forma": "circulo", "tamanho": [6.4, 6.4], "angulo": 360, "preparacao": 0.75, "voo": 0.55, "dano": 45, "altura": 1.6, "aparavel": false, "recuperacao": 0.9},
-			"sombras": {"forma": "circulo", "tamanho": [5.6, 5.6], "angulo": 360, "preparacao": 0.95, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 12.0, "recuperacao": 0.8}
+			"mordida": {"forma": "leque", "tamanho": [33.0, 33.0], "angulo": 30, "preparacao": 1.35, "dano": 45, "altura": 3.0, "aparavel": true, "avanco": 6.0, "recuperacao": 1.0},
+			"salto": {"forma": "circulo", "tamanho": [13.0, 13.0], "angulo": 360, "preparacao": 1.3, "voo": 0.95, "dano": 45, "altura": 1.6, "aparavel": false, "recuperacao": 1.2},
+			"sombras": {"forma": "circulo", "tamanho": [12.0, 12.0], "angulo": 360, "preparacao": 1.5, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 16.0, "recuperacao": 1.2}
 		},
 		"sequencias": [["mordida"], ["salto"], ["mordida", "mordida"], ["sombras"], ["salto", "mordida"], ["sombras", "mordida"]]
 	}
