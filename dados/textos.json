@@ -210,7 +210,7 @@
 			"dano": "Dano",
 			"velocidade": "Velocidade",
 			"defesa": "Defesa",
-			"sorte": "Crítico"
+			"sorte": "Crítico", "habilidade": "Habilidades"
 		},
 		"normal": "normal",
 		"diferenca": "%+d%%",

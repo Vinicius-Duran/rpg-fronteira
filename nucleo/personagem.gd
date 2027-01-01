@@ -1,7 +1,7 @@
 class_name Personagem
 extends RefCounted
 
-## Quem o jogador criou: nome, classe, subclasse, origem, arma inicial e aparência, guardados em
+## Quem o jogador criou: nome, raça, classe, subclasse, origem, arma inicial e aparência, guardados em
 ## `Partida.personagem`. Vazio é o herói das partidas anteriores à criação: espada e nenhum ajuste.
 
 const NOME_MAXIMO := 16
@@ -30,19 +30,35 @@ static func arma(p: Dictionary) -> String:
 static func valido(p: Dictionary) -> bool:
 	var nome := str(p.get("nome", "")).strip_edges()
 	return nome != "" and nome.length() <= NOME_MAXIMO and not subclasse(p).is_empty() \
-		and not origem(p).is_empty() and arma(p) in armas(p)
+		and not origem(p).is_empty() and not raca(p).is_empty() and arma(p) in armas(p)
 
 
-## Multiplicadores de classe, subclasse e origem. "sorte" é a chance de crítico e soma, em vez de multiplicar.
-static func atributos(p: Dictionary) -> Dictionary:
+static func raca(p: Dictionary) -> Dictionary:
+	return DADOS.racas.get(p.get("raca", "humano"), {})
+
+
+## Multiplicadores de raça, classe, subclasse, origem e dos pontos gastos ({"forca": 3}). "sorte" é a
+## chance de crítico e soma, em vez de multiplicar. O jogo usa `Partida.atributos()`.
+static func atributos(p: Dictionary, pontos: Dictionary = {}) -> Dictionary:
 	var total := {}
 	for nome: String in DADOS.atributos:
 		total[nome] = 0.0 if nome == "sorte" else 1.0
-	for fonte: Dictionary in [DADOS.classes.get(p.get("classe", ""), {}), subclasse(p), origem(p)]:
-		var efeito: Dictionary = fonte.get("efeito", {})
+	for fonte: Dictionary in [raca(p), DADOS.classes.get(p.get("classe", ""), {}), subclasse(p), origem(p)]:
+		_somar(total, fonte.get("efeito", {}))
+	var gasto := {}
+	for id: String in pontos:
+		var efeito: Dictionary = DADOS.pontos.atributos[id].efeito
 		for nome: String in efeito:
-			if nome == "sorte":
-				total[nome] += float(efeito[nome])
-			else:
-				total[nome] *= float(efeito[nome])
+			# Quem não é o atributo da arma ajuda só um terço no dano.
+			var parte := 1.0 / 3.0 if nome == "dano" and DADOS.atributo_da_arma[arma(p)] != id else 1.0
+			gasto[nome] = gasto.get(nome, 0.0 if nome == "sorte" else 1.0) + float(efeito[nome]) * int(pontos[id]) * parte
+	_somar(total, gasto)
 	return total
+
+
+static func _somar(total: Dictionary, efeito: Dictionary) -> void:
+	for nome: String in efeito:
+		if nome == "sorte":
+			total[nome] += float(efeito[nome])
+		else:
+			total[nome] *= float(efeito[nome])

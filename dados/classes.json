@@ -1,5 +1,5 @@
 {
-	"atributos": ["vida", "energia", "folego", "dano", "velocidade", "defesa", "sorte"],
+	"atributos": ["vida", "energia", "folego", "dano", "velocidade", "defesa", "sorte", "habilidade"],
 	"armas": {
 		"espada": "Espada",
 		"laminas": "Lâminas gêmeas",
@@ -285,5 +285,133 @@
 		"altura": [0.94, 1.06],
 		"penteado": {"": "Repicado", "rapaz": "Revolto", "agil": "Curto", "criada": "Coques", "dama": "Maria-chiquinha", "longa": "Longo", "moca": "Chanel", "nobre": "Rabo de cavalo"},
 		"mascara": {"": "Nenhuma", "raposa": "Raposa", "cervo": "Cervo", "vigia": "Vigia"}
+	},
+	"atributo_da_arma": {
+		"espada": "forca",
+		"espada_longa": "forca",
+		"machado": "forca",
+		"punhos": "forca",
+		"laminas": "destreza",
+		"arco": "destreza",
+		"lanca": "destreza",
+		"cajado": "tecnica"
+	},
+	"pontos": {
+		"iniciais": 10,
+		"por_nivel": 5,
+		"maximo": 30,
+		"atributos": {
+			"vida": {
+				"nome": "Vida",
+				"sigla": "HP",
+				"texto": "Quanto dano o corpo aguenta.",
+				"efeito": {"vida": 0.008}
+			},
+			"energia": {
+				"nome": "Energia",
+				"sigla": "MP",
+				"texto": "Reserva para habilidades.",
+				"efeito": {"energia": 0.015}
+			},
+			"folego": {
+				"nome": "Fôlego",
+				"sigla": "STM",
+				"texto": "Correr, esquivar e golpear por mais tempo.",
+				"efeito": {"folego": 0.01}
+			},
+			"forca": {
+				"nome": "Força",
+				"sigla": "STR",
+				"texto": "Dano com espada, espada longa, machado e punhos, e um pouco de vida.",
+				"efeito": {"dano": 0.006, "vida": 0.001}
+			},
+			"destreza": {
+				"nome": "Destreza",
+				"sigla": "DEX",
+				"texto": "Dano com arco, lança e lâminas gêmeas, e um pouco de crítico.",
+				"efeito": {"dano": 0.006, "sorte": 0.001}
+			},
+			"agilidade": {
+				"nome": "Agilidade",
+				"sigla": "AGI",
+				"texto": "Velocidade ao andar e correr.",
+				"efeito": {"velocidade": 0.0025}
+			},
+			"tecnica": {
+				"nome": "Técnica",
+				"sigla": "TEC",
+				"texto": "Dano das habilidades e do cajado.",
+				"efeito": {"habilidade": 0.008, "dano": 0.006}
+			},
+			"vitalidade": {
+				"nome": "Vitalidade",
+				"sigla": "VIT",
+				"texto": "Resistência: soma com a armadura para reduzir o dano.",
+				"efeito": {"defesa": 0.006}
+			},
+			"sorte": {
+				"nome": "Sorte",
+				"sigla": "LUC",
+				"texto": "Chance de acerto crítico.",
+				"efeito": {"sorte": 0.0025}
+			}
+		}
+	},
+	"racas": {
+		"humano": {
+			"nome": "Humano",
+			"texto": "Está em toda parte e se acostuma com tudo.",
+			"forte": "Mais 5 pontos de atributo",
+			"fraco": "Nenhum dom natural",
+			"efeito": {},
+			"corpo": {"altura": 1.0, "peso": 0.5, "musculos": 0.5},
+			"tracos": [],
+			"pontos": 5
+		},
+		"elfo": {
+			"nome": "Elfo",
+			"texto": "Vive muito, esquece pouco e desconfia de quem tem pressa.",
+			"forte": "Energia e leveza",
+			"fraco": "Corpo frágil",
+			"efeito": {"energia": 1.12, "velocidade": 1.03, "dano": 1.04, "vida": 0.95},
+			"corpo": {"altura": 1.05, "peso": 0.3, "musculos": 0.35},
+			"tracos": ["orelhas_longas"]
+		},
+		"anao": {
+			"nome": "Anão",
+			"texto": "Baixo, largo e difícil de derrubar. Não peça para correr.",
+			"forte": "Defesa e fôlego",
+			"fraco": "Lento",
+			"efeito": {"defesa": 1.08, "folego": 1.08, "vida": 0.97, "velocidade": 0.95},
+			"corpo": {"altura": 0.82, "peso": 0.75, "musculos": 0.75},
+			"tracos": ["barba_cheia"]
+		},
+		"fera": {
+			"nome": "Povo-Fera",
+			"texto": "Ouvido de bicho, cauda e pouca paciência para feitiço.",
+			"forte": "Veloz e incansável",
+			"fraco": "Pouca energia",
+			"efeito": {"velocidade": 1.05, "folego": 1.08, "energia": 0.88},
+			"corpo": {"altura": 1.0, "peso": 0.4, "musculos": 0.6},
+			"tracos": ["orelhas_fera", "cauda"]
+		},
+		"meio_gigante": {
+			"nome": "Meio-Gigante",
+			"texto": "As portas de Firstia não foram feitas pensando nele.",
+			"forte": "Vida e força bruta",
+			"fraco": "Lento e fácil de acertar",
+			"efeito": {"vida": 1.1, "dano": 1.04, "defesa": 0.91, "velocidade": 0.95},
+			"corpo": {"altura": 1.16, "peso": 0.7, "musculos": 0.85},
+			"tracos": []
+		},
+		"draconiano": {
+			"nome": "Draconiano",
+			"texto": "Tem chifres, escamas e um antepassado de que não gosta de falar.",
+			"forte": "Golpe e energia",
+			"fraco": "Fôlego curto",
+			"efeito": {"dano": 1.05, "energia": 1.06, "defesa": 0.97, "folego": 0.9},
+			"corpo": {"altura": 1.07, "peso": 0.5, "musculos": 0.7},
+			"tracos": ["chifres", "escamas"]
+		}
 	}
 }
