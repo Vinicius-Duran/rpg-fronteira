@@ -63,19 +63,20 @@ func test_toda_combinacao_passa_pelo_fluxo() -> bool:
 	var criacao := Criacao.new()
 	_arvore().root.add_child(criacao)
 	var saidas := []
-	criacao.terminou.connect(func(p: Dictionary) -> void: saidas.append(p.duplicate(true)))
+	criacao.terminou.connect(func(p: Dictionary, _pontos: Dictionary) -> void: saidas.append(p.duplicate(true)))
 	var esperadas := 0
 	var ok := true
 	for c: String in dados.classes:
 		for s: String in dados.classes[c].subclasses:
 			for o: String in dados.origens:
 				for a: String in dados.classes[c].subclasses[s].armas:
-					criacao.ir_para(0)
+					criacao.ir_para(Criacao.PASSOS.find("classe"))
 					ok = ok and _apertar(criacao, dados.classes[c].subclasses[s].nome)
 					ok = ok and _apertar(criacao, dados.origens[o].nome)
+					criacao._seguir() # atributos: a sugestão já vem pronta
 					ok = ok and criacao._cartoes.size() == dados.classes[c].subclasses[s].armas.size()
 					ok = ok and _apertar(criacao, dados.armas[a])
-					criacao.ir_para(4)
+					criacao.ir_para(Criacao.PASSOS.find("nome"))
 					criacao.personagem.nome = "Ana"
 					criacao._terminar()
 					esperadas += 1
@@ -105,15 +106,15 @@ func test_teclado_escreve_o_nome_sem_percorrer_a_tela() -> bool:
 	var criacao := Criacao.new()
 	_arvore().root.add_child(criacao)
 	var saidas := []
-	criacao.terminou.connect(func(p: Dictionary) -> void: saidas.append(p))
-	criacao.ir_para(4)
+	criacao.terminou.connect(func(p: Dictionary, _pontos: Dictionary) -> void: saidas.append(p))
+	criacao.ir_para(Criacao.PASSOS.find("nome"))
 	await _arvore().process_frame
 	await _tecla(KEY_ENTER) # sem nome não começa
 	var recusou := saidas.is_empty()
 	for letra in "wasdeWASDEqr wasdewasde": # passa do limite de propósito
 		await _tecla(OS.find_keycode_from_string(letra.to_upper()) if letra != " " else KEY_SPACE, letra.unicode_at(0))
 	var nome: String = criacao.personagem.nome
-	var no_campo := criacao._campo.has_focus() and criacao._passo == 4 and saidas.is_empty()
+	var no_campo: bool = criacao._campo.has_focus() and criacao.PASSOS[criacao._passo] == "nome" and saidas.is_empty()
 	await _tecla(KEY_ENTER)
 	criacao.free()
 	return recusou and no_campo and nome == "wasdeWASDEqr was" and saidas.size() == 1
@@ -155,7 +156,7 @@ func _nascer(origem: String) -> Dictionary:
 	_apagar()
 	var menu := await _menu()
 	menu._comecar_do_zero(3)
-	menu._criacao.terminou.emit(_pessoa(origem))
+	menu._criacao.terminou.emit(_pessoa(origem), {"tecnica": 9, "vida": 6})
 	var ouro := Jogo.partida.inventario.ouro
 	menu.free()
 	Jogo.tela_aberta = false
@@ -167,7 +168,7 @@ func _nascer(origem: String) -> Dictionary:
 	var jogador: Jogador = mundo.get_node("%Jogador")
 	var abertura: Abertura = mundo.find_children("*", "Abertura", false, false)[0]
 	var r := {
-		"ouro": ouro, "onde": jogador.global_position, "salvo": Salvamento.carregar(CAMINHO % 3),
+		"ouro": ouro, "pontos": Jogo.partida.pontos.duplicate(), "onde": jogador.global_position, "salvo": Salvamento.carregar(CAMINHO % 3),
 		"presa": jogador.estado == "assistindo", "nascendo": Jogo.nascendo, "perto": INF,
 		"capsula": (jogador.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).global_transform.basis.get_scale(),
 		"corpo": (jogador.get_node("Heroi").find_child("Skeleton3D", true, false) as Node3D).scale.y,
@@ -192,7 +193,7 @@ func test_andarilho_nasce_na_mata_e_os_outros_na_estrada() -> bool:
 	var ok: bool = mata.onde.z > Mundo.Z_FLORESTA and mata.perto > 25.0 and nobre.onde.z > Mundo.Z_PORTAO and nobre.onde.z < 60.0
 	for r: Dictionary in [mata, nobre]:
 		ok = ok and r.presa and r.solta and not r.nascendo and r.salvo.get("personagem", {}).get("nome") == "Ana"
-		ok = ok and r.onde.distance_to(r.depois) < 0.5
+		ok = ok and r.onde.distance_to(r.depois) < 0.5 and r.pontos == {"tecnica": 9, "vida": 6}
 		ok = ok and r.capsula.is_equal_approx(Vector3.ONE) and is_equal_approx(r.corpo, 1.06) # altura é só visual
 	if not ok or mata.ouro != 0 or nobre.ouro != 120:
 		print(mata, nobre)
@@ -204,13 +205,158 @@ func test_abertura_dura_entre_30_e_50_segundos() -> bool:
 	return Abertura.duracao() >= 30.0 and Abertura.duracao() <= 50.0 and falas.keys() == Personagem.DADOS.origens.keys()
 
 
+func _esqueleto(heroi: Node3D) -> Skeleton3D:
+	return heroi.find_child("Skeleton3D", true, false)
+
+
+func _pecas(heroi: Node3D) -> Array:
+	return _esqueleto(heroi).get_children().filter(func(n: Node) -> bool: return n.is_in_group("aparencia")).map(func(n: Node) -> String: return n.name)
+
+
 func test_vestir_de_novo_nao_acumula_pecas() -> bool:
-	var heroi: Node3D = load("res://modelos/personagens/heroi.glb").instantiate()
+	var heroi := AparenciaHeroi.corpo(_pessoa("andarilho"))
+	var uma := _pecas(heroi)
 	AparenciaHeroi.vestir(heroi, _pessoa("andarilho"))
-	AparenciaHeroi.vestir(heroi, _pessoa("andarilho"))
-	var cabeca := heroi.find_child("Skeleton3D", true, false).get_node("Cabeca")
-	var vestido := cabeca.get_child_count() == 2
+	var outra := _pecas(heroi)
 	AparenciaHeroi.vestir(heroi, {})
-	var limpo := cabeca.get_child_count() == 0
+	var limpo := _pecas(heroi).is_empty() and _esqueleto(heroi).find_children("*", "MeshInstance3D", false, false).all(func(m: MeshInstance3D) -> bool: return m.visible)
 	heroi.free()
-	return vestido and limpo
+	return uma.size() > 5 and uma == outra and limpo
+
+
+## Cada peça das listas existe nos corpos que a oferecem, e os trajes prontos só usam o que há nelas.
+func test_todo_traje_existe_no_corpo_que_o_veste() -> bool:
+	var opcoes: Dictionary = Personagem.DADOS.aparencia
+	var ok := true
+	for corpo: String in opcoes.corpo:
+		var modelo: Node3D = load(AparenciaHeroi.PASTA + "traje_%s.glb" % corpo).instantiate()
+		var ha := {}
+		for malha in modelo.find_children("*", "MeshInstance3D", true, false):
+			ha[String(malha.name).get_slice("__", 0)] = true
+		modelo.free()
+		for lugar: String in AparenciaHeroi.LUGARES:
+			for peca: String in opcoes[lugar]:
+				if peca != "" and (corpo == "mulher" or not peca in opcoes.so_mulher) and not ha.has(lugar + "_" + peca):
+					print("falta ", corpo, " ", lugar, " ", peca)
+					ok = false
+		var trajes: Array = opcoes.trajes.values().filter(func(t: Dictionary) -> bool: return corpo in t.corpos)
+		ok = ok and trajes.size() >= 6
+		for t: Dictionary in trajes:
+			ok = ok and AparenciaHeroi.LUGARES.all(func(lugar: String) -> bool: return opcoes[lugar].has(t[lugar]))
+			ok = ok and (corpo == "mulher" or not t.cima in opcoes.so_mulher)
+	return ok
+
+
+func test_cada_raca_mostra_os_proprios_tracos() -> bool:
+	var ok := true
+	for r: String in Personagem.DADOS.racas:
+		var p := _pessoa("andarilho")
+		p["raca"] = r
+		var heroi := AparenciaHeroi.corpo(p)
+		var nomes: Array = _esqueleto(heroi).find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> String: return String(m.name).get_slice("__", 0))
+		for traco: String in ["orelhas_longas", "orelhas_fera", "cauda", "chifres"]:
+			ok = ok and (traco in nomes) == (traco in Personagem.raca(p).tracos)
+		var rosto: MeshInstance3D = _esqueleto(heroi).get_node("Cabeca/rosto")
+		ok = ok and (rosto.get_surface_override_material(0).get_shader_parameter("escamas") != null) == (r == "draconiano")
+		heroi.free()
+	return ok
+
+
+func test_raca_poe_as_medidas_e_elas_continuam_ajustaveis() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	var ok := true
+	for r: String in Personagem.DADOS.racas:
+		if r != criacao.personagem.raca:
+			ok = ok and _apertar(criacao, Personagem.DADOS.racas[r].nome)
+		for medida: String in Personagem.DADOS.racas[r].corpo:
+			ok = ok and is_equal_approx(criacao.personagem.aparencia[medida], Personagem.DADOS.racas[r].corpo[medida])
+	criacao.personagem.aparencia.peso = 0.9
+	_apertar(criacao, Personagem.raca(criacao.personagem).nome) # apertar a mesma não repõe
+	ok = ok and criacao.personagem.aparencia.peso == 0.9 and criacao._passo == 0
+	criacao.free()
+	return ok
+
+
+func test_pontos_seguem_a_sugestao_ate_o_jogador_mexer() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	var soma := func() -> int: return criacao.pontos.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+	var ok := true
+	for c: String in Personagem.DADOS.classes:
+		for r: String in ["humano", "elfo"]:
+			criacao._mudar({"raca": r, "classe": c, "subclasse": Personagem.DADOS.classes[c].subclasses.keys()[0]})
+			ok = ok and soma.call() == (15 if r == "humano" else 10)
+	criacao._mudar({"raca": "humano"})
+	criacao.ir_para(Criacao.PASSOS.find("atributos"))
+	var d: Distribuidor = criacao._conteudo.find_children("*", "Distribuidor", false, false)[0]
+	for id: String in criacao.pontos.duplicate():
+		d.definir(id, 0)
+	d.definir("sorte", 15)
+	ok = ok and criacao.pontos.sorte == 15
+	criacao._mudar({"classe": "mago", "subclasse": "sabio"})
+	ok = ok and criacao.pontos.sorte == 15 # a escolha dele fica
+	criacao._mudar({"raca": "elfo"})
+	ok = ok and criacao.pontos.sorte == 10 and soma.call() == 10 # o que sobrava sai
+	criacao.free()
+	return ok
+
+
+func test_sorteio_so_da_o_que_o_corpo_veste() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	criacao.ir_para(Criacao.PASSOS.find("aparencia"))
+	var opcoes: Dictionary = Personagem.DADOS.aparencia
+	var ok := true
+	var vistos := {}
+	for corpo: String in ["mulher", "homem"]:
+		criacao.personagem.aparencia.corpo = corpo
+		criacao._trocar_corpo(corpo)
+		for i in 12:
+			criacao._sortear()
+			var a: Dictionary = criacao.personagem.aparencia
+			vistos[str(a)] = true
+			for parte in ["rosto", "penteado", "sobrancelha", "barba", "mascara", "pintura", "cicatriz", "cima", "baixo", "calcado", "maos", "extra"]:
+				ok = ok and opcoes[parte].has(a[parte])
+			ok = ok and (corpo == "mulher" or not a.cima in opcoes.so_mulher) and (corpo == "homem" or a.barba == "")
+	criacao.free()
+	return ok and vistos.size() > 20
+
+
+func test_cor_livre_vale_e_esc_volta_para_a_linha() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	criacao.ir_para(Criacao.PASSOS.find("aparencia"))
+	await _arvore().process_frame
+	var linha: Seletor = criacao._conteudo.find_children("*", "Seletor", false, false).filter(func(s: Seletor) -> bool: return s.eh_cor())[0]
+	linha.grab_focus()
+	await _tecla(KEY_E)
+	for i in 5:
+		await _tecla(KEY_D)
+	var cor: String = criacao.personagem.aparencia.olhos
+	var mudou: bool = not cor in Personagem.DADOS.aparencia.olhos and Color.html_is_valid(cor)
+	await _tecla(KEY_ESCAPE)
+	var ok: bool = mudou and linha.has_focus() and criacao.PASSOS[criacao._passo] == "aparencia"
+	criacao.free()
+	return ok
+
+
+func test_peso_e_musculos_mudam_so_a_malha() -> bool:
+	var larguras := []
+	var alturas := []
+	for v in [0.0, 1.0]:
+		var p := _pessoa("andarilho")
+		p.aparencia.merge({"peso": v, "musculos": v}, true)
+		var heroi := AparenciaHeroi.corpo(p)
+		var e := _esqueleto(heroi)
+		var pele: MeshInstance3D = e.get_node("pele")
+		for i in pele.skin.get_bind_count():
+			if pele.skin.get_bind_name(i) == "J_Bip_C_Hips":
+				larguras.append(pele.skin.get_bind_pose(i).basis.x.length())
+		alturas.append(e.get_bone_global_rest(e.find_bone("J_Bip_C_Head")).origin.y)
+		heroi.free()
+	return larguras[1] > larguras[0] * 1.2 and is_equal_approx(alturas[0], alturas[1])

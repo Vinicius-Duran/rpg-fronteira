@@ -206,15 +206,19 @@
 	},
 	"criacao": {
 		"passos": {
+			"raca": "Raça",
 			"classe": "Classe",
 			"origem": "Origem",
+			"atributos": "Atributos",
 			"arma": "Arma",
 			"aparencia": "Aparência",
 			"nome": "Nome"
 		},
 		"perguntas": {
+			"raca": "De que povo você é?",
 			"classe": "Como você luta?",
 			"origem": "De onde você vem?",
+			"atributos": "Em que você é bom?",
 			"arma": "Com que arma começa?",
 			"aparencia": "Como vão te reconhecer?",
 			"nome": "Como vão te chamar?"
@@ -229,7 +233,8 @@
 			"dano": "Dano",
 			"velocidade": "Velocidade",
 			"defesa": "Defesa",
-			"sorte": "Crítico", "habilidade": "Habilidades"
+			"sorte": "Crítico",
+			"habilidade": "Habilidades"
 		},
 		"normal": "normal",
 		"diferenca": "%+d%%",
@@ -240,42 +245,179 @@
 			"espada_longa": "Pede as duas mãos. Demora a sair e, quando chega, abre espaço em volta.",
 			"arco": "Fere antes de ser visto. De perto, é só um pedaço de madeira.",
 			"cajado": "Transforma energia em golpe à distância. Quebra fácil, e quem o segura também.",
-			"punhos": "Nada para perder, nada para afiar. Só funciona colado no inimigo.", "machado": "Cada pancada abre um arco largo e quebra a guarda do alvo. Errar deixa você exposto.", "lanca": "Mantém o inimigo na ponta. Perto demais, o cabo só atrapalha."
+			"punhos": "Nada para perder, nada para afiar. Só funciona colado no inimigo.",
+			"machado": "Cada pancada abre um arco largo e quebra a guarda do alvo. Errar deixa você exposto.",
+			"lanca": "Mantém o inimigo na ponta. Perto demais, o cabo só atrapalha."
 		},
 		"aparencia": {
-			"penteado": "Penteado",
-			"cabelo": "Cabelo",
-			"pele": "Pele",
-			"olhos": "Olhos",
-			"roupa": "Roupa",
+			"corpo": "Corpo",
 			"altura": "Altura",
-			"mascara": "Máscara"
+			"peso": "Peso",
+			"musculos": "Músculos",
+			"rosto": "Rosto",
+			"largura": "Largura",
+			"queixo": "Queixo",
+			"abertura": "Olhos",
+			"inclinacao": "Canto do olho",
+			"sobrancelha": "Sobrancelha",
+			"olhos": "Cor dos olhos",
+			"pele": "Pele",
+			"penteado": "Penteado",
+			"cabelo": "Cor do cabelo",
+			"barba": "Barba",
+			"mascara": "Na cabeça",
+			"pintura": "Pintura",
+			"pintura_cor": "Cor da pintura",
+			"cicatriz": "Cicatriz",
+			"traje": "Traje",
+			"cima": "Cima",
+			"baixo": "Baixo",
+			"calcado": "Calçado",
+			"maos": "Mãos",
+			"extra": "Acessório",
+			"cor_cima": "Cor de cima",
+			"cor_baixo": "Cor de baixo",
+			"cor_calcado": "Cor do calçado",
+			"cor_detalhe": "Cor do detalhe"
 		},
 		"metros": "%s m",
 		"seguir": "Seguir",
 		"nome_ajuda": "Até %d letras. É como a guilda vai anotar você.",
 		"nome_falta": "Escreva um nome para começar.",
-		"resumo": "%s, %s", "armas_ajuda": "Só as armas que combinam com %s.",
-		"resumo_final": "%s, %s. %s",
+		"armas_ajuda": "Só as armas que combinam com %s.",
 		"comecar": "Começar a jornada",
 		"teclas": {
 			"escolher": [
-				["W A S D", "escolhe"],
-				["E", "confirma e segue"],
-				["Q R", "gira"],
-				["Esc", "volta"]
+				[
+					"W A S D",
+					"escolhe"
+				],
+				[
+					"E",
+					"confirma e segue"
+				],
+				[
+					"Q R",
+					"gira"
+				],
+				[
+					"Esc",
+					"volta"
+				]
 			],
 			"aparencia": [
-				["W S", "item"],
-				["A D", "troca"],
-				["Q R", "gira"],
-				["Esc", "volta"]
+				[
+					"W S",
+					"item"
+				],
+				[
+					"A D",
+					"troca"
+				],
+				[
+					"E",
+					"cor livre"
+				],
+				[
+					"Q R",
+					"gira"
+				],
+				[
+					"Esc",
+					"volta"
+				]
 			],
 			"nome": [
-				["Enter", "começa a jornada"],
-				["Esc", "volta"]
+				[
+					"Enter",
+					"começa a jornada"
+				],
+				[
+					"Esc",
+					"volta"
+				]
+			],
+			"raca": [
+				[
+					"W A S D",
+					"escolhe"
+				],
+				[
+					"E",
+					"confirma e segue"
+				],
+				[
+					"Q R",
+					"gira"
+				],
+				[
+					"Esc",
+					"volta"
+				]
+			],
+			"atributos": [
+				[
+					"W S",
+					"atributo"
+				],
+				[
+					"A D",
+					"tira e põe"
+				],
+				[
+					"Q R",
+					"gira"
+				],
+				[
+					"Esc",
+					"volta"
+				]
 			]
-		}
+		},
+		"abas": {
+			"rosto": "Rosto",
+			"cabelo": "Cabelo e marcas",
+			"roupa": "Roupa"
+		},
+		"extremos": {
+			"peso": [
+				"leve",
+				"pesado"
+			],
+			"musculos": [
+				"esguio",
+				"forte"
+			],
+			"largura": [
+				"fino",
+				"largo"
+			],
+			"queixo": [
+				"curto",
+				"longo"
+			],
+			"abertura": [
+				"estreitos",
+				"grandes"
+			],
+			"inclinacao": [
+				"caído",
+				"erguido"
+			]
+		},
+		"meio": "normal",
+		"traje_proprio": "Combinação sua",
+		"sortear": "Sortear",
+		"sugestao": "Usar sugestão",
+		"cor_livre": "Cor livre",
+		"cor": [
+			"Matiz",
+			"Saturação",
+			"Brilho"
+		],
+		"graus": "%d°",
+		"por_cento": "%d%%",
+		"resumo_arma": "%s. %s"
 	},
 	"abertura": {
 		"cenas": {

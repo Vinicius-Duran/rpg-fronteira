@@ -28,6 +28,8 @@ instance uniform float presenca : hint_range(0.0, 1.0) = 1.0;
 // Herói criado pelo jogador. 1 = folha do rosto, que traz pele, íris, cílios e sobrancelha em zonas do
 // mesmo mapa; 2 = pele do corpo. `cor_albedo` é a cor da pele nos dois.
 uniform int zona = 0;
+// Formato do rosto, de -1 a 1: largura, queixo, abertura e inclinação dos olhos.
+uniform vec4 formato = vec4(0.0);
 uniform vec4 cor_olhos : source_color = vec4(1.0);
 uniform vec4 cor_pelo : source_color = vec4(1.0);
 uniform vec4 cor_pintura : source_color = vec4(1.0);
@@ -39,7 +41,23 @@ uniform sampler2D cicatriz : filter_linear, hint_default_black;
 uniform sampler2D escamas : source_color, filter_linear, hint_default_transparent;
 uniform int faixas : hint_range(2, 6) = 3;
 
+// Desloca o rosto em volta dos olhos e do queixo. Pele, cílios e íris andam juntos porque o
+// deslocamento só depende do lugar. Medidas no espaço do osso da cabeça, iguais nos oito rostos.
+vec3 dar_formato(vec3 p) {
+	float baixo = smoothstep(0.075, -0.005, p.y) * smoothstep(0.03, -0.03, p.z);
+	p.x *= 1.0 + formato.x * 0.11 * baixo;
+	p.y += formato.y * -0.011 * smoothstep(0.02, -0.035, p.y) * smoothstep(0.0, -0.05, p.z);
+	float lado = p.x < 0.0 ? -1.0 : 1.0;
+	vec2 d = vec2(p.x * lado, p.y) - vec2(0.0425, 0.059);
+	float perto = smoothstep(0.046, 0.024, length(d * vec2(1.0, 1.25))) * smoothstep(-0.03, -0.055, p.z);
+	d.y += d.y * formato.z * 0.24 * perto + d.x * formato.w * 0.26 * perto;
+	return vec3(p.x, d.y + 0.059, p.z);
+}
+
 void vertex() {
+	if (zona == 1) {
+		VERTEX = dar_formato(VERTEX);
+	}
 	if (modo_contorno) {
 		VERTEX += NORMAL * espessura_contorno;
 	}

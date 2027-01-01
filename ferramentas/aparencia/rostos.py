@@ -168,7 +168,7 @@ def escamas():
 
 # --- traços em volume, no espaço do osso ---
 
-def tubo(pts, raios, lados=12, achata=1.0, ponta=True):
+def tubo(pts, raios, lados=12):
     pts = np.array(pts, float)
     v = np.gradient(pts, axis=0)
     v /= np.linalg.norm(v, axis=1, keepdims=True)
@@ -180,13 +180,13 @@ def tubo(pts, raios, lados=12, achata=1.0, ponta=True):
         b = np.cross(a, t)
         for k in range(lados):
             w = 2 * np.pi * k / lados
-            n = a * np.cos(w) + b * np.sin(w) * achata
+            n = a * np.cos(w) + b * np.sin(w)
             pos.append(p + n * r)
-            nor.append(a * np.cos(w) * achata + b * np.sin(w))
+            nor.append(a * np.cos(w) + b * np.sin(w))
     for i in range(len(pts) - 1):
         for k in range(lados):
             q = (k + 1) % lados
-            tri += [[i * lados + k, i * lados + q, (i + 1) * lados + k], [i * lados + q, (i + 1) * lados + q, (i + 1) * lados + k]]
+            tri += [[i * lados + k, (i + 1) * lados + k, i * lados + q], [i * lados + q, (i + 1) * lados + k, (i + 1) * lados + q]]
     return np.array(pos), np.array(nor), np.array(tri)
 
 

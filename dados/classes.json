@@ -12,7 +12,7 @@
 	},
 	"classes": {
 		"mercenario": {
-			"nome": "Mercenário",
+			"nome": "Mercenário", "sugestao": {"forca": 2, "vida": 2, "folego": 1},
 			"texto": "Luta por contrato e se adapta a tudo. Não é o melhor em nada, e nada o pega desprevenido.",
 			"forte": "Sorte nos golpes e ritmo constante",
 			"fraco": "Energia curta para habilidades",
@@ -35,7 +35,7 @@
 			}
 		},
 		"cavaleiro": {
-			"nome": "Cavaleiro",
+			"nome": "Cavaleiro", "sugestao": {"vitalidade": 2, "vida": 2, "forca": 1},
 			"texto": "Fica de pé quando os outros caem. Anda devagar e bate pesado.",
 			"forte": "Muita vida e defesa",
 			"fraco": "Lento, com pouca energia",
@@ -58,7 +58,7 @@
 			}
 		},
 		"arqueiro": {
-			"nome": "Arqueiro",
+			"nome": "Arqueiro", "sugestao": {"destreza": 3, "folego": 1, "sorte": 1},
 			"texto": "Decide a luta antes de ela chegar perto.",
 			"forte": "Fere de longe e corre bem",
 			"fraco": "Frágil quando alcançado",
@@ -81,7 +81,7 @@
 			}
 		},
 		"mago": {
-			"nome": "Mago",
+			"nome": "Mago", "sugestao": {"tecnica": 3, "energia": 2},
 			"texto": "Troca armadura por poder. Um erro de distância custa caro.",
 			"forte": "Energia enorme e dano à distância",
 			"fraco": "Pouca vida e pouca defesa",
@@ -104,7 +104,7 @@
 			}
 		},
 		"lutador": {
-			"nome": "Lutador",
+			"nome": "Lutador", "sugestao": {"forca": 2, "folego": 2, "agilidade": 1},
 			"texto": "Dispensa arma. O corpo basta, desde que não pare de se mexer.",
 			"forte": "Veloz e incansável",
 			"fraco": "Alcance curto e pouca energia",
@@ -127,7 +127,7 @@
 			}
 		},
 		"guerreiro": {
-			"nome": "Guerreiro",
+			"nome": "Guerreiro", "sugestao": {"forca": 3, "vida": 2},
 			"texto": "Entra primeiro e sai por último. Resolve no braço o que os outros planejam.",
 			"forte": "Golpe pesado e boa vida",
 			"fraco": "Guarda aberta e pouca energia",
@@ -150,7 +150,7 @@
 			}
 		},
 		"ladrao": {
-			"nome": "Ladrão",
+			"nome": "Ladrão", "sugestao": {"destreza": 2, "agilidade": 2, "sorte": 1},
 			"texto": "Nunca luta de frente se puder lutar pelas costas.",
 			"forte": "O mais veloz, com muita sorte",
 			"fraco": "Pouca vida",
@@ -173,7 +173,7 @@
 			}
 		},
 		"sacerdote": {
-			"nome": "Sacerdote",
+			"nome": "Sacerdote", "sugestao": {"energia": 2, "vida": 2, "tecnica": 1},
 			"texto": "A fé não para a lâmina, mas ajuda a levantar depois dela.",
 			"forte": "Energia alta e corpo resistente",
 			"fraco": "Fere pouco",
@@ -196,7 +196,7 @@
 			}
 		},
 		"lanceiro": {
-			"nome": "Lanceiro",
+			"nome": "Lanceiro", "sugestao": {"destreza": 3, "vitalidade": 1, "folego": 1},
 			"texto": "Mantém o perigo a dois metros de distância. Quando o perigo passa, recua.",
 			"forte": "Alcance e boa defesa",
 			"fraco": "Menos vida",
@@ -219,7 +219,7 @@
 			}
 		},
 		"lamina_arcana": {
-			"nome": "Lâmina Arcana",
+			"nome": "Lâmina Arcana", "sugestao": {"tecnica": 2, "forca": 2, "energia": 1},
 			"texto": "Estudou magia e esgrima ao mesmo tempo. Os mestres das duas reclamam.",
 			"forte": "Espada e energia juntas",
 			"fraco": "Fôlego e vida menores",

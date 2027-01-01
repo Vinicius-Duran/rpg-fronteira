@@ -254,7 +254,7 @@ class Alfaiate:
     def saia(self, y0, y1, folga=0.012, abre=0.1, dobras=0, funda=0.012, fenda=0.0, linhas=9, n=72, curva=1.0, atras=0.0):
         """Anel que desce da cintura. `fenda` é o meio ângulo aberto na frente; `atras` alonga as costas."""
         ang, eixo, d, r = self.raio(y0, n)
-        _, _, _, rq = self.raio(self.y_quadril - 0.03, n)
+        rq = np.max([self.raio(self.y_quadril - b, n)[3] for b in (0.03, 0.07, 0.11)], axis=0) + (0.022 if self.sexo == "mulher" else 0.01)  # nádegas e coxas
         s = np.linspace(0, 1, linhas)[:, None]
         y = y0 + (y1 - y0) * s - atras * s * suave(-0.2, 1.0, d[:, 1])[None, :]
         base = r + (np.maximum(rq, r) - r) * suave(y0, self.y_quadril - 0.02, y)
@@ -336,7 +336,7 @@ class Alfaiate:
             ond = 0.016 * s * np.cos(t * np.pi * 4)
             pts[i, :, 0] = t * meia
             pts[i, :, 1] = y0 - 0.055 * np.abs(t) ** 2 * (1 - s) - (y0 - comprimento) * s
-            fundo = rz + 0.03 + 0.07 * s
+            fundo = rz + 0.045 + 0.07 * s + 0.035 * np.sin(np.pi * s) ** 2
             frente = 0.02 * (1 - s) + 0.05 * s
             pts[i, :, 2] = fundo - (fundo - frente) * np.abs(t) ** 3 + ond
         pts[0, :, 2] = 0.055 - 0.05 * np.abs(t) ** 2

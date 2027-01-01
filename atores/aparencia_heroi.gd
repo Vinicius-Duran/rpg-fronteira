@@ -14,16 +14,34 @@ const OSSOS_DE_APOIO := {"Cabeca": "J_Bip_C_Head", "Quadril": "J_Bip_C_Hips"}
 ## Altura do quadril do modelo que gravou as animações.
 const ALTURA_QUADRIL := 1.008256
 const CORES_FIXAS := {
-	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#b9bec9"), "chifre": Color("#4a4048"), "dentro": Color("#d99a8c"),
+	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#b9bec9"), "chifre": Color("#a39380"), "dentro": Color("#d99a8c"),
 }
 ## Feitos para cabeças um pouco menores que a dos rostos daqui.
-const FOLGA_DO_PENTEADO := {"criada": 1.12, "dama": 1.05}
+const FOLGA_DO_PENTEADO := {"criada": 1.12, "dama": 1.05, "nobre": 1.05}
+## Tom da pele nas texturas do rosto e do corpo, que a cor escolhida multiplica.
+const COR_DA_PELE := Color(0.957, 0.87, 0.784)
 const COR_ESCAMAS := Color("#5f8f86")
 
 
 static func altura(personagem: Dictionary) -> float:
 	var faixa: Array = Personagem.DADOS.aparencia.altura
 	return clampf(float(personagem.get("aparencia", {}).get("altura", 1.0)), faixa[0], faixa[1])
+
+
+## A aparência com o que faltar: corpo de homem e o primeiro traje. Vazia continua vazia.
+static func completa(personagem: Dictionary) -> Dictionary:
+	var a: Dictionary = personagem.get("aparencia", {})
+	if a.is_empty():
+		return a
+	return {"corpo": "homem"}.merged(traje(Personagem.DADOS.aparencia.trajes.keys()[0])).merged(a, true)
+
+
+## As peças e as cores de um traje pronto, no formato da aparência.
+static func traje(id: String) -> Dictionary:
+	var t: Dictionary = Personagem.DADOS.aparencia.trajes[id].duplicate()
+	t.erase("nome")
+	t.erase("corpos")
+	return t
 
 
 ## O modelo do herói já vestido. Sem animações e sem arma: quem o usa põe as suas.
@@ -34,7 +52,7 @@ static func corpo(personagem: Dictionary) -> Node3D:
 
 
 static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
-	var a: Dictionary = personagem.get("aparencia", {})
+	var a := completa(personagem)
 	var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
 	# No esqueleto, e não no modelo: o giro do corpo refaz a base do modelo e apagaria a escala.
 	esqueleto.scale = Vector3.ONE * altura(personagem)
@@ -42,7 +60,7 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 		if velha.is_in_group("aparencia"):
 			esqueleto.remove_child(velha)
 			velha.queue_free()
-	var criado := a.has("corpo")
+	var criado := not a.is_empty()
 	var penteado := MORADORES + "cabelo_%s.glb" % a.get("penteado", "")
 	for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", false, false):
 		Aparencia.aplicar(malha)
@@ -190,7 +208,7 @@ static func _montar_cabeca(esqueleto: Skeleton3D, personagem: Dictionary, a: Dic
 		malha.get_parent().remove_child(malha)
 		malha.owner = null
 		apoio["Quadril" if nome.begins_with("cauda") else "Cabeca"].add_child(malha)
-		_pintar(malha, load(PASTA + "pano.png") if material == "cabelo" else null, _cor(a, material) if a.has(material) else CORES_FIXAS[material])
+		_pintar(malha, load(PASTA + "pano.png") if material == "cabelo" else null, _cor(a, "pele") * COR_DA_PELE if material == "pele" else CORES_FIXAS.get(material, _cor(a, "cabelo")))
 	tracos.free()
 
 
@@ -210,7 +228,8 @@ static func _por_rosto(cabeca: Node3D, a: Dictionary, escamas: bool) -> void:
 	var textura := func(tipo: String) -> Texture2D:
 		return load(PASTA + "%s_%s.png" % [tipo, a[tipo]]) if a.get(tipo, "") != "" else null
 	_marcar(rosto, {
-		"zona": 1, "cor_olhos": _cor(a, "olhos"), "cor_pelo": _cor(a, "cabelo"), "cor_pintura": _cor(a, "cor_pintura"), "cor_escamas": COR_ESCAMAS,
+		"zona": 1, "formato": Vector4(_controle(a, "largura"), _controle(a, "queixo"), _controle(a, "abertura"), _controle(a, "inclinacao")),
+		"cor_olhos": _cor(a, "olhos"), "cor_pelo": _cor(a, "cabelo"), "cor_pintura": _cor(a, "cor_pintura"), "cor_escamas": COR_ESCAMAS,
 		"sobrancelhas": load(PASTA + "sobrancelhas.png"), "sobrancelha": float(opcoes.sobrancelha.keys().find(a.get("sobrancelha", "suave"))),
 		"pintura": textura.call("pintura"), "cicatriz": textura.call("cicatriz"), "escamas": load(PASTA + "escamas_rosto.png") if escamas else null,
 	})

@@ -64,8 +64,7 @@ func barra_cor(nome: String) -> Color:
 
 ## O herói como imagem, com a aparência e a arma dele; a criação de personagem usa o mesmo.
 static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
-	var heroi: Node3D = load("res://modelos/personagens/heroi.glb").instantiate()
-	AparenciaHeroi.vestir(heroi, personagem)
+	var heroi := AparenciaHeroi.corpo(personagem)
 	var anim := AnimationPlayer.new()
 	heroi.add_child(anim)
 	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))

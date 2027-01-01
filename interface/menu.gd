@@ -238,10 +238,12 @@ func _mostrar_criacao(aberta: bool) -> void:
 		_criacao.queue_free()
 
 
-func _nascer(personagem: Dictionary, n: int) -> void:
+func _nascer(personagem: Dictionary, pontos: Dictionary, n: int) -> void:
 	_criacao.process_mode = Node.PROCESS_MODE_DISABLED # um segundo Enter não recomeça
 	Jogo.nova(n)
 	Jogo.partida.personagem = personagem
+	for id: String in pontos:
+		Jogo.partida.gastar_ponto(id, pontos[id])
 	Jogo.partida.inventario.ouro += int(Personagem.origem(personagem).get("ouro", 0))
 	Jogo.nascendo = true
 	_entrar()
