@@ -2,28 +2,25 @@ class_name NevoaLycaon
 extends EncontroChefe
 ## A área de Lycaon: à noite a névoa cerca 25 m do fundo da floresta. Entrar começa a caçada, sair ou
 ## cair encerra, e quem aguenta até o fim é reconhecido. O tempo que falta nunca aparece em número:
-## a névoa clareia, a lua se abre no meio dela e os olhos do lobo esfriam. Instanciada em
-## Floresta/PontoLycaon; tudo é medido a partir daqui.
+## a treva se fecha, os olhos do lobo ardem mais e a lua só volta no reconhecimento (EscuridaoLycaon).
+## Instanciada em Floresta/PontoLycaon; tudo é medido a partir daqui.
 
 const RAIO := 25.0
-const ALTURA := 18.0
 const DURACAO_SURGIR := 2.5
 # A câmera recua na caçada: ele é grande demais para o enquadramento de sempre.
 const RECUO_CAMERA := 2.8
 const COR_LYCAON := Color(0.45, 0.65, 1.0)
-const NEVOA_ESCURA := [Color(0.07, 0.10, 0.21), Color(0.20, 0.27, 0.48)]
-const NEVOA_CLARA := [Color(0.24, 0.32, 0.52), Color(0.66, 0.78, 1.0)]
 
 var estado: String = "esperando" # esperando, chegando, cacando, despedindo, encerrado
 var encontro: EncontroLycaon
+var clone: Lycaon = null
 
 var _apresentado: bool = false
 var _dia_da_cacada: int = -1
 var _dia_reconhecido: int = -1
 var _forca: float = 0.0
 var _dissipar: float = 0.0
-var _camadas: Array[MeshInstance3D] = []
-var _lua: SpotLight3D
+var _escuridao: EscuridaoLycaon
 var _parede: CollisionShape3D
 var _recuo: float = 0.0
 var _tween_braco: Tween
@@ -192,71 +189,25 @@ func _virar_heroi(alvo: Vector3) -> void:
 # --- Névoa ---
 
 func _montar() -> void:
-	var ruido := NoiseTexture2D.new()
-	ruido.width = 256
-	ruido.height = 256
-	ruido.seamless = true
-	ruido.noise = FastNoiseLite.new()
-	ruido.noise.frequency = 0.012
-	ruido.noise.fractal_octaves = 4
-	for raio in [RAIO, RAIO + 2.5]:
-		var muralha := CylinderMesh.new()
-		muralha.top_radius = raio
-		muralha.bottom_radius = raio
-		muralha.height = ALTURA
-		muralha.radial_segments = 48
-		muralha.rings = 1
-		muralha.cap_top = false
-		muralha.cap_bottom = false
-		_camada(muralha, ALTURA / 2.0 - 0.3, ruido, false)
-	for altura in [0.35, 0.9]:
-		var bruma := PlaneMesh.new()
-		bruma.size = Vector2.ONE * RAIO * 2.0
-		_camada(bruma, altura, ruido, true)
+	_escuridao = EscuridaoLycaon.new(RAIO)
+	add_child(_escuridao)
 	# Barra Shunpo e Chidori; andando, o herói atravessa.
 	var barreira := StaticBody3D.new()
 	barreira.collision_layer = Jogador.CAMADA_NEVOA
 	barreira.collision_mask = 0
 	_parede = CollisionShape3D.new()
-	_parede.shape = (_camadas[0].mesh as CylinderMesh).create_trimesh_shape()
+	_parede.shape = (_escuridao.camadas[0].mesh as CylinderMesh).create_trimesh_shape()
 	(_parede.shape as ConcavePolygonShape3D).backface_collision = true
-	_parede.position.y = _camadas[0].position.y
+	_parede.position.y = _escuridao.camadas[0].position.y
 	barreira.add_child(_parede)
 	add_child(barreira)
-	_lua = SpotLight3D.new()
-	_lua.light_color = Color(0.72, 0.84, 1.0)
-	_lua.spot_range = 45.0
-	_lua.spot_angle = 48.0
-	_lua.spot_attenuation = 0.4
-	_lua.light_energy = 0.0
-	add_child(_lua)
-	_lua.look_at_from_position(global_position + Vector3(6.0, 26.0, 8.0), global_position)
-
-func _camada(malha: Mesh, altura: float, ruido: Texture2D, rasteira: bool) -> void:
-	var no := MeshInstance3D.new()
-	no.mesh = malha
-	no.position.y = altura
-	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	no.visible = false
-	no.material_override = Efeitos._material(preload("res://mundo/efeitos/nevoa.gdshader"))
-	no.material_override.set_shader_parameter("ruido", ruido)
-	no.material_override.set_shader_parameter("rasteira", rasteira)
-	add_child(no)
-	_camadas.append(no)
 
 func _atualizar_nevoa(delta: float) -> void:
 	var cacando := estado in ["chegando", "cacando", "despedindo"]
 	_forca = move_toward(_forca, 1.0 if cacando or _ha_nevoa() else 0.0, delta / DURACAO_SURGIR)
 	_parede.disabled = _forca == 0.0
-	var p := _progresso()
-	# De fora parece um banco de névoa; dentro da caçada ela fecha de vez, e só cede no fim.
-	var densa := _forca * (lerpf(1.0, 0.8, p) if cacando else 0.75) * (1.0 - _dissipar)
-	for camada in _camadas:
-		camada.visible = densa > 0.01
-		camada.material_override.set_shader_parameter("forca", densa)
-		camada.material_override.set_shader_parameter("cor", NEVOA_ESCURA[0].lerp(NEVOA_CLARA[0], p))
-		camada.material_override.set_shader_parameter("clara", NEVOA_ESCURA[1].lerp(NEVOA_CLARA[1], p))
-	_lua.light_energy = _forca * float(cacando) * (1.7 + 2.0 * p * p + 1.5 * _dissipar)
-	_lua.visible = _lua.light_energy > 0.0
-	if estado == "cacando":
-		lycaon.corpo.cor_dos_olhos(CorpoLobo.COR_CACA.lerp(Color(1.0, 0.62, 0.35), p * p))
+	var lobos := [lycaon, clone] if is_instance_valid(clone) else [lycaon]
+	_escuridao.atualizar(delta, _forca, cacando, _progresso(), _dissipar, lobos, _jogador.global_position)
+	if estado in ["chegando", "cacando"]:
+		for lobo: Lycaon in lobos:
+			lobo.corpo.cor_dos_olhos(_escuridao.brasa())

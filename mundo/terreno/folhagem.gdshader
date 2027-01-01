@@ -15,6 +15,8 @@ uniform float some_em = 0.0; // encolhe até sumir nesta distância; 0 nunca som
 uniform bool normal_para_cima = false;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 
+global uniform float perda_de_cor; // 0 = cor normal, 1 = quase cinza (caçada de Lycaon, ver Ceu)
+
 varying float sorte;
 varying float nivel;
 
@@ -47,6 +49,7 @@ void fragment() {
 	if (usa_textura) {
 		cor = amostra.rgb;
 	}
+	cor = mix(cor, dot(cor, vec3(0.3, 0.6, 0.1)) * vec3(0.84, 0.96, 1.20), perda_de_cor * 0.85);
 	ALBEDO = cor * mix(0.86, 1.12, fract(sorte * 7.0));
 	ROUGHNESS = 1.0;
 	BACKLIGHT = ALBEDO * 0.35;

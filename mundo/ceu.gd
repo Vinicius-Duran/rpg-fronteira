@@ -2,7 +2,7 @@ class_name Ceu
 extends Node3D
 
 ## Sol, lua, céu e neblina seguindo o Relogio da partida, e o clima mudando com a profundidade da
-## floresta. A noite fica azulada, nunca preta.
+## floresta. A noite fica azulada, nunca preta; só a caçada de Lycaon a escurece mais, por "escuridao".
 
 const TRANSICAO := 60.0 # segundos de fade entre dia e noite
 
@@ -35,6 +35,14 @@ const AGENDA := [
 	[Relogio.INICIO_NOITE, "noite"], [Relogio.DURACAO_DIA - TRANSICAO, "noite"], [Relogio.DURACAO_DIA, "amanhecer"],
 ]
 
+## O que o encontro com Lycaon faz da noite: quase preta, sem lua nem estrelas.
+const ESCURO := {
+	"topo": Color(0.010, 0.015, 0.036), "horizonte": Color(0.016, 0.024, 0.056), "luz": Color(0.48, 0.58, 0.85), "clarao": 0.16,
+	"ambiente": Color(0.20, 0.26, 0.42), "forca_ambiente": 0.34, "neblina": Color(0.016, 0.024, 0.056),
+	"nuvem_clara": Color(0.022, 0.030, 0.060), "nuvem_escura": Color(0.006, 0.009, 0.020),
+}
+const SATURACAO_ESCURA := 0.85
+
 # Neblina por profundidade: nos campos se vê a floresta e a cidade; no fundo da mata o ar fecha.
 const NEBLINA_ABERTA := Vector2(60.0, 460.0) # início e fim, em metros
 const NEBLINA_MATA := Vector2(8.0, 95.0)
@@ -46,6 +54,10 @@ const COR_MATA_NOITE := Color(0.05, 0.09, 0.17)
 @onready var _ambiente: WorldEnvironment = $Ambiente
 @onready var _vagalumes: GPUParticles3D = $Vagalumes
 @onready var _folhas: GPUParticles3D = $Folhas
+
+## 0 = o céu da hora, 1 = a treva de Lycaon por inteiro. Quem manda é a névoa dele; como tudo aqui é
+## refeito a cada quadro, voltar a 0 devolve o céu normal sem nada para desfazer.
+var escuridao: float = 0.0
 
 var _material := ShaderMaterial.new()
 var _mata: float = 0.0
@@ -90,6 +102,11 @@ func _ready() -> void:
 	_atualizar(0.0)
 
 
+func _exit_tree() -> void:
+	# O parâmetro é do jogo inteiro: sem isto, sair no meio da caçada deixaria a próxima partida cinza.
+	RenderingServer.global_shader_parameter_set("perda_de_cor", 0.0)
+
+
 func _process(_delta: float) -> void:
 	if Jogo.partida != null:
 		_atualizar(Jogo.partida.relogio.segundos)
@@ -124,8 +141,12 @@ func _direcao(elevacao: float, volta: float) -> Vector3:
 
 
 func _atualizar(segundos: float) -> void:
-	var noite := _fator_noite(segundos)
+	# Na treva não amanhece: o dia só aparece quando ela se abre.
+	var noite := maxf(_fator_noite(segundos), escuridao)
 	var p := _paleta(segundos)
+	for chave in ESCURO:
+		p[chave] = lerp(p[chave], ESCURO[chave], escuridao)
+	RenderingServer.global_shader_parameter_set("perda_de_cor", escuridao)
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_mata = profundidade(camera.global_position.z)
@@ -148,16 +169,18 @@ func _atualizar(segundos: float) -> void:
 	_material.set_shader_parameter("direcao_sol", sol)
 	_material.set_shader_parameter("direcao_lua", lua)
 	_material.set_shader_parameter("noite", noite)
+	_material.set_shader_parameter("escuridao", escuridao)
 	var ambiente := _ambiente.environment
 	ambiente.ambient_light_color = (p["ambiente"] as Color).lerp(COR_MATA_DIA.lerp(p["ambiente"], 0.6), _mata * (1.0 - noite))
 	ambiente.ambient_light_energy = p["forca_ambiente"] * lerpf(1.0, 0.8, _mata * (1.0 - noite))
-	var cor_mata := COR_MATA_DIA.lerp(p["neblina"], 0.25).lerp(COR_MATA_NOITE, noite)
+	var cor_mata := COR_MATA_DIA.lerp(p["neblina"], 0.25).lerp(COR_MATA_NOITE, noite).lerp(p["neblina"], escuridao)
 	ambiente.fog_light_color = (p["neblina"] as Color).lerp(cor_mata, _mata)
 	ambiente.fog_depth_begin = lerpf(NEBLINA_ABERTA.x, NEBLINA_MATA.x, _mata)
 	ambiente.fog_depth_end = lerpf(NEBLINA_ABERTA.y, NEBLINA_MATA.y, _mata)
 	ambiente.fog_sky_affect = _mata * 0.9
+	ambiente.adjustment_saturation = lerpf(1.0, SATURACAO_ESCURA, escuridao)
 	if camera: # depois da neblina não há o que ver: cidade e árvores distantes nem são desenhadas
 		camera.far = ambiente.fog_depth_end * FOLGA_DA_NEBLINA
 	var fora: bool = camera != null and camera.global_position.z > Mundo.Z_PORTAO
-	_vagalumes.emitting = fora and (noite > 0.5 or _mata > 0.8)
+	_vagalumes.emitting = fora and escuridao == 0.0 and (noite > 0.5 or _mata > 0.8)
 	_folhas.emitting = fora and _mata > 0.2
