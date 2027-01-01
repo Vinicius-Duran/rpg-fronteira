@@ -73,6 +73,9 @@ func _process(delta: float) -> void:
 		var camera := _jogador._camera
 		_trocar_mundo(camera.global_position.distance_to(_esfera.global_position) < _esfera.scale.x * (0.98 if _dentro else 0.95)) # a folga evita piscar com a câmera na borda
 
+func aberta() -> bool:
+	return _aberto
+
 func _exit_tree() -> void:
 	if _aberto:
 		_fechar()

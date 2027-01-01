@@ -13,7 +13,7 @@ const RECUO_CAMERA := 2.0 * Lycaon.ESCALA
 const M := Lycaon.AJUSTE # as cenas foram enquadradas no tamanho dos dados
 const COR_LYCAON := Color(0.45, 0.65, 1.0)
 
-var estado: String = "esperando" # esperando, chegando, cacando, dividindo, despedindo, encerrado
+var estado: String = "esperando" # esperando, chegando, cacando, dividindo, vencendo, despedindo, encerrado
 var encontro: EncontroLycaon
 ## Do instante em que o clone surge até o fim da caçada, por qualquer motivo.
 var dividido: bool = false
@@ -27,6 +27,7 @@ var _dissipar: float = 0.0
 var _escuridao: EscuridaoLycaon
 var _parede: CollisionShape3D
 var _recuo: float = 0.0
+var _liberadas: Array = [] # supremas a anunciar no fim
 var _tween_braco: Tween
 
 @onready var lycaon: Lycaon = $Lycaon
@@ -59,16 +60,22 @@ func _physics_process(delta: float) -> void:
 				"encerrado":
 					_encerrar()
 				"sobreviveu":
-					_reconhecer()
+					_vencer()
 				_:
 					# Espera o golpe em curso acabar, o dele e o do jogador: a divisão não é fuga nem surpresa, e a
 					# cena cortaria no meio uma habilidade com a recarga já gasta.
-					if not dividido and encontro.tempo >= float(lycaon._dados["clone_aos"]) and lycaon.estado == "espreitando" and _jogador.estado != "usando":
+					if not dividido and encontro.tempo >= float(lycaon._dados["clone_aos"]) and lycaon.estado == "espreitando" and not _jogador.habilidade_em_curso():
 						_dividir()
+		"vencendo":
+			if not dentro or not vivo: # a vitória já está guardada; só a cena se perde
+				_encerrar()
+				_liberadas.map(_anunciar_suprema)
+			elif not _jogador.habilidade_em_curso():
+				_reconhecer()
 		"encerrado":
 			if not dentro:
 				estado = "esperando"
-	if estado in ["chegando", "cacando", "dividindo", "despedindo"]:
+	if estado in ["chegando", "cacando", "dividindo", "vencendo", "despedindo"]:
 		_espantar_outros()
 	_atualizar_nevoa(delta)
 
@@ -111,7 +118,7 @@ func _comecar() -> void:
 	# Do outro lado da área, no fundo da névoa.
 	var direcao := (global_position - _jogador.global_position).slide(Vector3.UP)
 	direcao = direcao.normalized() if direcao.length() > 1.0 else Vector3.BACK
-	var ponto := _jogador.global_position + direcao * 34.0
+	var ponto := _jogador.global_position + direcao * (RAIO + 2.0)
 	ponto = global_position + (ponto - global_position).slide(Vector3.UP).limit_length(RAIO - Lycaon.FOLGA_BORDA)
 	lycaon.aparecer(ponto)
 	if not _apresentado:
@@ -138,7 +145,7 @@ func _apresentar(direcao: Vector3) -> void:
 	lycaon.corpo.ir("uivar", 0.5)
 	Som.tocar("lycaon_uivo", lycaon.global_position)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["titulo"], 2.6, COR_LYCAON)
-	Efeitos.onda(self, lycaon.global_position, 30.0, COR_LYCAON, 1.0)
+	Efeitos.onda(self, lycaon.global_position, RAIO - 2.0, COR_LYCAON, 1.0)
 	_tremer(3.0)
 	await _mover_camera(heroi + direcao * 3.0 * M + lado * 13.0 * M + Vector3.UP * 1.2 * M, lycaon.global_position + Vector3.UP * 6.0 * M - direcao * 6.0 * M, 2.2, Tween.TRANS_CUBIC)
 
@@ -171,7 +178,7 @@ func _dividir() -> void:
 	lycaon.andar_ate(lycaon.global_position - direcao * 2.0 * M, 1.5 * M)
 	lycaon.corpo.ir("uivar", 0.4)
 	Som.tocar("lycaon_uivo", lycaon.global_position)
-	Efeitos.onda(self, lycaon.global_position, 30.0, COR_LYCAON, 1.0)
+	Efeitos.onda(self, lycaon.global_position, RAIO - 2.0, COR_LYCAON, 1.0)
 	_tremer(3.0)
 	clone.aparecer(lycaon.global_position)
 	clone.rotation.y = lycaon.rotation.y
@@ -204,13 +211,18 @@ func _encerrar() -> void:
 	Som.musica_de_luta("")
 	lycaon.ir_embora()
 
+## Aguentou até o fim. A cena espera a habilidade em curso, e até lá ninguém mais se fere.
+func _vencer() -> void:
+	estado = "vencendo"
+	_dia_reconhecido = _dia_da_cacada # pode ter amanhecido no meio
+	_liberadas = _registrar_feitos(["sobreviveu"], lycaon.id)
+	_desfazer_clone()
+	lycaon.amansar()
+
 ## Ele para, chega perto, baixa a cabeça e uiva: a névoa se abre e a lua entra.
 func _reconhecer() -> void:
 	estado = "despedindo"
 	Som.musica_de_luta("")
-	_dia_reconhecido = _dia_da_cacada # pode ter amanhecido no meio
-	var liberadas := _registrar_feitos(["sobreviveu"], lycaon.id)
-	_desfazer_clone()
 	lycaon.assistir()
 	var heroi := _pes_do_jogador()
 	var direcao := (global_position - heroi).slide(Vector3.UP)
@@ -239,7 +251,7 @@ func _reconhecer() -> void:
 	_cartaz(lycaon._dados["nome"], lycaon._dados["reconhece"], 3.0, COR_LYCAON)
 	create_tween().tween_property(self, "_dissipar", 1.0, 2.4)
 	for i in 3:
-		Efeitos.onda(self, lycaon.global_position, 26.0 + 8.0 * i, COR_LYCAON, 1.0 + 0.3 * i)
+		Efeitos.onda(self, lycaon.global_position, RAIO - 6.0 + 8.0 * i, COR_LYCAON, 1.0 + 0.3 * i)
 	_tremer(4.0)
 	await _mover_camera(heroi - lado * 12.5 * M - direcao * 5.0 * M + Vector3.UP * 0.9 * M, heroi + direcao * 8.5 * M + Vector3.UP * 6.0 * M, 2.8)
 	lycaon.corpo.ir("neutra", 0.6)
@@ -251,7 +263,7 @@ func _reconhecer() -> void:
 	encontro = null
 	_dissipar = 0.0
 	_forca = 0.0
-	liberadas.map(_anunciar_suprema)
+	_liberadas.map(_anunciar_suprema)
 
 func _virar_heroi(alvo: Vector3) -> void:
 	var direcao := (alvo - _jogador.global_position).slide(Vector3.UP)
@@ -274,10 +286,10 @@ func _montar() -> void:
 	add_child(barreira)
 
 func _atualizar_nevoa(delta: float) -> void:
-	var cacando := estado in ["chegando", "cacando", "dividindo", "despedindo"]
+	var cacando := estado in ["chegando", "cacando", "dividindo", "vencendo", "despedindo"]
 	_forca = move_toward(_forca, 1.0 if cacando or _ha_nevoa() else 0.0, delta / DURACAO_SURGIR)
 	_parede.disabled = _forca == 0.0
 	var lobos := [lycaon, clone] if dividido else [lycaon]
 	_escuridao.atualizar(delta, _forca, cacando, _progresso(), _dissipar, lobos, _jogador.global_position)
-	if estado in ["chegando", "cacando", "dividindo"]:
+	if estado in ["chegando", "cacando", "dividindo", "vencendo"]:
 		lycaon.corpo.cor_dos_olhos(_escuridao.brasa()) # só os dele ardem: os do clone são pálidos

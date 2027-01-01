@@ -39,6 +39,10 @@ func usar(jogador: Jogador) -> bool:
 	Som.tocar(id, jogador.global_position)
 	return true
 
+## Ainda em curso depois de devolver o herói a "livre", e uma cena a cortaria no meio.
+func aberta() -> bool:
+	return false
+
 ## Sobrescrever na subclasse. É dela a responsabilidade de levar `jogador.estado` de volta a
 ## "livre" quando o efeito terminar.
 func _executar(_jogador: Jogador) -> void:

@@ -555,12 +555,12 @@ func _troncos_caidos() -> void:
 		var b := Basis(eixo.cross(Vector3.UP).normalized(), eixo, Vector3.ZERO)
 		b.z = b.x.cross(b.y)
 		_plantar(especie, Transform3D(b.scaled(Vector3.ONE * 0.95), chao), 40.0)
-		var forma := CollisionShape3D.new()
-		forma.shape = CylinderShape3D.new()
-		forma.shape.radius = 0.4
-		forma.shape.height = 7.0
-		forma.transform = Transform3D(b, chao + eixo * 3.5)
 		if not _tapa_lycaon(especie, chao):
+			var forma := CollisionShape3D.new()
+			forma.shape = CylinderShape3D.new()
+			forma.shape.radius = 0.4
+			forma.shape.height = 7.0
+			forma.transform = Transform3D(b, chao + eixo * 3.5)
 			_troncos.add_child(forma, true)
 		for i in 5:
 			var q := p + Vector2(giro.x.x, giro.x.z) * _rng.randf_range(0.5, 6.0) + Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1))

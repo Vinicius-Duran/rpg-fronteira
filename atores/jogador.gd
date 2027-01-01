@@ -984,6 +984,10 @@ func _criar_habilidade(id: String) -> Habilidade:
 	_habilidades_criadas[id] = nova
 	return nova
 
+## Pública: uma cena que toma o controle agora cortaria uma habilidade, com a recarga já gasta.
+func habilidade_em_curso() -> bool:
+	return estado == "usando" or _habilidades_criadas.values().any(func(h: Habilidade) -> bool: return h.aberta())
+
 ## Casas 0 a 3; a seguinte é a suprema. Apertada no meio de um golpe, sai assim que ele termina.
 func usar_habilidade(casa: int) -> bool:
 	var habilidade: Habilidade = (habilidades + [suprema_equipada])[casa]

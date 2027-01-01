@@ -122,6 +122,92 @@ func test_divisao_espera_a_habilidade() -> bool:
 	await _base._destruir()
 	return esperou and levou < 15.0
 
+## O Vazio devolve o herói a "livre" logo no começo, e continua aberto por segundos.
+func test_divisao_espera_o_vazio_fechar() -> bool:
+	await _cacando()
+	var vazio := _jogador._criar_habilidade("vazio_ilimitado")
+	var usou := vazio.usar(_jogador)
+	_nevoa.encontro.tempo = 60.0
+	var cortou := false
+	var levou := 0.0
+	while vazio.aberta() and levou < 10.0:
+		cortou = cortou or _nevoa.dividido
+		await _base._avancar(0.1)
+		levou += 0.1
+	var inteiro := levou > 6.0 and levou < 10.0
+	levou = 0.0
+	while not _nevoa.dividido and levou < 15.0:
+		await _base._avancar(0.1)
+		levou += 0.1
+	await _base._destruir()
+	if not usou or cortou or not inteiro or levou >= 15.0:
+		print("usou ", usou, " cortou ", cortou, " inteiro ", inteiro, " esperou mais ", levou)
+	return usou and not cortou and inteiro and levou < 15.0
+
+## Ganha a caçada, o reconhecimento espera a habilidade: ninguém fere, e cair ou sair não tira a vitória.
+func test_reconhecimento_espera_a_habilidade() -> bool:
+	var resultado := true
+	for fim: String in ["fica", "cai", "sai"]:
+		await _base._preparar()
+		await _base._entrar(Vector3.ZERO)
+		var feitos := Jogo.partida.feitos
+		var antes: int = feitos.contar("sobreviveu", "lycaon")
+		var vazio := _jogador._criar_habilidade("vazio_ilimitado")
+		vazio.usar(_jogador)
+		_lycaon._cancelar_golpe()
+		_lycaon.global_position = Vector3(0.0, 0.0, 14.0)
+		_lycaon.rotation.y = PI
+		if fim == "fica": # no ar, o golpe já não para, mas não fere
+			_lycaon._preparar("salto")
+			_lycaon._saltar()
+		else:
+			_lycaon._preparar("mordida")
+		_nevoa.encontro.tempo = EncontroLycaon.DURACAO - 0.01
+		await _base._avancar(4.0)
+		var esperou := _nevoa.estado == "vencendo" and vazio.aberta() and _jogador.estado == "livre" and _jogador.vida == _jogador.vida_maxima
+		match fim:
+			"cai":
+				_jogador.estado = "caido"
+			"sai":
+				_jogador.global_position = Vector3(0.0, 0.0, -40.0)
+			"fica":
+				while vazio.aberta():
+					await _base._avancar(0.1)
+		await _base._avancar(0.1)
+		var seguiu := _nevoa.estado == "despedindo" if fim == "fica" else _nevoa.estado in ["encerrado", "esperando"]
+		await _base._avancar(16.0)
+		var acabou: bool = _nevoa.encontro == null and _lycaon.estado == "ausente" and feitos.contar("sobreviveu", "lycaon") == antes + 1
+		if not (esperou and seguiu and acabou):
+			print(fim, ": esperou ", esperou, " seguiu ", seguiu, " acabou ", acabou, " névoa ", _nevoa.estado, " vida ", _jogador.vida)
+			resultado = false
+		await _base._destruir()
+	return resultado
+
+## Quem entra debaixo dele enquanto ele espera a vez é buscado pelas sombras: dali os dentes não chegam.
+func test_entrar_embaixo_durante_a_espera() -> bool:
+	await _dupla_cacando()
+	await _base._avancar(2.5)
+	_nevoa.set_physics_process(false)
+	var clone := _nevoa.clone
+	clone.set_physics_process(false)
+	clone._golpe = clone._dados["golpes"]["mordida"]
+	clone.estado = "preparando"
+	clone._tempo_estado = 0.0
+	_lycaon._cancelar_golpe()
+	_lycaon.global_position = _jogador.global_position + Vector3(0.0, 0.0, 14.0)
+	_lycaon.rotation.y = PI
+	_lycaon._fila = ["mordida"]
+	_lycaon._proximo_golpe()
+	await _base._avancar(1.0)
+	var esperava := _lycaon.estado == "perseguindo"
+	_jogador.global_position = _lycaon.global_position + _lycaon.global_basis.z * 3.0
+	await _base._avancar(0.1)
+	clone.estado = "atacando"
+	await _base._avancar(0.1)
+	var mergulhou := _lycaon.estado == "sumindo"
+	await _base._destruir()
+	return esperava and mergulhou
+
 func test_azul_pega_quem_esta_com_o_focinho_perto() -> bool:
 	await _posar(2.0)
 	_jogador.alvo = _lycaon

@@ -46,6 +46,8 @@ var raio_area: float = 24.0
 ## não acertarem juntos.
 var sombra: bool = false
 var par: Lycaon
+## A caçada acabou e ele só ronda, à espera da cena: nada mais fere.
+var manso: bool = false
 
 var corpo: CorpoLobo
 var _golpe: Dictionary = {}
@@ -128,9 +130,17 @@ func aparecer(ponto: Vector3) -> void:
 		_encarar(_jogador.global_position, TAU)
 
 func cacar() -> void:
+	manso = false
 	_por_corpo()
 	_colisao.disabled = false
 	_espreitar()
+
+func amansar() -> void:
+	manso = true
+	_fila.clear()
+	if estado in ["perseguindo", "preparando"]:
+		_cancelar_golpe()
+		_espreitar()
 
 func desaparecer() -> void:
 	_cancelar_golpe()
@@ -287,7 +297,7 @@ func _processar_espreita(andar: float, delta: float) -> void:
 	_deslocar(passo)
 	# Só ataca depois de abrir distância: em cima do jogador, ninguém lê o golpe.
 	var intervalo := float(_dados["intervalo"])
-	if _tempo_estado < intervalo or (ate.length() < DISTANCIA_ARMAR and _tempo_estado < intervalo * 2.0):
+	if manso or _tempo_estado < intervalo or (ate.length() < DISTANCIA_ARMAR and _tempo_estado < intervalo * 2.0):
 		return
 	var sequencias: Array = _dados["sequencias"]
 	_fila = (sequencias[_indice % sequencias.size()] as Array).duplicate()
@@ -337,7 +347,10 @@ func _processar_perseguindo(delta: float) -> void:
 		_fila.clear()
 		_mergulhar("sumindo")
 	elif chegou and virado and not esperando:
-		_preparar(_fila.pop_front())
+		if ate.length() < DISTANCIA_EMBAIXO: # entrou debaixo dele durante a espera
+			_mergulhar("sumindo")
+		else:
+			_preparar(_fila.pop_front())
 
 ## Segundos até o golpe em curso acertar; INF sem golpe a caminho.
 func falta_para_acertar() -> float:
@@ -430,7 +443,7 @@ func _bater() -> void:
 	_marca = null
 	golpeou.emit(_golpe["nome"])
 	# Por último: um aparo aqui dentro chama atordoar() e troca o estado.
-	if _na_marca(_jogador, _golpe, _base_golpe):
+	if not manso and _na_marca(_jogador, _golpe, _base_golpe):
 		_jogador.receber_golpe(int(_golpe["dano"]), self)
 
 func _processar_atacando(delta: float) -> void:
