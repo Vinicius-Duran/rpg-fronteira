@@ -21,6 +21,9 @@ arte, ícone ou logotipo do anime foi copiado.
 | [8bit Enemy Health Display](https://21st.dev/@theorcdev/components/8bit-enemy-health-display) (13891) | Nome e barra juntos em cima do inimigo |
 | [Command Menu](https://21st.dev/@victor-teles/components/command-menu) (38984) | A linha de teclas no rodapé e um único item aceso por vez |
 | [Skills Showcase](https://21st.dev/@jatin-yadav05/components/skills-showcase) (9606) | Lista à esquerda, detalhe do item focado à direita |
+| [Quantity Stepper](https://21st.dev/@arihantcodes_1f7b8c4d/components/quantity-stepper) (29940) | Tirar e pôr pontos de atributo: um botão de cada lado, e segurar repete |
+| [Increment Slider](https://21st.dev/@coss.com/components/p-slider-14) (29208) | A barra do atributo também aceita clique e arrasto |
+| [Radar Chart](https://21st.dev/@arihantcodes_1f7b8c4d/components/radar-chart) (29837) | O feitio do herói de agora e o novo, um por cima do outro |
 
 A busca por árvore de habilidades e por inventário de jogo no 21st.dev só trouxe árvores de arquivo e grades
 de loja. O desenho dessas duas telas vem da regra do próprio jogo, explicada em "Telas".
@@ -39,7 +42,7 @@ Cada cor tem um trabalho e não aparece fora dele.
 | Vida | `#E5484D` | Vida do herói e dos inimigos, e ação que apaga | Já era a cor da vida no jogo |
 | Fôlego | `#6CCB5F` | Fôlego | Já era |
 | Energia | `#4AA3F0` | Energia e recarga | Já era |
-| Ouro | `#F5C04E` | Ouro, nível, recompensa e suprema | A mesma do contador de golpes |
+| Ouro | `#F5C04E` | Ouro, nível, ponto a gastar, recompensa e suprema | A mesma do contador de golpes |
 
 Sem roxo nem índigo e sem degradê. O vermelho que escurece as bordas ao levar dano é o único degradê da
 interface e tem função: avisar sem tapar o centro da luta.
@@ -71,6 +74,10 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   duas delas. Então a tela mostra faixas separadas por portões ("1 ponto gasto", "3 pontos gastos") que
   acendem, em vez de fingir linhas que não existem. As supremas ficam à parte, seladas, com "???" e a pista.
 - **Inventário:** o herói de corpo inteiro com a espada que está usando, e os itens ao lado.
+- **Pontos de atributo:** nove linhas em trios, com a sigla do anime numa placa. O que já é do herói tem a cor
+  do atributo; o que está entrando é ouro, até confirmar. Ao lado, cada valor de agora, o novo e a diferença,
+  e o feitio do herói comparado ao de um herói comum, que é o anel claro. É um componente só
+  (`interface/distribuidor.gd`), usado na ficha e na criação.
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
 
 ## Movimento
