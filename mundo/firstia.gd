@@ -1,7 +1,7 @@
 class_name Firstia
 extends Node3D
 
-## A cidade: chão, muralha com portão, prédios (alguns com interior) e tudo o que enche as ruas.
+## A cidade: chão, muralha com portão, prédios com interior e tudo o que enche as ruas.
 ## O que existe e onde fica está em dados/firstia.json; aqui fica só como cada coisa é montada.
 
 const DADOS := "res://dados/firstia.json"
@@ -16,6 +16,10 @@ const MEIO_PORTAO := 2.6
 
 const PIXELS_POR_METRO := 2
 const ALCANCE_INTERIOR := 45.0
+## Casa de vidro opaco só desenha o interior com o herói a esta distância da parede, antes de a porta abrir.
+const PERTO_DA_CASA := 5.0
+## Móvel mais baixo que isto barra o herói, mas a câmera passa por cima.
+const ALTURA_MOVEL_BAIXO := 1.35
 ## O mato é repartido em quadrados, para sumir de longe sem sumir todo de uma vez.
 const LADO_CANTEIRO := 16.0
 const ALCANCE_MATO := 48.0
@@ -27,14 +31,22 @@ const LUZES := {
 	"fogo": ["ff7a2e", 2.6, 9.0, false],
 	"verde": ["5dff7a", 1.8, 5.5, false],
 	"rua": ["ffae5c", 2.4, 11.0, true],
+	"sala": ["ffc07a", 1.5, 7.0, false],
+	"salao": ["ffb469", 2.2, 11.0, false],
+	"azul": ["7fb4ff", 1.4, 6.0, false],
 }
 const SEM_COLISAO := ["Banner", "Lantern", "Chandelier", "Shelf_", "Peg_Rack", "Vine", "Torch", "Shield", "Sword",
 	"Axe", "Pickaxe", "Potion", "Candle", "Bush", "Grass", "Fern", "Flower", "Clover", "Support", "Roof", "Floor",
-	"Corner", "Stair", "HoleCover", "BookGroup", "anel/", "papel"]
+	"Corner", "Stair", "HoleCover", "BookGroup", "anel/", "papel", "Peg", "Rope", "Coil"]
 
 var dados: Dictionary
 var _mapa: Image
 var _corpo: StaticBody3D
+## Onde _por põe luzes, partículas e colisões: a própria cidade, ou o interior que está sendo montado.
+var _alvo: Node3D = self
+var _baixos: StaticBody3D
+var _nivel := 0.0
+var _casas: Array[Dictionary] = []
 var _noturnas: Array[OmniLight3D] = []
 var _chamas: Array[OmniLight3D] = []
 var _tempo := 0.0
@@ -61,8 +73,27 @@ func _process(delta: float) -> void:
 	_tempo += delta
 	for i in _chamas.size():
 		var chama := _chamas[i]
-		chama.light_energy = chama.get_meta("energia") * (1.0 + 0.12 * sin(_tempo * 9.0 + i * 2.1) + 0.08 * sin(_tempo * 23.0 + i))
+		if chama.is_visible_in_tree():
+			chama.light_energy = chama.get_meta("energia") * (1.0 + 0.12 * sin(_tempo * 9.0 + i * 2.1) + 0.08 * sin(_tempo * 23.0 + i))
 	_atualizar_noite()
+	_mostrar_interiores()
+
+
+## Interior e moradores de casa fechada só existem na tela com o herói por perto.
+func _mostrar_interiores() -> void:
+	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
+	if jogador == null:
+		return
+	for casa in _casas:
+		var onde: Vector3 = casa["volta"] * jogador.global_position
+		var longe := Vector2(maxf(absf(onde.x) - casa["meia"].x, 0.0), maxf(absf(onde.z) - casa["meia"].y, 0.0)).length()
+		var perto := longe < PERTO_DA_CASA
+		if casa["aceso"] != perto:
+			casa["aceso"] = perto
+			casa["no"].visible = perto
+			for morador: Node3D in get_tree().get_nodes_in_group("dentro_" + casa["nome"]):
+				morador.visible = perto
+				morador.process_mode = Node.PROCESS_MODE_INHERIT if perto else Node.PROCESS_MODE_DISABLED
 
 
 # --- Noite: lampiões e janelas ---
@@ -72,7 +103,7 @@ func _atualizar_noite() -> void:
 	if Jogo.partida != null:
 		var agora: float = Jogo.partida.relogio.segundos
 		noite = clampf((agora - Relogio.INICIO_NOITE + 60.0) / 60.0, 0.0, 1.0) * clampf((Relogio.DURACAO_DIA - agora) / 60.0, 0.0, 1.0)
-	Pecas.vidro_aceso().emission_energy_multiplier = noite * 1.3
+	Pecas.vidro_aceso().set_shader_parameter("noite", noite)
 	Pecas.material_de_caixa("chama").emission_energy_multiplier = 0.4 + noite * 4.0
 	for luz in _noturnas:
 		luz.visible = noite > 0.01
@@ -209,18 +240,57 @@ func _montar_predios() -> void:
 	var pecas := Pecas.new()
 	var construtor := Construtor.new(self, pecas)
 	for ficha: Dictionary in dados["predios"]:
+		var vitrine: bool = ficha.get("vitrine", false)
+		var dentro := Pecas.new()
+		construtor.dentro = null if vitrine else dentro
 		var corpo := construtor.erguer(ficha)
 		corpo.add_to_group("predios")
 		var base := Construtor.lugar(ficha)
 		if ficha.has("titulo"):
 			var recuo: Array = ficha.get("placa", [0.0, 3.1, 0.35])
 			_placa(ficha["titulo"], base * Transform3D(Basis.IDENTITY, Vector3(recuo[0], recuo[1], ficha["comp"] / 2.0 + recuo[2])), pecas)
-		if ficha.has("moveis"):
-			var dentro := Pecas.new()
-			for item: Array in ficha["moveis"]:
-				_por(item, base, dentro)
-			dentro.montar(self, ALCANCE_INTERIOR, false)
+		_mobiliar(ficha, base * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0)), dentro, vitrine)
 	pecas.montar(self)
+
+
+## Móveis, luzes, moradores e o que se lê ou se usa ali dentro, em coordenadas do piso do prédio.
+func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool) -> void:
+	var nome: String = ficha["nome"]
+	var interior := Node3D.new()
+	interior.name = "Dentro" + nome
+	_alvo = interior
+	_corpo = StaticBody3D.new()
+	_corpo.name = "Moveis"
+	_baixos = StaticBody3D.new()
+	_baixos.name = "MoveisBaixos"
+	_nivel = base.origin.y
+	_baixos.collision_layer = Mundo.CAMADA_MURO_INVISIVEL
+	interior.add_child(_corpo)
+	interior.add_child(_baixos)
+	for item: Array in ficha.get("moveis", []):
+		_por(item, base, pecas)
+	pecas.montar(interior, ALCANCE_INTERIOR, false)
+	for ponto: Array in ficha.get("pontos", []):
+		var marca := QuadroMissoes.new()
+		marca.chave = ponto[0]
+		marca.transform = base * _lugar_do(ponto)
+		interior.add_child(marca)
+	for id: String in ficha.get("gente", {}):
+		var posto := Marker3D.new()
+		posto.name = id
+		posto.transform = base * _lugar_do([id] + ficha["gente"][id])
+		posto.set_meta("casa", nome)
+		$Postos.add_child(posto)
+	add_child(interior)
+	if not vitrine:
+		_casas.append({"nome": nome, "no": interior, "volta": base.affine_inverse(), "meia": Vector2(ficha["larg"], ficha["comp"]) / 2.0, "aceso": true})
+	_alvo = self
+	_corpo = $Objetos
+	_baixos = null
+
+
+func _lugar_do(item: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(item[4] if item.size() > 4 else 0.0)), Vector3(item[1], item[2], item[3]))
 
 
 ## Tábua com letreiro, virada para +Z.
@@ -300,7 +370,9 @@ func _solido(forma: Shape3D, tamanho: Vector3, onde: Transform3D, centro := Vect
 	var colisao := CollisionShape3D.new()
 	colisao.shape = forma
 	colisao.transform = Transform3D(onde.basis.orthonormalized(), onde * centro)
-	_corpo.add_child(colisao)
+	# De pé no térreo ou no mezanino: conta a altura a partir do piso em que o móvel está.
+	var topo := fposmod((onde * centro).y - _nivel - tamanho.y / 2.0 + 0.1, Construtor.ANDAR) + tamanho.y
+	(_baixos if _baixos and topo < ALTURA_MOVEL_BAIXO else _corpo).add_child(colisao)
 
 
 func _luz(tipo: String, onde: Vector3) -> void:
@@ -314,7 +386,7 @@ func _luz(tipo: String, onde: Vector3) -> void:
 	luz.distance_fade_begin = 40.0
 	luz.distance_fade_length = 15.0
 	luz.position = onde
-	add_child(luz)
+	_alvo.add_child(luz)
 	if receita[3]:
 		_noturnas.append(luz)
 	if tipo == "fogo":
@@ -372,7 +444,7 @@ func _particulas(tipo: String, onde: Vector3, tamanho: float) -> void:
 	particulas.position = onde
 	particulas.visibility_range_end = 60.0
 	particulas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(particulas)
+	_alvo.add_child(particulas)
 
 
 ## Corda de bandeirinhas entre dois pontos, com a barriga que uma corda faz.

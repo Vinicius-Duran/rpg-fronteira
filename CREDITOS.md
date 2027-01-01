@@ -32,6 +32,7 @@ do plano.
 | `interface/icones/*.svg`, `interface/icone.svg`, `interface/abertura.png` | Desenhados para este projeto. | Do próprio projeto. |
 | `interface/icones/*.png` | Fotos dos modelos já creditados acima, tiradas por `ferramentas/fotografar_itens.gd`. | A mesma dos modelos (CC0). |
 | `modelos/cidade/aviso_*.png` (papéis do quadro de missões) | Desenhados por `ferramentas/gerar_avisos.py`, deste projeto. | Do projeto, sem material de terceiros. |
+| `modelos/cidade/tapete_*.png`, `passadeira.png`, `estandarte_*.png`, `quadro_*.png`, `mapa_guilda.png`, `mostrador.png`, `vitral.png` | Desenhados por `ferramentas/gerar_tecidos.py`, deste projeto. | Do projeto, sem material de terceiros. |
 
 ## Sons e músicas
 

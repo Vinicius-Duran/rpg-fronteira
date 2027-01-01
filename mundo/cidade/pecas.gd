@@ -15,6 +15,11 @@ const TEXTURAS_CAIXA := {"pedra": "T_Brick", "rustica": "T_UnevenBrick", "tijolo
 ## Superfícies lisas que brilham: brasa da forja, líquido do caldeirão, água da fonte, chama de lampião.
 const BRILHOS := {"brasa": ["ff5a14", 3.0], "caldo": ["4dff6a", 1.6], "agua": ["2f7088", 0.08], "chama": ["ffb050", 2.5]}
 
+## Superfícies lisas e foscas: pano, pão, barro, lenha. O que o kit não tem é montado com elas.
+const LISAS := {"pano_vermelho": "8a2a2c", "pano_azul": "2c4a7c", "pano_verde": "3f6b4a", "pano_creme": "e6d9bc", "pano_ocre": "c08a34",
+	"pano_roxo": "5c3a68", "pao": "b9742f", "pao_claro": "d9a45a", "farinha": "f1ead9", "barro": "a9603c", "barro_cru": "8b7565",
+	"couro": "6e4226", "ferro": "4a4c54", "ouro": "e0ac3c", "lenha": "6b4a30", "peixe": "8fa3ad", "papel_velho": "dcc596"}
+
 ## Ficam rentes à parede ou são miúdas: a sombra delas não se vê e custava metade do tempo de sombra.
 const SEM_SOMBRA := ["Window_", "Shutters", "DoorFrame", "Door_", "Corner_", "Vine", "BottomCover", "Border", "Floor_",
 	"Potion", "Bottle", "Mug", "Plate", "Lantern", "chama", "papel", "agua", "Sword", "Axe", "FarmCrate"]
@@ -127,6 +132,18 @@ static func _forma_simples(nome: String) -> PrimitiveMesh:
 			cilindro.radial_segments = 32
 			cilindro.rings = 1
 			return cilindro
+		"cone":
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.height = 1.0
+			cone.radial_segments = 16
+			cone.rings = 1
+			return cone
+		"bola":
+			var bola := SphereMesh.new()
+			bola.radial_segments = 20
+			bola.rings = 10
+			return bola
 		"anel":
 			var anel := TorusMesh.new()
 			anel.inner_radius = 0.43
@@ -160,11 +177,19 @@ static func material_de_caixa(nome: String) -> StandardMaterial3D:
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 0.4
-		elif nome.begins_with("aviso_"):
-			# Papel do quadro de missões (ver ferramentas/gerar_avisos.py).
+		elif LISAS.has(nome):
+			m.albedo_color = Color(LISAS[nome])
+			m.roughness = 0.35 if nome in ["ouro", "ferro", "peixe"] else 0.95
+			m.metallic = 0.7 if nome in ["ouro", "ferro"] else 0.0
+		elif not BRILHOS.has(nome):
+			# Figura plana: papéis, tapetes, estandartes (ver ferramentas/gerar_avisos.py e gerar_tecidos.py).
 			m.albedo_texture = load("res://modelos/cidade/%s.png" % nome)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if nome == "vitral":
+				m.emission_enabled = true
+				m.emission_texture = m.albedo_texture
+				m.emission_energy_multiplier = 0.9
 		else:
 			m.albedo_color = Color(BRILHOS[nome][0])
 			m.roughness = 0.1
@@ -175,15 +200,12 @@ static func material_de_caixa(nome: String) -> StandardMaterial3D:
 	return _materiais[chave]
 
 
-static func vidro_aceso() -> StandardMaterial3D:
+## Vidro opaco das casas: por fora brilha à noite, por dentro deixa ver a claridade do dia. Com ele o
+## interior só precisa existir quando o herói está à porta.
+static func vidro_aceso() -> ShaderMaterial:
 	if not _materiais.has("vidro"):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.16, 0.22, 0.30)
-		m.roughness = 0.15
-		m.metallic_specular = 0.8
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.62, 0.25)
-		m.emission_energy_multiplier = 0.0
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://mundo/cidade/vidro.gdshader")
 		_materiais["vidro"] = m
 	return _materiais["vidro"]
 
