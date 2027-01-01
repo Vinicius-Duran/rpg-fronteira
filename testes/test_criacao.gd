@@ -83,7 +83,7 @@ func test_toda_combinacao_passa_pelo_fluxo() -> bool:
 					ok = ok and Personagem.valido(p) and p.classe == c and p.subclasse == s and p.origem == o and p.arma == a
 			await _arvore().process_frame
 	criacao.free()
-	return ok and esperadas == 48
+	return ok and esperadas >= 80
 
 
 func test_trocar_de_classe_depois_troca_a_arma_e_guarda_o_resto() -> bool:

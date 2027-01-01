@@ -9,6 +9,7 @@ signal cancelou
 
 const PASSOS := ["classe", "origem", "arma", "aparencia", "nome"]
 const LARGURA_ESQUERDA := 620.0
+const LARGURA_CLASSES := 764.0
 const LARGURA_FICHA := 520.0
 const TOPO := 148.0
 const MARGEM := 64.0
@@ -18,7 +19,7 @@ const GIRO_POR_SEGUNDO := 170.0
 const ALTURA_DO_MODELO := 1.74 # metros, do chão ao alto da testa
 const COR_DA_PELE := Color(0.95, 0.82, 0.72) # a da textura, que o tom escolhido multiplica
 # Câmera do palco: posição e abertura.
-const CORPO := [Vector3(-0.13, 0.8, 4.9), 28.0]
+const CORPO := [Vector3(-0.19, 0.8, 4.9), 28.0]
 const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0] # à vontade ele fica mais alto, e a galhada precisa caber
 const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0]
 const DO_CORPO := ["roupa", "altura"] # o resto da aparência se vê de perto
@@ -264,7 +265,10 @@ func ir_para(passo: int) -> void:
 	Tela.teclas(_rodape, _textos.teclas.get(nome, _textos.teclas.escolher), "")
 	_rodape.reset_size()
 	_rodape.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 32)
-	(_conteudo.get_parent() as Control).reset_size()
+	var painel: Control = _conteudo.get_parent()
+	painel.custom_minimum_size.x = LARGURA_CLASSES if nome == "classe" else LARGURA_ESQUERDA
+	_conteudo.add_theme_constant_override("separation", 8 if nome == "classe" else 14)
+	painel.reset_size()
 	_mostrar(personagem)
 	_ficha.visible = nome != "aparencia"
 	_enquadrar(ROSTO if nome == "aparencia" else CORPO)
@@ -391,14 +395,14 @@ func _focar(alvo: Control) -> void:
 
 func _passo_classe() -> void:
 	for c: String in _dados.classes:
-		var bloco := Tela.coluna_em(_conteudo, 4)
-		Tela.rotulo(bloco, _dados.classes[c].nome, "Subtitulo")
-		var linha := Tela.linha_em(bloco, 12)
+		var linha := Tela.linha_em(_conteudo, 10)
+		var nome := Tela.rotulo(linha, _dados.classes[c].nome, "Numero")
+		nome.custom_minimum_size.x = 156.0
 		var subclasses: Dictionary = _dados.classes[c].subclasses
 		for s: String in subclasses:
-			var armas: String = " ou ".join(subclasses[s].armas.map(func(a: String) -> String: return _dados.armas[a].to_lower()))
+			var armas: String = " ou ".join(subclasses[s].armas.map(func(a: String) -> String: return _dados.armas[a].to_lower().get_slice(" de ", 0))) # "machado de guerra" não cabe
 			var b := _cartao(linha, subclasses[s].nome, armas[0].to_upper() + armas.substr(1), {"classe": c, "subclasse": s})
-			b.custom_minimum_size.x = (LARGURA_ESQUERDA - 64.0 - 12.0) / 2.0
+			b.custom_minimum_size = Vector2((LARGURA_CLASSES - 64.0 - 156.0 - 20.0) / 2.0, 62.0)
 	_focar(_cartoes[0])
 
 
