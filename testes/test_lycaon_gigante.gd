@@ -28,7 +28,7 @@ func _clone_sumiu() -> bool:
 	var clone := _nevoa.clone
 	return not _nevoa.dividido and clone.estado == "ausente" and not clone.visible and not clone.is_in_group("monstros") and clone._marca == null and not clone._poca.visible
 
-func test_tres_vezes_o_modelo() -> bool:
+func test_ao_menos_tres_vezes_o_modelo() -> bool:
 	await _base._preparar()
 	var esqueleto: Skeleton3D = _lycaon.corpo._esqueleto
 	var modelo: Node3D = load("res://modelos/personagens/Wolf.fbx").instantiate()
@@ -38,7 +38,7 @@ func test_tres_vezes_o_modelo() -> bool:
 		return (e.global_transform * e.get_bone_global_rest(e.find_bone("Bone.003")).origin).distance_to(e.global_transform * e.get_bone_global_rest(e.find_bone("Bone.007")).origin)
 	var vezes: float = tamanho.call(esqueleto) / (tamanho.call(original) * 0.75) # 0,75 era a escala da cena
 	var outro: Lycaon = _nevoa.clone
-	var resultado := absf(vezes - 3.0) < 0.05 and outro._visual.scale.is_equal_approx(_lycaon._visual.scale) and is_equal_approx(outro.altura(), _lycaon.altura())
+	var resultado := vezes > 2.95 and absf(vezes - Lycaon.ESCALA) < 0.05 and outro._visual.scale.is_equal_approx(_lycaon._visual.scale) and is_equal_approx(outro.altura(), _lycaon.altura())
 	await _base._destruir()
 	return resultado
 
@@ -274,6 +274,7 @@ func test_pata_apoiada_nao_escorrega() -> bool:
 		for i in 60:
 			corpo._process(1.0 / 60.0)
 		var apoiadas := 0
+		var pior := 0.0
 		for i in 240:
 			var antes := _pisadas(corpo)
 			corpo._process(1.0 / 60.0)
@@ -284,11 +285,64 @@ func test_pata_apoiada_nao_escorrega() -> bool:
 				# O quanto andou no corpo, mais o quanto o corpo andou ali.
 				var no_chao: Vector3 = (depois[p] - antes[p]) * Lycaon.ESCALA * 60.0 + corpo.velocidade + Vector3.UP.cross(antes[p] * Lycaon.ESCALA) * corpo.giro
 				apoiadas += 1
-				if no_chao.length() > caso[0] * 0.15:
-					resultado = false
-		resultado = resultado and apoiadas > 100
+				pior = maxf(pior, no_chao.length() / caso[0])
+		if apoiadas <= 100 or pior > 0.15:
+			print("apoiadas ", apoiadas, " pior deslize ", pior, " em ", caso)
+			resultado = false
 	await _base._destruir()
 	return resultado
 
 func _pisadas(corpo: CorpoLobo) -> Array:
 	return CorpoLobo.PATAS.map(func(pata: Array) -> Vector3: return corpo._para_ossos.affine_inverse() * corpo._postura.alcancar[pata[0]][0])
+
+## O herói de pé bate no máximo em 80% da perna dele, do chão à barriga, na pose neutra.
+func test_heroi_bate_no_maximo_em_80_por_cento_da_perna() -> bool:
+	await _base._preparar()
+	_lycaon.aparecer(Vector3(0.0, 0.0, 10.0))
+	_lycaon.corpo.ir("neutra", 0.0)
+	var esqueleto := _lycaon.corpo._esqueleto
+	var pontos: Array[Vector3] = []
+	await _base._avancar(1.0)
+	esqueleto.skeleton_updated.connect(func() -> void: pontos.assign(_pele(esqueleto)), CONNECT_ONE_SHOT) # só ali a pose está completa
+	while pontos.is_empty():
+		await _base._arvore().process_frame
+	# A barriga é o ponto mais baixo do corpo no meio dele, entre as patas de trás e as da frente.
+	var perna := INF
+	var atras: float = _lycaon.corpo._descanso[2].z * Lycaon.ESCALA
+	var frente: float = _lycaon.corpo._descanso[0].z * Lycaon.ESCALA
+	for i in range(0, pontos.size(), 3):
+		for k in 3:
+			var a := _lycaon.to_local(pontos[i + k])
+			var b := _lycaon.to_local(pontos[i + (k + 1) % 3])
+			if (a.x - 0.05) * (b.x - 0.05) < 0.0:
+				var corte := a.lerp(b, (0.05 - a.x) / (b.x - a.x))
+				if corte.z > atras and corte.z < frente + 0.5:
+					perna = minf(perna, corte.y)
+	var heroi: float = (_jogador.get_node("CollisionShape3D").shape as CapsuleShape3D).height
+	var resultado := pontos.size() > 1000 and perna < 10.0 and heroi / perna <= 0.8
+	if OS.has_environment("MEDIR") or not resultado:
+		print("herói ", heroi, " perna ", perna, " proporção ", heroi / perna, " pontos ", pontos.size())
+	await _base._destruir()
+	return resultado
+
+## Vértices da malha com a pose aplicada, três a três, no mundo.
+func _pele(esqueleto: Skeleton3D) -> Array[Vector3]:
+	var pontos: Array[Vector3] = []
+	for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+		if malha.skin == null:
+			continue
+		var ossos: Array[Transform3D] = []
+		for i in malha.skin.get_bind_count():
+			var osso := malha.skin.get_bind_bone(i)
+			if osso < 0:
+				osso = esqueleto.find_bone(malha.skin.get_bind_name(i))
+			ossos.append(esqueleto.global_transform * esqueleto.get_bone_global_pose(osso) * malha.skin.get_bind_pose(i))
+		for s in malha.mesh.get_surface_count():
+			var v := malha.mesh.surface_get_arrays(s)
+			var por := (v[Mesh.ARRAY_BONES] as PackedInt32Array).size() / (v[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			for i: int in v[Mesh.ARRAY_INDEX]:
+				var ponto := Vector3.ZERO
+				for o in por:
+					ponto += ossos[v[Mesh.ARRAY_BONES][i * por + o]] * v[Mesh.ARRAY_VERTEX][i] * v[Mesh.ARRAY_WEIGHTS][i * por + o]
+				pontos.append(ponto)
+	return pontos
