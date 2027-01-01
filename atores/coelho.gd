@@ -133,6 +133,7 @@ func _agachar() -> void:
 ## Velocidade calibrada para cobrir o alcance inteiro até o pouso real: o tempo de voo sob a
 ## gravidade do projeto é 2 * ALTURA_VOO / gravidade (sobe e desce à mesma velocidade).
 func _saltar() -> void:
+	Som.tocar("coelho_ataque", global_position)
 	estado = "atacando"
 	_tempo_estado = 0.0
 	_voando = true

@@ -181,6 +181,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
 	vida = maxi(vida - dano, 0)
+	Som.tocar(id + ("_morte" if vida == 0 else "_dor"), global_position)
 	if vida == 0:
 		_acabar_atordoamento()
 		estado = "morto"
@@ -491,6 +492,7 @@ func _processar_preparando(delta: float) -> void:
 	else:
 		_tocar_animacao("Block", true)
 	if _tempo_estado >= float(_dados["preparacao"]):
+		Som.tocar(id + "_ataque", global_position)
 		if _jogador and global_position.distance_to(_jogador.global_position) <= float(_dados["alcance"]) and _no_cone(_jogador.global_position):
 			_jogador.receber_golpe(int(_dados["dano"]), self)
 		if estado == "preparando": # aparado, já está atordoado ou morto

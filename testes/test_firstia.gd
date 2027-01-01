@@ -108,6 +108,7 @@ func test_camera_nao_atravessa_parede_nem_teto_das_lojas() -> bool:
 		"Armaria": [Vector3(0.0, 0.0, 0.0), Vector3(1.8, 0.0, 2.0), Vector3(0.0, 0.0, -3.4), Vector3(-2.2, 0.0, -1.0)],
 	}
 	var cena := await _preparar_mundo()
+	cena["mundo"].get_node("Moradores").free() # a taverneira trabalha em um dos pontos visitados
 	var jogador: Jogador = cena["jogador"]
 	var braco := jogador.find_child("SpringArm3D", true, false) as SpringArm3D
 	var camera := braco.get_node("Camera3D") as Camera3D
