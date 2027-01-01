@@ -13,7 +13,8 @@ const DURACAO_MERGULHO := 0.5
 const DURACAO_ERUPCAO := 0.16
 const DURACAO_RECUO := 0.5
 const VELOCIDADE_RECUO := 10.0
-const DISTANCIA_MORDIDA := 4.8
+const DISTANCIA_ARMAR := 5.0 # recua até aqui armando o golpe, para o jogador se ver
+const ALCANCE_DENTES := 3.6 # do meio do corpo à boca aberta: o golpe para com os dentes no jogador, sem passar por cima
 const VELOCIDADE_ARMAR := 4.0
 const COR_SOMBRA := Color(0.35, 0.55, 1.0)
 # Estados em que a posição é escrita aqui, sem gravidade nem colisão.
@@ -33,6 +34,7 @@ var _indice: int = 0
 var _marca: MeshInstance3D
 var _base_golpe: Transform3D
 var _brilhou: bool = false
+var _bote: float = 0.0
 var _sentido: float = 1.0
 var _preso: float = 0.0
 var _de: Vector3
@@ -51,6 +53,7 @@ func _ready() -> void:
 	_anim.play("WolfArmature|Idle")
 	_anim.get_animation("WolfArmature|Idle").loop_mode = Animation.LOOP_LINEAR
 	desaparecer()
+	golpeou.connect(func(_nome: String) -> void: Som.tocar("lycaon_ataque", global_position))
 
 func _montar_aparencia() -> void:
 	corpo = CorpoLobo.vestir(self, _visual)
@@ -118,6 +121,7 @@ func receber_golpe(_dano: int, origem: Node3D, _interrompe: bool) -> void:
 		return
 	var de_quem := (origem.global_position - global_position).slide(Vector3.UP).normalized()
 	Efeitos.poeira(get_parent(), global_position + Vector3.UP * 1.5 + de_quem * 0.8, 0.8, 5, Color(0.10, 0.13, 0.24))
+	Som.tocar("lycaon_dor", global_position)
 
 func paralisar(_segundos: float) -> void:
 	pass
@@ -195,7 +199,7 @@ func _processar_espreita(andar: float, delta: float) -> void:
 	_deslocar(global_basis.z * float(_dados["velocidade"]) * 0.42 * ritmo * fator_velocidade)
 	# Só ataca depois de abrir distância: em cima do jogador, ninguém lê o golpe.
 	var intervalo := float(_dados["intervalo"])
-	if _tempo_estado < intervalo or (ate.length() < DISTANCIA_MORDIDA and _tempo_estado < intervalo * 2.0):
+	if _tempo_estado < intervalo or (ate.length() < DISTANCIA_ARMAR and _tempo_estado < intervalo * 2.0):
 		return
 	var sequencias: Array = _dados["sequencias"]
 	_fila = (sequencias[_indice % sequencias.size()] as Array).duplicate()
@@ -251,29 +255,33 @@ func _processar_preparando(delta: float) -> void:
 	var falta := preparacao - _tempo_estado
 	var salto: bool = _golpe["nome"] == "salto"
 	_encher_marca(_tempo_estado / (preparacao + (float(_golpe["voo"]) if salto else 0.0)))
-	# Perto demais para morder, arma o bote recuando.
-	var perto := not salto and _jogador and _plano(_jogador.global_position - global_position).length() < DISTANCIA_MORDIDA
-	_deslocar(-global_basis.z * VELOCIDADE_ARMAR if perto else Vector3.ZERO)
+	var no_bote := not salto and falta <= INSTANTE_BOTE
+	# Perto demais, arma o golpe recuando.
+	var distancia := _plano(_jogador.global_position - global_position).length() if _jogador else INF
+	if not no_bote:
+		_deslocar(-global_basis.z * VELOCIDADE_ARMAR if distancia < DISTANCIA_ARMAR else Vector3.ZERO)
 	if _tempo_estado < preparacao * FRACAO_MIRANDO and _jogador:
 		_encarar(_jogador.global_position, GIRO_CACANDO * delta)
 		_mirar_marca()
 	_brilhar(falta)
-	if not salto and falta <= INSTANTE_BOTE:
+	if no_bote:
 		if falta + andar > INSTANTE_BOTE:
 			corpo.ir("morder", INSTANTE_BOTE)
-		_deslocar(global_basis.z * float(_golpe["avanco"]) / INSTANTE_BOTE)
+			_bote = clampf(distancia - ALCANCE_DENTES, 0.0, float(_golpe["avanco"]))
+		_deslocar(global_basis.z * _bote / INSTANTE_BOTE)
 	if falta > 0.0:
 		return
 	if salto:
 		_saltar()
 	else:
-		_bater()
 		corpo.ir("fechar", 0.07)
+		_bater() # por último: um aparo aqui dentro troca a pose
 
 ## A mordida sai de onde ele está; o salto marca onde vai cair.
 func _mirar_marca() -> void:
 	if _golpe["nome"] == "salto" and _jogador:
 		_ate = _dentro_da_area(_jogador.global_position)
+		_ate.y = _chao(_ate, _ate.y) # o jogador pode estar no ar
 		_base_golpe = Transform3D(global_basis, _ate)
 	else:
 		_base_golpe = global_transform
@@ -327,8 +335,8 @@ func _processar_salto(andar: float) -> void:
 	_tempo_estado += andar
 	var voo := float(_golpe["voo"])
 	var t := minf(_tempo_estado / voo, 1.0)
-	# Cai com as patas da frente no meio da marca, não com a barriga.
-	var pouso := _ate - global_basis.z * 2.0
+	# Cai com a boca no meio da marca, não com a barriga.
+	var pouso := _ate - global_basis.z * ALCANCE_DENTES
 	global_position = _de.lerp(pouso, t) + Vector3.UP * ALTURA_SALTO * 4.0 * t * (1.0 - t)
 	_encher_marca((float(_golpe["preparacao"]) + _tempo_estado) / (float(_golpe["preparacao"]) + voo))
 	if antes < voo * 0.45 and _tempo_estado >= voo * 0.45:

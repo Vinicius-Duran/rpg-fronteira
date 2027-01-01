@@ -439,7 +439,6 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
 	super.receber_golpe(dano, origem, interrompe)
-	Som.tocar("rei_goblin_morte" if estado == "morto" else "rei_goblin_dor", global_position)
 	if estado == "morto":
 		_morrer()
 	elif fase == 1 and vida <= vida_maxima * float(_dados["fase_2"]["vida"]):

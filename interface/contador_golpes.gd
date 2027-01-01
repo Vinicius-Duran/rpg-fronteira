@@ -24,6 +24,7 @@ func _ready() -> void:
 	_numero.pivot_offset = Vector2(340.0, 75.0)
 
 func _preparar(rotulo: Label, tamanho: int, posicao: Vector2) -> void:
+	rotulo.theme_type_variation = "SoltoTitulo"
 	rotulo.position = posicao
 	rotulo.size.x = 360.0
 	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -123,6 +123,7 @@ var _pairando: bool = false
 var _ate_vento: float = 0.0
 var _altura_mergulho: float = 0.0
 var _tween_corpo: Tween
+var _recuos_camera: Dictionary[String, float] = {}
 
 @onready var _visual: Node3D = $Heroi
 @onready var _anim: AnimationPlayer = $Heroi/AnimationPlayer
@@ -130,6 +131,7 @@ var _tween_corpo: Tween
 @onready var _pivot: Node3D = %CameraPivot
 @onready var _braco: SpringArm3D = %SpringArm3D
 @onready var _camera: Camera3D = _braco.get_node("Camera3D")
+@onready var _comprimento_braco: float = _braco.spring_length
 
 func _ready() -> void:
 	add_to_group("jogador")
@@ -148,7 +150,8 @@ func _ready() -> void:
 	# save real (code review da Tarefa 7, achado 3).
 	if Jogo.partida == null:
 		Jogo.nova(0)
-	_equipar_espada()
+	_espada = montar_espada(_visual)
+	_anexo_mao = _espada.get_parent()
 	_sincronizar_com_partida()
 	vida = vida_maxima
 	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
@@ -163,18 +166,24 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _equipar_espada() -> void:
+## Afasta a câmera. Cada um que pede tem o seu recuo, e eles se somam: ninguém guarda o comprimento do braço.
+func recuar_camera(quem: String, metros: float) -> void:
+	_recuos_camera[quem] = metros
+	_braco.spring_length = _comprimento_braco + _recuos_camera.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+
+## A espada na mão direita de um modelo do herói; o inventário usa em um herói que é só imagem.
+static func montar_espada(modelo: Node3D) -> Espada:
 	var anexo := BoneAttachment3D.new()
 	anexo.bone_name = "J_Bip_R_Hand"
-	_esqueleto.add_child(anexo)
-	_anexo_mao = anexo
-	_espada = Espada.new()
+	modelo.find_child("Skeleton3D", true, false).add_child(anexo)
+	var espada_nova := Espada.new()
 	# Na mão, +X aponta para os dedos e -Z para o polegar: a lâmina (+Y da espada) sai do punho pelo
 	# lado do polegar, com o fio voltado para onde os dedos apontam.
 	var lamina := Vector3(sin(INCLINACAO_ESPADA), 0.0, -cos(INCLINACAO_ESPADA))
-	_espada.basis = Basis(Vector3(cos(INCLINACAO_ESPADA), 0.0, sin(INCLINACAO_ESPADA)), lamina, Vector3.UP)
-	_espada.position = Vector3(0.06, -0.02, 0.0) + lamina * 0.08
-	anexo.add_child(_espada)
+	espada_nova.basis = Basis(Vector3(cos(INCLINACAO_ESPADA), 0.0, sin(INCLINACAO_ESPADA)), lamina, Vector3.UP)
+	espada_nova.position = Vector3(0.06, -0.02, 0.0) + lamina * 0.08
+	anexo.add_child(espada_nova)
+	return espada_nova
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0 # sair da cena no meio da câmera lenta do aparo não pode deixar o jogo lento
@@ -183,8 +192,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Jogo.tela_aberta:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
-		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE
+		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE * Config.sensibilidade, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
+		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE * Config.sensibilidade
 	if event.is_action_pressed("leve"):
 		_segurando = 0.0
 		atacar("leve")
@@ -929,9 +938,8 @@ func _sincronizar_com_partida() -> void:
 	nivel = partida.progressao.nivel
 	vida_maxima = Progressao.vida_max(nivel)
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
-	var espada: Dictionary = itens.espadas[partida.inventario.espada - 1]
-	dano_base = int(espada.dano)
-	_espada.vestir(espada)
+	dano_base = partida.inventario.dano_da_espada(itens)
+	_espada.vestir(itens.espadas[partida.inventario.espada - 1])
 
 ## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
 func reequipar() -> void:
@@ -1030,6 +1038,7 @@ func registrar_abate(monstro: Monstro) -> void:
 	var partida := Jogo.partida
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_MONSTROS))[monstro.id]
 	partida.feitos.registrar("matou", monstro.id, local_atual(), partida.relogio.dia)
+	partida.inventario.saquear(dados.get("itens", {}))
 	ganhar_recompensa(int(dados.xp), int(dados.ouro))
 
 ## Pública: qualquer feito registrado por jogador.gd ou grupo.gd usa isto em vez de um local fixo —

@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://mundo/mundo.gd" id="1_mundo"]
 [ext_resource type="PackedScene" path="res://mundo/firstia.tscn" id="2_firstia"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://mundo/ceu.gd" id="4_ceu"]
 [ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="5_jogador"]
 [ext_resource type="PackedScene" path="res://interface/hud.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://mundo/moradores.gd" id="7_moradores"]
 [ext_resource type="Script" path="res://mundo/som_do_mundo.gd" id="7_som"]
 
 [sub_resource type="Gradient" id="g_brilho"]
@@ -121,6 +122,8 @@ lifetime = 9.0
 visibility_aabb = AABB(-25, -15, -25, 50, 25, 50)
 process_material = SubResource("p_folha")
 draw_pass_1 = SubResource("q_folha")
+[node name="Moradores" type="Node3D" parent="."]
+script = ExtResource("7_moradores")
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
 

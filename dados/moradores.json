@@ -1,0 +1,1073 @@
+{
+	"taverneira": {
+		"nome": "Marla",
+		"oficio": "Taverneira da Caneca do Javali",
+		"corpo": "criada",
+		"cabelo": "criada",
+		"escala": 1.27,
+		"cores": {
+			"cabelo": "#a4502c"
+		},
+		"trajes": {
+			"roupa": "taverneira"
+		},
+		"espera": "parado",
+		"servico": "pousada",
+		"falas": {
+			"sempre": [
+				"Bem-vindo à Caneca do Javali! Se está de pé, está com fome. Se está caído, está com sono. Eu resolvo os dois.",
+				"Meu avô enfrentou o rei dos goblins e voltou com o cantil ainda cheio. Contava isso como a maior honra da vida. Nunca entendi: eu teria bebido no caminho.",
+				"O segredo do ensopado é coelho. O segredo do coelho é não deixar ele chegar no seu pescoço."
+			],
+			"noite": [
+				"Fecha a porta, entra frio! E outras coisas, dependendo da lua."
+			],
+			"missoes": {
+				"1": [
+					"Menos coelho na horta, mais coelho na panela. A vila inteira agradece."
+				],
+				"3": [
+					"O dono daquela carroça brindou ao seu nome ontem. Brindou tanto que esqueceu o seu nome."
+				]
+			}
+		}
+	},
+	"armeiro": {
+		"nome": "Dorian",
+		"oficio": "Armeiro",
+		"corpo": "rapaz",
+		"cabelo": "rapaz",
+		"escala": 0.98,
+		"cores": {
+			"cabelo": "#d8b26a"
+		},
+		"trajes": {
+			"roupa": "armeiro",
+			"baixo": "marrom",
+			"sapato": "couro"
+		},
+		"sem": [
+			"gola"
+		],
+		"espera": "bracos_cruzados",
+		"servico": "espadas",
+		"falas": {
+			"sempre": [
+				"Não vendo espada para quem segura pelo lado errado. Mostre a mão. Certo, pode olhar.",
+				"Aparar um golpe no instante exato vale mais que qualquer lâmina desta parede. Só não espalhe, eu vivo de vender lâminas.",
+				"O Brok forja, eu afio e dou o nome. Ele diz que nome não corta. Discordo."
+			],
+			"noite": [
+				"Loja aberta até o último freguês. Que, pelo visto, é você."
+			],
+			"missoes": {
+				"2": [
+					"Os goblins da trilha usavam facas minhas, sabia? Roubadas. Obrigado por devolver o recado."
+				]
+			}
+		}
+	},
+	"ferreiro": {
+		"nome": "Brok",
+		"oficio": "Ferreiro",
+		"corpo": "rapaz",
+		"cabelo": "agil",
+		"escala": 1.03,
+		"cores": {
+			"cabelo": "#33241b",
+			"pele": "#e6b48e"
+		},
+		"trajes": {
+			"roupa": "ferreiro",
+			"baixo": "cinza",
+			"sapato": "couro",
+			"pele": "bracadeira"
+		},
+		"sem": [
+			"gola"
+		],
+		"espera": "parado",
+		"sorri": false,
+		"servico": "forja",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Fala alto. Trinta anos de bigorna.",
+				"Presa de coelho no fio, ferro de goblin no miolo, couro de bruto no punho. Traz isso e a sua espada morde.",
+				"Espada boa não é a mais cara. É a que volta comigo toda semana para apanhar mais um pouco."
+			],
+			"noite": [
+				"Forja não dorme. Eu também não. Um de nós reclama."
+			],
+			"missoes": {
+				"2": [
+					"Ouvi que você limpou a trilha. O ferro dos goblins é ruim, mas derrete que é uma beleza."
+				]
+			}
+		}
+	},
+	"alquimista": {
+		"nome": "Selene",
+		"oficio": "Alquimista",
+		"corpo": "nobre",
+		"cabelo": "nobre",
+		"escala": 0.97,
+		"cores": {
+			"cabelo": "#d9e6df"
+		},
+		"trajes": {
+			"roupa": "alquimista",
+			"sapato": "alquimista"
+		},
+		"espera": "parado",
+		"servico": "pocoes",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/saia_alquimista.glb",
+				"osso": "J_Bip_C_Hips",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/chapeu.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0.135,
+					0.03
+				],
+				"giro": [
+					-8,
+					180,
+					0
+				],
+				"escala": [
+					0.235,
+					0.27,
+					0.235
+				]
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Não toque no frasco azul. Nem no verde. O vermelho pode, é o que eu vendo.",
+				"Compro presas, ferro torto, couro. Não pergunte para quê, a resposta estraga o almoço.",
+				"Cinco poções é o que cabe no cinto sem tilintar. Um aventureiro que tilinta é um aventureiro jantado."
+			],
+			"noite": [
+				"À noite as folhas da mata ficam com gosto de prata. Alguma coisa grande passa por elas."
+			],
+			"missoes": {
+				"1": [
+					"Cinco coelhos! E você trouxe o pescoço inteiro. Fascinante."
+				]
+			}
+		}
+	},
+	"capitao": {
+		"nome": "Capitão Aldric",
+		"oficio": "Capitão da guarda",
+		"corpo": "rapaz",
+		"cabelo": "rapaz",
+		"escala": 1.02,
+		"cores": {
+			"cabelo": "#8e949c"
+		},
+		"trajes": {
+			"roupa": "capitao",
+			"baixo": "cinza",
+			"sapato": "aco",
+			"pele": "manopla"
+		},
+		"sem": [
+			"gola"
+		],
+		"espera": "bracos_cruzados",
+		"sorri": false,
+		"servico": "missoes",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_R_UpperArm",
+				"posicao": [
+					0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_L_UpperArm",
+				"posicao": [
+					-0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/capa_capitao.glb",
+				"osso": "J_Bip_C_UpperChest",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/espada.glb",
+				"osso": "J_Bip_C_Hips",
+				"posicao": [
+					0.19,
+					0.02,
+					0.02
+				],
+				"giro": [
+					200,
+					90,
+					0
+				],
+				"escala": [
+					0.6,
+					0.58,
+					0.6
+				]
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Firstia tem muro, portão e nove guardas. O resto da fronteira tem você.",
+				"Coelho Vorpal é pequeno. Enterrei gente grande que pensava só nisso.",
+				"Na clareira do fundo há um trono de ossos. Ainda não mandei ninguém lá. Ainda."
+			],
+			"noite": [
+				"Depois do pôr do sol, ninguém da guarda passa da borda da mata. É ordem minha, e não é por causa dos goblins."
+			],
+			"missoes": {
+				"1": [
+					"Trabalho limpo com os coelhos. Tenho coisa pior, se quiser."
+				],
+				"2": [
+					"A trilha está quieta pela primeira vez no mês. Os homens dormiram. Eu, quase."
+				],
+				"3": [
+					"Três serviços, três voltas vivo. Começo a decorar o seu rosto."
+				]
+			}
+		}
+	},
+	"camponesa": {
+		"nome": "Nina",
+		"oficio": "Camponesa",
+		"corpo": "dama",
+		"cabelo": "dama",
+		"cores": {
+			"cabelo": "#6e4326"
+		},
+		"trajes": {
+			"roupa": "camponesa",
+			"sapato": "dama",
+			"pele": "dama"
+		},
+		"espera": "parado",
+		"falas": {
+			"sempre": [
+				"As plantações ficam logo depois do portão. Se vir uma cenoura andando sozinha, tem coelho embaixo.",
+				"Meu irmão queria ser aventureiro. Agora planta nabo. Nabo não morde.",
+				"Do moinho dá para ver a mata toda. De dia é bonito."
+			],
+			"noite": [
+				"Ouviu? Esse uivo. Não é lobo, lobo a gente conhece."
+			],
+			"missoes": {
+				"1": [
+					"Foi você que deu jeito nos coelhos? Leva um nabo! Brincadeira, estão contados."
+				]
+			}
+		}
+	},
+	"anciao": {
+		"nome": "Velho Osric",
+		"oficio": "Ancião",
+		"corpo": "capuz",
+		"cabelo": "longa",
+		"escala": 0.97,
+		"cores": {
+			"cabelo": "#e4e4de",
+			"enfeite": "#e4e4de"
+		},
+		"trajes": {
+			"roupa": "anciao",
+			"baixo": "cinza",
+			"sapato": "couro"
+		},
+		"sem": [
+			"enfeite"
+		],
+		"espera": "lanca",
+		"servico": "",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/saia_anciao.glb",
+				"osso": "J_Bip_C_Hips",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/barba_longa.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/cajado.glb",
+				"osso": "J_Bip_R_Hand",
+				"posicao": [
+					-0.07,
+					-0.22,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"No fundo da mata, quando a lua sobe, algo anda em círculos em volta de quem entra. Quem foge, ele caça. Eu não fugi. Também não durei muito.",
+				"Já vi três reis goblins. O trono é sempre o mesmo. Só os ossos mudam.",
+				"Você me lembra alguém. Não se anime: ele também não ouvia conselhos."
+			],
+			"noite": [
+				"Ele não quer a sua carne, criança. Quer saber quanto tempo você aguenta em pé."
+			],
+			"missoes": {
+				"3": [
+					"Achou a carroça e voltou inteiro. Então já passou perto dele. Ele deixou. Pense nisso."
+				]
+			}
+		}
+	},
+	"viajante": {
+		"nome": "Iris",
+		"oficio": "Viajante",
+		"corpo": "agil",
+		"cabelo": "agil",
+		"cores": {
+			"cabelo": "#7c2f2a"
+		},
+		"trajes": {
+			"roupa": "viajante",
+			"pele": "viajante",
+			"sapato": "viajante"
+		},
+		"espera": "bracos_cruzados",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/capa_viajante.glb",
+				"osso": "J_Bip_C_UpperChest",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": [
+					0.86,
+					1.0,
+					0.86
+				]
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Vim de três cidades para o norte. Todas maiores, nenhuma com ensopado melhor.",
+				"Há um baú que só se vê de cima. Não vou dizer de onde. Certo, digo: olhe para trás quando subir.",
+				"Estilo é sobreviver com o cabelo no lugar. Anote."
+			],
+			"noite": [
+				"Durmo melhor na estrada que aqui. Na estrada eu sei de onde vem o barulho."
+			],
+			"missoes": {
+				"2": [
+					"Trilha livre? Então amanhã eu parto. Ou depois. O ensopado, sabe."
+				]
+			}
+		}
+	},
+	"guarda_portao_1": {
+		"nome": "Rudd",
+		"oficio": "Guarda de Firstia",
+		"corpo": "rapaz",
+		"cores": {
+			"cabelo": "#3b2a20",
+			"pele": "#ffffff"
+		},
+		"trajes": {
+			"roupa": "guarda",
+			"baixo": "cinza",
+			"sapato": "aco",
+			"pele": "manopla"
+		},
+		"sem": [
+			"gola"
+		],
+		"espera": "lanca",
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_R_UpperArm",
+				"posicao": [
+					0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_L_UpperArm",
+				"posicao": [
+					-0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/elmo.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					-0.035,
+					0.0
+				],
+				"giro": [
+					0,
+					180,
+					0
+				],
+				"escala": 0.262
+			},
+			{
+				"modelo": "res://modelos/moradores/lanca.glb",
+				"osso": "J_Bip_R_Hand",
+				"posicao": [
+					-0.07,
+					-0.55,
+					0.0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Alto! Ah, é você. Pode passar. Eu gosto de dizer alto.",
+				"Goblin não chega no portão. Chega na borda da mata, vê a minha lança e repensa a vida."
+			],
+			"noite": [
+				"Turno da noite paga dobrado. Não é o bastante."
+			]
+		}
+	},
+	"guarda_portao_2": {
+		"nome": "Hilde",
+		"oficio": "Guarda de Firstia",
+		"corpo": "longa",
+		"cores": {
+			"cabelo": "#c79a55"
+		},
+		"trajes": {
+			"roupa": "guarda_longa",
+			"baixo": "guarda_longa",
+			"pele": "guarda_longa",
+			"sapato": "longa"
+		},
+		"sem": [
+			"gola",
+			"enfeite"
+		],
+		"espera": "lanca",
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_R_UpperArm",
+				"posicao": [
+					0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_L_UpperArm",
+				"posicao": [
+					-0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/lanca.glb",
+				"osso": "J_Bip_R_Hand",
+				"posicao": [
+					-0.06,
+					-0.3,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"O Rudd fala, eu presto atenção. É por isso que ainda temos portão.",
+				"Segue a estrada até o posto. Depois dele, a estrada para de ajudar."
+			],
+			"noite": [
+				"Se voltar correndo, grite antes. Eu jogo a lança primeiro e pergunto depois."
+			]
+		},
+		"cabelo": "longa",
+		"escala": 1.04
+	},
+	"guarda_1": {
+		"nome": "Tolen",
+		"oficio": "Guarda de Firstia",
+		"corpo": "rapaz",
+		"cores": {
+			"cabelo": "#3b2a20",
+			"pele": "#ffffff"
+		},
+		"trajes": {
+			"roupa": "guarda",
+			"baixo": "cinza",
+			"sapato": "aco",
+			"pele": "manopla"
+		},
+		"sem": [
+			"gola"
+		],
+		"espera": "lanca",
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_R_UpperArm",
+				"posicao": [
+					0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_L_UpperArm",
+				"posicao": [
+					-0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/elmo.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					-0.035,
+					0.0
+				],
+				"giro": [
+					0,
+					180,
+					0
+				],
+				"escala": 0.262
+			},
+			{
+				"modelo": "res://modelos/moradores/lanca.glb",
+				"osso": "J_Bip_R_Hand",
+				"posicao": [
+					-0.07,
+					-0.55,
+					0.0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Último posto antes da mata. Bebe água, ajeita a bota, respira.",
+				"Eles andam em grupo. Se vir um, conte até quatro."
+			],
+			"noite": [
+				"Apaguei a tocha de propósito. Luz chama."
+			]
+		}
+	},
+	"guarda_2": {
+		"nome": "Bram",
+		"oficio": "Guarda de Firstia",
+		"corpo": "rapaz",
+		"cores": {
+			"cabelo": "#222222",
+			"pele": "#d9a37c"
+		},
+		"trajes": {
+			"roupa": "guarda",
+			"baixo": "cinza",
+			"sapato": "aco",
+			"pele": "manopla"
+		},
+		"sem": [
+			"gola"
+		],
+		"espera": "lanca",
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_R_UpperArm",
+				"posicao": [
+					0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_L_UpperArm",
+				"posicao": [
+					-0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/elmo.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					-0.035,
+					0.0
+				],
+				"giro": [
+					0,
+					180,
+					0
+				],
+				"escala": 0.262
+			},
+			{
+				"modelo": "res://modelos/moradores/lanca.glb",
+				"osso": "J_Bip_R_Hand",
+				"posicao": [
+					-0.07,
+					-0.55,
+					0.0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Daqui para frente é por sua conta. Daqui para trás também, mas a gente torce."
+			],
+			"noite": [
+				"Shh. Escuta. Pronto, parou. Sempre para."
+			]
+		}
+	},
+	"guarda_3": {
+		"nome": "Sefa",
+		"oficio": "Guarda de Firstia",
+		"corpo": "longa",
+		"cores": {
+			"cabelo": "#4a2b22",
+			"pele": "#e6b48e"
+		},
+		"trajes": {
+			"roupa": "guarda_longa",
+			"baixo": "guarda_longa",
+			"pele": "guarda_longa",
+			"sapato": "longa"
+		},
+		"sem": [
+			"gola",
+			"enfeite"
+		],
+		"espera": "lanca",
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_R_UpperArm",
+				"posicao": [
+					0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/ombreira.glb",
+				"osso": "J_Bip_L_UpperArm",
+				"posicao": [
+					-0.0,
+					0.0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/escudo.glb",
+				"osso": "J_Bip_C_UpperChest",
+				"posicao": [
+					0,
+					0,
+					0.17
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 0.5
+			},
+			{
+				"modelo": "res://modelos/moradores/lanca.glb",
+				"osso": "J_Bip_R_Hand",
+				"posicao": [
+					-0.06,
+					-0.3,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Vi um bruto ontem. Do tamanho de uma porta, e com menos conversa."
+			],
+			"noite": [
+				"Conto as estrelas para não dormir. Ontem faltou uma."
+			]
+		},
+		"cabelo": "moca",
+		"escala": 1.04
+	},
+	"passante_1": {
+		"nome": "Pip",
+		"oficio": "",
+		"corpo": "criada",
+		"cabelo": "criada",
+		"cores": {
+			"cabelo": "#5b3a22"
+		},
+		"trajes": {},
+		"falas": {
+			"sempre": [
+				"Eu vou ser aventureira! Quando eu crescer. Quinta-feira, talvez.",
+				"Sabia que o Brok chora com cebola? Eu vi."
+			]
+		},
+		"escala": 0.98
+	},
+	"passante_2": {
+		"nome": "Tessa",
+		"oficio": "",
+		"corpo": "moca",
+		"cabelo": "moca",
+		"cores": {
+			"cabelo": "#8c5a34"
+		},
+		"trajes": {
+			"roupa": "moca",
+			"baixo": "moca",
+			"pele": "moca"
+		},
+		"falas": {
+			"sempre": [
+				"Com licença, o pão esfria.",
+				"Hoje a praça está cheia. Ontem éramos três e um cachorro."
+			]
+		},
+		"sem": [
+			"gola"
+		],
+		"escala": 1.02
+	},
+	"passante_3": {
+		"nome": "Orin",
+		"oficio": "",
+		"corpo": "rapaz",
+		"cabelo": "rapaz",
+		"cores": {
+			"cabelo": "#5a3a26"
+		},
+		"trajes": {
+			"roupa": "mercador",
+			"baixo": "areia",
+			"sapato": "couro"
+		},
+		"falas": {
+			"sempre": [
+				"Compro barato, vendo justo. Justo para mim.",
+				"Perdi uma carroça na mata. Inteira! Como se perde uma carroça inteira?"
+			]
+		},
+		"sem": [
+			"gola"
+		],
+		"escala": 0.96
+	},
+	"passante_4": {
+		"nome": "Liora",
+		"oficio": "",
+		"corpo": "dama",
+		"cabelo": "longa",
+		"cores": {
+			"cabelo": "#e2c27a"
+		},
+		"trajes": {
+			"roupa": "dama_azul",
+			"sapato": "dama",
+			"pele": "dama"
+		},
+		"falas": {
+			"sempre": [
+				"Esta cidade tem mais bandeiras que habitantes. Acho lindo."
+			]
+		},
+		"sem": [
+			"enfeite"
+		],
+		"escala": 1.0
+	},
+	"passante_5": {
+		"nome": "Garo",
+		"oficio": "",
+		"corpo": "capuz",
+		"cabelo": "agil",
+		"cores": {
+			"cabelo": "#2a211c",
+			"pele": "#d9a37c"
+		},
+		"trajes": {
+			"roupa": "lenhador",
+			"baixo": "marrom",
+			"sapato": "couro"
+		},
+		"falas": {
+			"sempre": [
+				"Corto lenha na borda. Só na borda.",
+				"Árvore grita quando cai. Goblin também."
+			]
+		},
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		]
+	},
+	"passante_6": {
+		"nome": "Vera",
+		"oficio": "",
+		"corpo": "longa",
+		"cabelo": "longa",
+		"cores": {
+			"cabelo": "#3b2a22"
+		},
+		"trajes": {
+			"roupa": "longa",
+			"baixo": "longa",
+			"pele": "longa"
+		},
+		"falas": {
+			"sempre": [
+				"Se o quadro tiver serviço novo, me avise. Eu vi primeiro.",
+				"O capitão não dorme há dias. Ninguém comenta, então não comente."
+			]
+		},
+		"sem": [
+			"gola"
+		],
+		"escala": 1.03
+	}
+}

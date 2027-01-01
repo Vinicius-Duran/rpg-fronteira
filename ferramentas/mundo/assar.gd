@@ -549,6 +549,17 @@ func _troncos_caidos() -> void:
 
 # --- Navegação: uma malha para os campos e outra da floresta em diante ---
 
+## A malha sai de 0,25 a 0,5 m acima do chão, e quem está embaixo de um ponto da rota nunca o alcança:
+## corre parado. Cada vértice desce até o que houver embaixo dele: terreno, ponte ou rampa.
+func _apoiar_no_chao(malha: NavigationMesh) -> void:
+	var espaco := get_viewport().world_3d.direct_space_state
+	var vertices := malha.get_vertices()
+	for i in vertices.size():
+		var toque := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(vertices[i] + Vector3.UP * 0.3, vertices[i] + Vector3.DOWN, 1))
+		vertices[i].y = toque["position"].y if toque else vertices[i].y - 0.4
+	malha.set_vertices(vertices)
+
+
 func _navegacao() -> void:
 	var fonte := NavigationMeshSourceGeometryData3D.new()
 	var modelo := NavigationMesh.new()
@@ -569,5 +580,6 @@ func _navegacao() -> void:
 		var malha: NavigationMesh = modelo.duplicate()
 		malha.filter_baking_aabb = AABB(Vector3(-108, -6, parte[1]), Vector3(192, 24, parte[2] - parte[1])).grow(2.0)
 		NavigationServer3D.bake_from_source_geometry_data(malha, fonte)
+		_apoiar_no_chao(malha)
 		print("navegacao ", parte[0], ": ", malha.get_polygon_count(), " poligonos")
 		ResourceSaver.save(malha, DESTINO + "navegacao_%s.res" % parte[0], ResourceSaver.FLAG_COMPRESS)
