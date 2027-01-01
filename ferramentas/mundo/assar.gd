@@ -256,7 +256,9 @@ func _ocupado(p: Vector2, folga := 0.0) -> bool:
 ## Lycaon é grande demais para a mata encostar na área dele. O corte vem depois do sorteio: recusar o
 ## ponto antes mudaria de lugar todas as árvores sorteadas em seguida.
 func _tapa_lycaon(especie: String, origem: Vector3) -> bool:
-	if Vector2(origem.x, origem.z).distance_to(Relevo.LYCAON) > RAIO_LIVRE_LYCAON:
+	var p := Vector2(origem.x, origem.z)
+	# No paredão que recuou a folga é maior: ali elas ficariam penduradas na rampa.
+	if p.distance_to(Relevo.LYCAON) > RAIO_LIVRE_LYCAON + 4.0 * float(_ler(_relevo.d_limite, p) > 0.0):
 		return false
 	return ["Tree", "Pine", "Rock_", "Bush", "Laetiporus"].any(func(parte): return parte in especie)
 
