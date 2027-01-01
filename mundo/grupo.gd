@@ -11,12 +11,13 @@ const CENAS := {
 	"coelho": preload("res://atores/coelho.tscn"),
 	"bruto": preload("res://atores/bruto.tscn"),
 }
-const RAIO_FORMACAO := 3.0
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0
+const ALCANCE_VISIVEL := 80.0 # mais longe que isto o monstro nem é desenhado
 
 @export var ids: Array[String] = []
 @export var nome_grupo: String = ""
+@export var raio: float = 3.0
 
 var _vivos: Array[Monstro] = []
 var _transformacoes: Array[Transform3D] = []
@@ -25,7 +26,11 @@ var _tempo_desde_morte: float = -1.0
 
 func _ready() -> void:
 	_jogador = get_tree().get_first_node_in_group("jogador")
+	var no_mundo := get_tree().get_first_node_in_group("mundo") != null
 	for ponto in formacao():
+		if no_mundo: # fora da arena o chão tem relevo, e cada um nasce na altura do seu ponto
+			var g := global_position + ponto
+			ponto.y = Mundo.altura_em(g.x, g.z) - global_position.y
 		_transformacoes.append(Transform3D(Basis(), ponto))
 	for i in ids.size():
 		_spawnar(i)
@@ -35,13 +40,21 @@ func formacao() -> Array[Vector3]:
 	var pontos: Array[Vector3] = []
 	for i in ids.size():
 		var angulo := TAU * i / float(ids.size())
-		pontos.append(Vector3(sin(angulo), 0.0, cos(angulo)) * RAIO_FORMACAO)
+		pontos.append(Vector3(sin(angulo), 0.0, cos(angulo)) * raio)
 	return pontos
 
 func _spawnar(indice: int) -> void:
 	var monstro: Monstro = CENAS[ids[indice]].instantiate()
 	monstro.transform = _transformacoes[indice]
 	add_child(monstro)
+	# No relevo, o ponto da rota nunca fica exatamente na altura dos pés.
+	var nav: NavigationAgent3D = monstro.get_node("NavigationAgent3D")
+	nav.path_desired_distance = 1.0
+	nav.path_search_max_polygons = 300 # alvo inalcançável não faz a busca varrer a mata inteira
+	if ids[indice] == "coelho":
+		nav.navigation_layers = Floresta.NAVEGACAO_CAMPOS
+	for malha: GeometryInstance3D in monstro.find_children("*", "GeometryInstance3D", true, false):
+		malha.visibility_range_end = ALCANCE_VISIVEL
 	_vivos.append(monstro)
 	monstro.morreu.connect(_ao_morrer)
 

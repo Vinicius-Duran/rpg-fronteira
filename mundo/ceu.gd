@@ -1,93 +1,160 @@
 class_name Ceu
 extends Node3D
 
-## Sol, céu e neblina seguindo o Relogio da partida (ver plano, Tarefa 10, Step 4). A noite fica
-## azulada, nunca preta — "legível" aqui quer dizer luz ambiente e neblina ainda visíveis.
-
-# Mesma distância usada como limite em jogador.gd::camera_ve (DISTANCIA_MAXIMA_VISAO): a neblina
-# precisa esconder o bastante para esse limite fazer sentido, mas nunca um monstro já grudado no
-# jogador (PERCEPCAO/DESISTENCIA de monstro.gd somam no máximo ~32 m, bem dentro do início abaixo).
-const DISTANCIA_NEBLINA_INICIO := 30.0
-const DISTANCIA_NEBLINA_FIM := 65.0
+## Sol, lua, céu e neblina seguindo o Relogio da partida, e o clima mudando com a profundidade da
+## floresta. A noite fica azulada, nunca preta.
 
 const TRANSICAO := 60.0 # segundos de fade entre dia e noite
 
-const COR_SOL_DIA := Color(1.0, 0.95, 0.85)
-const COR_SOL_NOITE := Color(0.55, 0.65, 0.95)
-const COR_CEU_DIA_TOPO := Color(0.35, 0.60, 0.92)
-const COR_CEU_DIA_HORIZONTE := Color(0.75, 0.85, 0.95)
-const COR_CEU_NOITE_TOPO := Color(0.03, 0.05, 0.14)
-const COR_CEU_NOITE_HORIZONTE := Color(0.10, 0.14, 0.28)
-const COR_NEBLINA_DIA := Color(0.78, 0.84, 0.80)
-const COR_NEBLINA_NOITE := Color(0.12, 0.16, 0.30)
-const COR_AMBIENTE_DIA := Color(0.55, 0.62, 0.72)
-const COR_AMBIENTE_NOITE := Color(0.10, 0.13, 0.25)
+## Cores e números por hora do dia. "clarao" é a força da luz principal (sol ou lua).
+const HORAS := {
+	"amanhecer": {
+		"topo": Color(0.30, 0.50, 0.82), "horizonte": Color(0.98, 0.78, 0.62), "luz": Color(1.0, 0.80, 0.58), "clarao": 1.0,
+		"ambiente": Color(0.58, 0.58, 0.72), "forca_ambiente": 0.75, "neblina": Color(0.90, 0.78, 0.72),
+		"nuvem_clara": Color(1.0, 0.90, 0.80), "nuvem_escura": Color(0.72, 0.62, 0.74),
+	},
+	"dia": {
+		"topo": Color(0.16, 0.44, 0.86), "horizonte": Color(0.68, 0.85, 0.96), "luz": Color(1.0, 0.95, 0.84), "clarao": 1.45,
+		"ambiente": Color(0.60, 0.70, 0.86), "forca_ambiente": 0.80, "neblina": Color(0.70, 0.83, 0.92),
+		"nuvem_clara": Color(1.0, 1.0, 1.0), "nuvem_escura": Color(0.70, 0.79, 0.90),
+	},
+	"entardecer": {
+		"topo": Color(0.24, 0.38, 0.70), "horizonte": Color(1.0, 0.70, 0.38), "luz": Color(1.0, 0.74, 0.44), "clarao": 1.45,
+		"ambiente": Color(0.56, 0.56, 0.74), "forca_ambiente": 0.78, "neblina": Color(0.95, 0.72, 0.50),
+		"nuvem_clara": Color(1.0, 0.76, 0.52), "nuvem_escura": Color(0.56, 0.38, 0.52),
+	},
+	"noite": {
+		"topo": Color(0.025, 0.05, 0.16), "horizonte": Color(0.10, 0.18, 0.36), "luz": Color(0.55, 0.68, 1.0), "clarao": 0.55,
+		"ambiente": Color(0.26, 0.36, 0.66), "forca_ambiente": 0.62, "neblina": Color(0.09, 0.15, 0.30),
+		"nuvem_clara": Color(0.24, 0.31, 0.50), "nuvem_escura": Color(0.08, 0.11, 0.24),
+	},
+}
+## Quando cada paleta vale por inteiro; entre um ponto e outro as cores se misturam.
+const AGENDA := [
+	[0.0, "amanhecer"], [90.0, "dia"], [500.0, "dia"], [640.0, "entardecer"], [675.0, "entardecer"],
+	[Relogio.INICIO_NOITE, "noite"], [Relogio.DURACAO_DIA - TRANSICAO, "noite"], [Relogio.DURACAO_DIA, "amanhecer"],
+]
 
-const ROTACAO_DIA := Vector3(-55.0, 35.0, 0.0)
-const ROTACAO_NOITE := Vector3(-18.0, 35.0, 0.0)
+# Neblina por profundidade: nos campos se vê a floresta e a cidade; no fundo da mata o ar fecha.
+const NEBLINA_ABERTA := Vector2(60.0, 460.0) # início e fim, em metros
+const NEBLINA_MATA := Vector2(8.0, 95.0)
+const COR_MATA_DIA := Color(0.20, 0.33, 0.32)
+const COR_MATA_NOITE := Color(0.05, 0.09, 0.17)
 
 @onready var _sol: DirectionalLight3D = $Sol
 @onready var _ambiente: WorldEnvironment = $Ambiente
+@onready var _vagalumes: GPUParticles3D = $Vagalumes
+@onready var _folhas: GPUParticles3D = $Folhas
+
+var _material := ShaderMaterial.new()
+var _mata: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group("ceu")
+	_material.shader = preload("res://mundo/ceu.gdshader")
+	_material.set_shader_parameter("ruido", preload("res://mundo/terreno/ruido.png"))
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_SKY
-	var material := ProceduralSkyMaterial.new()
 	ambiente.sky = Sky.new()
-	ambiente.sky.sky_material = material
-	# A cor do céu muda a cada quadro (fade dia/noite): o modo automático escolhe REALTIME e
-	# recalcula o cubemap de irradiância inteiro todo quadro, caro com vários monstros ativos.
-	# INCREMENTAL espalha esse recálculo em vários quadros — mas, como ele só converge depois de
-	# alguns quadros, a luz ambiente dependente do céu (AMBIENT_SOURCE_SKY) saía preta em partes à
-	# sombra logo após a cena carregar, antes do cubemap terminar de convergir. AMBIENT_SOURCE_COLOR
-	# abaixo tira a luz ambiente dessa dependência (ela já não precisa do cubemap do céu, só da cor
-	# interpolada em _atualizar); o próprio céu (o que se vê ao olhar para cima) continua vindo do
-	# ProceduralSkyMaterial normalmente.
+	ambiente.sky.sky_material = _material
+	# A luz ambiente vem de uma cor, não do céu: assim o cubemap do céu, caro de refazer a cada
+	# quadro com nuvens andando, pode ser mínimo e atrasado sem ninguém notar.
 	ambiente.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	ambiente.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = COR_AMBIENTE_DIA
-	ambiente.ambient_light_energy = 1.0
+	ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.tonemap_white = 1.6
+	ambiente.glow_enabled = true
+	ambiente.glow_intensity = 0.35
+	ambiente.glow_hdr_threshold = 1.1
+	ambiente.adjustment_enabled = true
+	ambiente.adjustment_saturation = 1.0
+	ambiente.adjustment_contrast = 1.04
 	ambiente.fog_enabled = true
 	ambiente.fog_mode = Environment.FOG_MODE_DEPTH
-	ambiente.fog_depth_begin = DISTANCIA_NEBLINA_INICIO
-	ambiente.fog_depth_end = DISTANCIA_NEBLINA_FIM
+	ambiente.fog_depth_curve = 0.9
+	ambiente.fog_sky_affect = 0.0
 	_ambiente.environment = ambiente
+	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sol.directional_shadow_max_distance = 45.0
+	# Desenhar a folhagem no mapa de sombra é o maior custo da mata, e ele cresce com o tamanho do mapa.
+	RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	_sol.directional_shadow_split_1 = 0.09
+	_sol.directional_shadow_split_2 = 0.24
+	_sol.directional_shadow_split_3 = 0.5
+	_sol.directional_shadow_blend_splits = true
+	_sol.shadow_normal_bias = 1.6
 	_atualizar(0.0)
 
 
 func _process(_delta: float) -> void:
-	if Jogo.partida == null:
-		return
-	_atualizar(_fator_noite(Jogo.partida.relogio.segundos))
+	if Jogo.partida != null:
+		_atualizar(Jogo.partida.relogio.segundos)
 
 
 ## 0 = dia pleno, 1 = noite plena, com fade suave de TRANSICAO segundos nas duas bordas.
 func _fator_noite(segundos: float) -> float:
-	var inicio := Relogio.INICIO_NOITE
-	var fim := Relogio.DURACAO_DIA
-	if segundos < inicio - TRANSICAO:
-		return 0.0
-	if segundos < inicio:
-		return (segundos - (inicio - TRANSICAO)) / TRANSICAO
-	if segundos < fim - TRANSICAO:
-		return 1.0
-	if segundos < fim:
-		return 1.0 - (segundos - (fim - TRANSICAO)) / TRANSICAO
-	return 0.0
+	var anoitece := smoothstep(Relogio.INICIO_NOITE - TRANSICAO, Relogio.INICIO_NOITE, segundos)
+	return anoitece * (1.0 - smoothstep(Relogio.DURACAO_DIA - TRANSICAO, Relogio.DURACAO_DIA, segundos))
 
 
-func _atualizar(fator_noite: float) -> void:
-	_sol.rotation_degrees = ROTACAO_DIA.lerp(ROTACAO_NOITE, fator_noite)
-	_sol.light_color = COR_SOL_DIA.lerp(COR_SOL_NOITE, fator_noite)
-	_sol.light_energy = lerpf(1.15, 0.4, fator_noite)
+## Quanto o ponto está fechado pela mata: 0 nos campos, 1 no fundo, meio-termo na clareira.
+static func profundidade(z: float) -> float:
+	return smoothstep(165.0, 215.0, z) * 0.45 + smoothstep(240.0, 310.0, z) * 0.55 - smoothstep(392.0, 412.0, z) * 0.35
+
+
+func _paleta(segundos: float) -> Dictionary:
+	var i := 0
+	while i < AGENDA.size() - 2 and segundos >= AGENDA[i + 1][0]:
+		i += 1
+	var t := smoothstep(AGENDA[i][0], AGENDA[i + 1][0], segundos)
+	var a: Dictionary = HORAS[AGENDA[i][1]]
+	var b: Dictionary = HORAS[AGENDA[i + 1][1]]
+	var mistura := {}
+	for chave in a:
+		mistura[chave] = lerp(a[chave], b[chave], t)
+	return mistura
+
+
+func _direcao(elevacao: float, volta: float) -> Vector3:
+	return Vector3(cos(elevacao) * cos(volta), sin(elevacao), -cos(elevacao) * sin(volta))
+
+
+func _atualizar(segundos: float) -> void:
+	var noite := _fator_noite(segundos)
+	var p := _paleta(segundos)
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		_mata = profundidade(camera.global_position.z)
+		_vagalumes.global_position = camera.global_position
+		_folhas.global_position = camera.global_position + Vector3.UP * 5.0
+	# O sol nasce a leste, passa por trás de quem olha para a floresta e se põe a oeste.
+	var dia := clampf(segundos / Relogio.INICIO_NOITE, 0.0, 1.0)
+	var sol := _direcao(deg_to_rad(7.0 + 52.0 * sin(dia * PI)), lerpf(0.35, PI - 0.35, dia))
+	var lua := _direcao(deg_to_rad(42.0), 2.2)
+	_sol.look_at_from_position(Vector3.ZERO, -(sol if noite < 0.5 else lua))
+	_sol.light_color = p["luz"]
+	# A luz troca de dono no meio da transição; ali ela está apagada, para a sombra não pular.
+	_sol.light_energy = p["clarao"] * absf(1.0 - 2.0 * noite) * lerpf(1.0, 0.5, _mata)
+	_sol.visible = _sol.light_energy > 0.01
+	_material.set_shader_parameter("topo", p["topo"])
+	_material.set_shader_parameter("horizonte", p["horizonte"])
+	_material.set_shader_parameter("cor_sol", p["luz"])
+	_material.set_shader_parameter("nuvem_clara", p["nuvem_clara"])
+	_material.set_shader_parameter("nuvem_escura", p["nuvem_escura"])
+	_material.set_shader_parameter("direcao_sol", sol)
+	_material.set_shader_parameter("direcao_lua", lua)
+	_material.set_shader_parameter("noite", noite)
 	var ambiente := _ambiente.environment
-	var material: ProceduralSkyMaterial = ambiente.sky.sky_material
-	material.sky_top_color = COR_CEU_DIA_TOPO.lerp(COR_CEU_NOITE_TOPO, fator_noite)
-	material.sky_horizon_color = COR_CEU_DIA_HORIZONTE.lerp(COR_CEU_NOITE_HORIZONTE, fator_noite)
-	material.ground_bottom_color = material.sky_horizon_color
-	material.ground_horizon_color = material.sky_horizon_color
-	ambiente.fog_light_color = COR_NEBLINA_DIA.lerp(COR_NEBLINA_NOITE, fator_noite)
-	ambiente.fog_light_energy = lerpf(1.0, 0.5, fator_noite)
-	ambiente.ambient_light_color = COR_AMBIENTE_DIA.lerp(COR_AMBIENTE_NOITE, fator_noite)
+	ambiente.ambient_light_color = (p["ambiente"] as Color).lerp(COR_MATA_DIA.lerp(p["ambiente"], 0.6), _mata * (1.0 - noite))
+	ambiente.ambient_light_energy = p["forca_ambiente"] * lerpf(1.0, 0.8, _mata * (1.0 - noite))
+	var cor_mata := COR_MATA_DIA.lerp(p["neblina"], 0.25).lerp(COR_MATA_NOITE, noite)
+	ambiente.fog_light_color = (p["neblina"] as Color).lerp(cor_mata, _mata)
+	ambiente.fog_depth_begin = lerpf(NEBLINA_ABERTA.x, NEBLINA_MATA.x, _mata)
+	ambiente.fog_depth_end = lerpf(NEBLINA_ABERTA.y, NEBLINA_MATA.y, _mata)
+	ambiente.fog_sky_affect = _mata * 0.9
+	var fora: bool = camera != null and camera.global_position.z > Mundo.Z_PORTAO
+	_vagalumes.emitting = fora and (noite > 0.5 or _mata > 0.8)
+	_folhas.emitting = fora and _mata > 0.2
