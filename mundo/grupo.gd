@@ -56,7 +56,8 @@ func _spawnar(indice: int) -> void:
 		nav.navigation_layers = Floresta.NAVEGACAO_CAMPOS
 	for malha: GeometryInstance3D in monstro.find_children("*", "GeometryInstance3D", true, false):
 		malha.visibility_range_end = ALCANCE_VISIVEL
-		if malha.get_aabb().get_longest_axis_size() < SOMBRA_MINIMA:
+		var tamanho := (malha.get_aabb().size * malha.global_basis.get_scale()).abs()
+		if tamanho[tamanho.max_axis_index()] < SOMBRA_MINIMA:
 			malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vivos.append(monstro)
 	monstro.morreu.connect(_ao_morrer)

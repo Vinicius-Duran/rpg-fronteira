@@ -231,3 +231,21 @@ func test_espaco_zero_nao_grava_em_disco() -> bool:
 	var caminho := "user://espaco_0.json"
 	var gravou := Jogo.salvar()
 	return not gravou and not FileAccess.file_exists(caminho)
+
+## Sem ferramentas/juntar_superficies.gd na importação, o cabelo volta a ser 114 desenhos por passada.
+func test_modelo_do_heroi_importado_com_superficies_juntas() -> bool:
+	var heroi: Node = (load("res://modelos/personagens/heroi.glb") as PackedScene).instantiate()
+	var ok := true
+	for esperado in [["Hair001", 1, 0], ["Body", 4, 0], ["Face", 10, 39]]: # malha, superfícies, expressões
+		var no := heroi.find_child(esperado[0], true, false) as MeshInstance3D
+		var malha := no.mesh as ArrayMesh
+		ok = ok and no.skin != null and no.get_node_or_null(no.skeleton) is Skeleton3D
+		ok = ok and malha.get_surface_count() == esperado[1] and malha.get_blend_shape_count() == esperado[2]
+		for i in malha.get_surface_count():
+			var partes := malha.surface_get_arrays(i)
+			var vertices: int = partes[Mesh.ARRAY_VERTEX].size()
+			ok = ok and malha.surface_get_material(i) != null and vertices > 0
+			ok = ok and partes[Mesh.ARRAY_BONES] != null and partes[Mesh.ARRAY_BONES].size() >= vertices * 4
+			ok = ok and partes[Mesh.ARRAY_WEIGHTS] != null and partes[Mesh.ARRAY_WEIGHTS].size() >= vertices * 4
+	heroi.free()
+	return ok

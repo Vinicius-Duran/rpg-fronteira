@@ -167,3 +167,19 @@ func test_hud_vinculado_ao_jogador_no_mundo() -> bool:
 	var flash_disparou := hud._tween_dano != null
 	await _destruir(mundo)
 	return cheia_antes and barra_caiu and flash_disparou
+
+## A câmera para de desenhar logo depois da neblina: antes disso sumiria coisa à vista; muito depois, é desperdício.
+func test_camera_alcanca_so_ate_a_neblina() -> bool:
+	var cena := await _preparar_mundo()
+	var ceu: Ceu = cena["mundo"].get_node("Ceu")
+	var camera := (cena["mundo"] as Node3D).get_viewport().get_camera_3d()
+	var alcances: Array[float] = []
+	var ok := true
+	for z in [100.0, 330.0]: # campos e fundo da mata
+		camera.global_position = Vector3(0.0, 5.0, z)
+		ceu._atualizar(300.0)
+		var fim: float = ceu._ambiente.environment.fog_depth_end
+		ok = ok and camera.far > fim and camera.far < fim * 1.5
+		alcances.append(camera.far)
+	await _destruir(cena["mundo"])
+	return ok and alcances[0] > 460.0 and alcances[1] < 150.0

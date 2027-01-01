@@ -10,7 +10,6 @@ const META_MS := 1000.0 / 60.0
 const AQUECIMENTO := 10.0 # uma volta inteira: sombreadores e texturas do primeiro olhar não contam
 const VOLTA := 20.0 # segundos por volta da câmera
 const MONSTROS := ["goblin", "goblin", "goblin", "goblin", "coelho", "coelho", "bruto", "bruto"]
-const CENAS := {"goblin": "res://atores/monstro.tscn", "coelho": "res://atores/coelho.tscn", "bruto": "res://atores/bruto.tscn"}
 const DENTRO_DA_MATA := 30.0 # metros além do começo do fundo da floresta
 const NA_PRACA := Vector3(0.0, 0.0, 8.0)
 const RAIO := 6.0
@@ -58,12 +57,14 @@ func _ativo(monstro: Node) -> bool:
 	return monstro.estado not in ["parado", "voltando", "morto"]
 
 
+## Por Grupo, como no jogo: é ele que limita a distância visível e as sombras das peças pequenas.
 func _cercar(mundo: Node3D, centro: Vector3) -> void:
-	for i in MONSTROS.size():
-		var monstro: Node3D = load(CENAS[MONSTROS[i]]).instantiate()
-		monstro.position = _no_chao(mundo, centro + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / MONSTROS.size()) * RAIO)
-		mundo.add_child(monstro)
-		_monstros.append(monstro)
+	var grupo: Node3D = load("res://mundo/grupo.gd").new()
+	grupo.ids.assign(MONSTROS)
+	grupo.raio = RAIO
+	grupo.position = centro
+	mundo.add_child(grupo)
+	_monstros = grupo.get_children()
 
 
 ## Duração de cada quadro, em ms.
