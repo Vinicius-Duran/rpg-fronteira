@@ -164,9 +164,8 @@ func _ready() -> void:
 	_braco.add_excluded_object(get_rid())
 	_contador = ContadorGolpes.new()
 	add_child(_contador)
-	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
-		if not _espada.is_ancestor_of(malha):
-			Aparencia.aplicar(malha)
+	AparenciaHeroi.vestir(_visual, Jogo.partida.personagem)
+	_pivot.position.y *= AparenciaHeroi.altura(Jogo.partida.personagem)
 	reequipar()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -189,6 +188,13 @@ static func montar_espada(modelo: Node3D) -> Espada:
 	espada_nova.position = Vector3(0.06, -0.02, 0.0) + lamina * 0.08
 	anexo.add_child(espada_nova)
 	return espada_nova
+
+## Montada num modelo do herói, com `nivel` de 1 a 3 escolhendo o modelo da arma. Serve também para um
+## herói que é só imagem (inventário, criação de personagem).
+static func montar_arma(modelo: Node3D, _arma: String, nivel_arma: int = 1) -> Node3D:
+	var nova := montar_espada(modelo)
+	nova.vestir(Loja.ITENS.espadas[nivel_arma - 1])
+	return nova
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0 # sair da cena no meio da câmera lenta do aparo não pode deixar o jogo lento
@@ -398,7 +404,7 @@ func _pulo_duplo() -> bool:
 ## Gira o corpo em torno do quadril, para a frente se negativo, sem mudar para onde o herói olha.
 func _inclinar_corpo(angulo: float) -> void:
 	var quadril := Vector3.UP * ALTURA_QUADRIL
-	_esqueleto.transform = Transform3D(Basis.IDENTITY, quadril) * Transform3D(Basis(Vector3.RIGHT, angulo), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -quadril)
+	_esqueleto.transform = Transform3D(Basis.IDENTITY, quadril) * Transform3D(Basis(Vector3.RIGHT, angulo), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -quadril) * Transform3D(Basis.from_scale(Vector3.ONE * AparenciaHeroi.altura(Jogo.partida.personagem)), Vector3.ZERO)
 
 ## Segurar o pulo durante a queda.
 func _pairar(delta: float) -> void:

@@ -76,6 +76,8 @@
 		"pele": ["#ffffff", "#f0cba8", "#e6b48e", "#d9a37c", "#a8714e", "#7a4c34"],
 		"olhos": ["#5a3a22", "#3f6fb5", "#4c8a5a", "#c98a2e", "#8a3030", "#7f8a94"],
 		"roupa": ["#ffffff", "#8fa6bf", "#b56a5a", "#7f9a6c", "#6b6472", "#c9a860"],
-		"altura": [0.94, 1.06]
+		"altura": [0.94, 1.06],
+		"penteado": {"": "Repicado", "rapaz": "Revolto", "agil": "Curto", "criada": "Coques", "dama": "Maria-chiquinha", "longa": "Longo", "moca": "Chanel", "nobre": "Rabo de cavalo"},
+		"mascara": {"": "Nenhuma", "raposa": "Raposa", "cervo": "Cervo", "vigia": "Vigia"}
 	}
 }
