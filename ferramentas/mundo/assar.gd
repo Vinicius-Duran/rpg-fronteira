@@ -565,17 +565,24 @@ func _navegacao() -> void:
 	var modelo := NavigationMesh.new()
 	modelo.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	modelo.geometry_collision_mask = 1
-	modelo.agent_radius = 0.75
+	modelo.agent_radius = 1.0 # o bruto tem 0,63 m e corta as curvas da rota: com 0,75 ele enganchava em tronco
 	modelo.agent_height = 2.0
 	modelo.agent_max_climb = 0.25 # o herói não sobe degrau maior sem pular
 	modelo.agent_max_slope = 42.0
 	modelo.border_size = 2.0
-	# Cada busca de rota custa em proporção aos polígonos: aceita até 1 m de diferença
-	# de altura e joga fora ilha de até 6 m (topo de pedra), aonde ninguém chega andando.
-	modelo.detail_sample_distance = 12.0
-	modelo.detail_sample_max_error = 1.0
+	# Cada busca de rota custa em proporção aos polígonos: fora ilha de até 6 m (24 células de 0,25 m),
+	# topo de pedra aonde ninguém chega andando.
 	modelo.region_min_size = 24.0
+	# A carroça não é do cenário gravado, mas barra o caminho: entra só para a malha dar a volta nela.
+	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
+	var carroca: Node3D = floresta.get_node("Carroca")
+	floresta.remove_child(carroca)
+	floresta.free()
+	carroca.position.y = Mundo.altura_em(carroca.position.x, carroca.position.z)
+	_raiz.add_child(carroca)
 	NavigationServer3D.parse_source_geometry_data(modelo, fonte, _raiz)
+	_raiz.remove_child(carroca)
+	carroca.free()
 	for parte in [["campos", 40.0, 160.0], ["floresta", 160.0, 474.0]]:
 		var malha: NavigationMesh = modelo.duplicate()
 		malha.filter_baking_aabb = AABB(Vector3(-108, -6, parte[1]), Vector3(192, 24, parte[2] - parte[1])).grow(2.0)
