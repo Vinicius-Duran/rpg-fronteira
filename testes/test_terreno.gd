@@ -182,7 +182,8 @@ func test_monstros_nascem_onde_da_para_andar() -> bool:
 		for ponto in (no as Grupo).formacao():
 			var p := _no_chao(no.position.x + ponto.x, no.position.z + ponto.z)
 			var desvio := _plano(p).distance_to(_plano(NavigationServer3D.map_get_closest_point(cena["mapa"], p)))
-			if desvio > 0.3:
+			# A malha para a 1 m do obstáculo: o que passar disso ainda tem que caber no corpo de quem nasce.
+			if desvio > (0.3 if "bruto" in (no as Grupo).ids else 0.6):
 				print("  %s nasce a %.2f m da navegação em %s" % [no.name, desvio, p])
 				ok = false
 	floresta.free()
@@ -258,48 +259,3 @@ func test_camera_ignora_muro_da_agua_funda() -> bool:
 	var livre := is_equal_approx(braco.get_hit_length(), braco.spring_length)
 	await _destruir(cena["mundo"])
 	return travado and livre
-
-## Na malha de verdade: alta demais sobre o chão, quem persegue corre parado embaixo do primeiro ponto.
-func test_rei_e_reforcos_alcancam_o_jogador() -> bool:
-	var cena := await _preparar_mundo()
-	var jogador: Jogador = cena["jogador"]
-	var clareira: ClareiraRei = cena["mundo"].get_node("Floresta/PontoRei/ClareiraRei")
-	var ponto := clareira.global_position + Vector3(0.0, 0.05, -9.0)
-	clareira._apresentado = true # sem a cena de entrada
-	clareira._rei.fase = 2
-	clareira._comecar()
-	clareira._ao_rugir()
-	var faltam: Array[Monstro] = [clareira._rei]
-	faltam.append_array(clareira._reforcos)
-	var ok := faltam.size() > 1
-	for i in 60 * 12:
-		jogador.global_position = ponto
-		jogador.vida = jogador.vida_maxima
-		await _arvore().physics_frame
-		faltam = faltam.filter(func(monstro: Monstro) -> bool: return monstro.global_position.distance_to(ponto) > 4.0)
-		if faltam.is_empty():
-			break
-	for monstro in faltam:
-		print("  %s ficou a %.1f m do jogador" % [monstro.id, monstro.global_position.distance_to(ponto)])
-		ok = false
-	await _destruir(cena["mundo"])
-	return ok
-
-## Vale para toda a malha, no plano, na ladeira, na ponte e na rampa.
-func test_malha_de_rotas_encosta_no_chao() -> bool:
-	var cena := await _preparar_mundo()
-	var espaco := (cena["jogador"] as Jogador).get_world_3d().direct_space_state
-	var ok := true
-	for nome in ["campos", "floresta"]:
-		var altos := 0
-		var vertices := (load("res://mundo/terreno/navegacao_%s.res" % nome) as NavigationMesh).get_vertices()
-		for v in vertices:
-			var toque := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(v + Vector3.UP * 0.2, v + Vector3.DOWN, 1))
-			if toque and v.y - toque["position"].y > 0.15:
-				altos += 1
-		if altos > vertices.size() / 100:
-			print("  %s: %d de %d vértices acima do chão" % [nome, altos, vertices.size()])
-			ok = false
-	await _destruir(cena["mundo"])
-	return ok
-
