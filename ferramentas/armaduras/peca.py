@@ -275,8 +275,8 @@ class Peca:
                 P, N, _w, fechado, _s, pinta, *_ = self.itens[k]
                 t = Tinta(P, N, h, w, k * 17 + 5, fechado)
                 pinta(t)
-                im = np.pad(t.imagem(), ((2, 2), (2, 2), (0, 0)), mode="edge") # sobra para o filtro não puxar o vizinho
-                imagem[y - 2:y + h + 2, x - 2:x + w + 2] = im
+                im = np.pad(t.imagem(), ((6, 6), (6, 6), (0, 0)), mode="edge") # sobra para o filtro não puxar o vizinho
+                imagem[y - 6:y + h + 6, x - 6:x + w + 6] = im
             vazio = imagem.sum(-1) == 0
             imagem[vazio, :3] = imagem[~vazio, :3].mean(0)
             imagem = (np.clip(imagem, 0, 1) * 255).round().astype(np.uint8)
@@ -344,18 +344,18 @@ class Peca:
         melhor = None
         for _ in range(22):
             e = (baixo + cima) / 2
-            x = y = 3
+            x = y = 7
             alto, cabe, lug = 0, True, [None] * len(tam)
             for i in ordem:
                 h, w = max(int(tam[i][0] * e), 8), max(int(tam[i][1] * e), 8)
-                w = min(w, self.lado - 6)
-                if x + w + 3 > self.lado:
-                    x, y, alto = 3, y + alto + 5, 0
-                if y + h + 3 > self.lado:
+                w = min(w, self.lado - 14)
+                if x + w + 7 > self.lado:
+                    x, y, alto = 7, y + alto + 13, 0
+                if y + h + 7 > self.lado:
                     cabe = False
                     break
                 lug[i] = (x, y, w, h)
-                x += w + 5
+                x += w + 13
                 alto = max(alto, h)
             if cabe:
                 baixo, melhor = e, lug

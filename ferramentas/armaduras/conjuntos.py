@@ -835,7 +835,7 @@ def _gema(t):
 
 
 def manto_tronco(p, m):
-    forro_tronco(p, m, lambda t: t.pano(MARFIM, dobras=0.003).sulco(((t.u * 16) % 1 - 0.5) * t.largo / 16, 0.003), 0.008)
+    forro_tronco(p, m, lambda t: t.pano(MARFIM, dobras=0.003).sulco(((t.u * 16) % 1 - 0.5) * t.largo / 16, 0.003), 0.003)
     y = m.c.osso(C + "Spine")[1]
     def casaco(t):
         t.pano(NOITE, dobras=0.004, quantas=8)
@@ -843,7 +843,7 @@ def manto_tronco(p, m):
         t.por(t.m(d - 0.024), MARFIM, 0.0015, 0.0, 2).por(t.m(np.abs(d - 0.024) - 0.003), OURO, 0.002, 0.9, 2).por(t.m(d - 0.005), OURO, 0.002, 0.9, 2)
     v, th = grade(volta(m.ty(y - 0.01), 1.90, 28), volta(0, 1, 57))
     abre = 9 + 20 * suave(1.0, 1.8, v)
-    P = m.tronco(v, abre + (360 - 2 * abre) * th, 0.019, 0.7)
+    P = m.tronco(v, abre + (360 - 2 * abre) * th, 0.022, 0.7)
     p.chapa(P, m.w_tronco(P), casaco, False, 0.006)
     # Abas compridas: duas na frente, abertas, e a de trás em dois panos
     def aba_longa(t):

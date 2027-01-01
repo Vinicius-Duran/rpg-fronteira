@@ -20,7 +20,7 @@ static func vazia() -> Dictionary:
 	return {"cabeca": "", "tronco": "", "bracos": "", "pernas": "", "esconder_elmo": false}
 
 
-## Dados de uma peça, com `conjunto`, `lugar` e `nivel`. Vazio se o id não existe.
+## Dados de uma peça. Vazio se o id não existe.
 static func peca(id: String) -> Dictionary:
 	return DADOS.pecas.get(id, {})
 
@@ -91,6 +91,63 @@ static func corpo_de(esqueleto: Skeleton3D) -> String:
 	return "homem" if absf(ombro.x) > LARGURA_DO_OMBRO else "mulher"
 
 
+# --- Loja e mochila ---
+# A peça comprada mora em `Inventario.itens`, uma de cada. O que está no corpo, em `Partida.armaduras`.
+
+static func nivel(id: String) -> int:
+	return int(DADOS.conjuntos[peca(id).conjunto].nivel)
+
+
+static func tem(id: String) -> bool:
+	return Jogo.partida.inventario.itens.get(id, 0) > 0
+
+
+## Como em `Loja`: a chave do texto de recusa, ou "" se dá para comprar.
+static func motivo_compra(id: String) -> String:
+	if tem(id):
+		return "ja_tem"
+	if Jogo.partida.progressao.nivel < nivel(id):
+		return "nivel_baixo"
+	return "" if Jogo.partida.inventario.ouro >= int(peca(id).preco) else "sem_ouro"
+
+
+## A peça nova já sai vestida se o lugar dela está vazio.
+static func comprar(id: String) -> bool:
+	if motivo_compra(id) != "":
+		return false
+	Jogo.partida.inventario.gastar(int(peca(id).preco))
+	Jogo.partida.inventario.itens[id] = 1
+	if Jogo.partida.armaduras[peca(id).lugar] == "":
+		Jogo.partida.armaduras[peca(id).lugar] = id
+	Loja._concluir()
+	return true
+
+
+## Veste a peça, ou tira se é ela que está no corpo.
+static func alternar(id: String) -> void:
+	if peca(id).is_empty() or not tem(id):
+		return
+	var lugar: String = peca(id).lugar
+	Jogo.partida.armaduras[lugar] = "" if Jogo.partida.armaduras[lugar] == id else id
+	Loja._concluir()
+
+
+static func alternar_elmo() -> void:
+	Jogo.partida.armaduras.esconder_elmo = not Jogo.partida.armaduras.esconder_elmo
+	Loja._concluir()
+
+
+## O que veio do save, sem peça que não existe, está no lugar errado ou não é do jogador.
+static func ler(salvo: Dictionary, itens: Dictionary) -> Dictionary:
+	var lido := vazia()
+	for lugar in LUGARES:
+		var id := str(salvo.get(lugar, ""))
+		if peca(id).get("lugar", "") == lugar and itens.get(id, 0) > 0:
+			lido[lugar] = id
+	lido.esconder_elmo = bool(salvo.get("esconder_elmo", false))
+	return lido
+
+
 # --- O que a peça cobre ---
 
 static func _esconder(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Array[String]) -> void:
@@ -124,13 +181,23 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 			elmo = DADOS.conjuntos[peca(id).conjunto].elmo
 	var cobertura := _cobertura(vestidas)
 	var regras := _regras(malha, esqueleto, cobertura)
-	# Sem esqueleto próprio é coisa presa na cabeça (penteado): só o elmo mexe nela.
+	# A barra da blusa desce do quadril, mas é do tronco: sai inteira com ele, e a peça das pernas não a corta.
+	var da_blusa := cobertura.duplicate()
+	for osso in ["J_Bip_C_Hips", "J_Bip_L_UpperLeg", "J_Bip_R_UpperLeg"]:
+		if cobertura.has("J_Bip_C_UpperChest"):
+			da_blusa[osso] = [0, 1]
+		else:
+			da_blusa.erase(osso)
+	var regras_da_blusa := _regras(malha, esqueleto, da_blusa)
+	# Sem esqueleto próprio é coisa presa num osso. Na cabeça é penteado, e o elmo mexe nele; na mão, é arma.
 	var ate_cabeca := Transform3D.IDENTITY
 	var centro := esqueleto.get_bone_global_rest(esqueleto.find_bone(OSSO_CABECA)).origin
 	if malha.skin == null:
 		var no: Node = malha
 		while no != esqueleto:
 			if no is BoneAttachment3D:
+				if no.bone_name != OSSO_CABECA:
+					return original
 				ate_cabeca = Transform3D(Basis.IDENTITY, centro) * ate_cabeca
 				break
 			ate_cabeca = (no as Node3D).transform * ate_cabeca
@@ -148,7 +215,7 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 				for v in pontos.size():
 					coberto[v] = int(_no_elmo(ate_cabeca * pontos[v] - centro, elmo))
 		elif not regras.is_empty():
-			_cobrir(coberto, pontos, dados[Mesh.ARRAY_BONES], dados[Mesh.ARRAY_WEIGHTS], regras)
+			_cobrir(coberto, pontos, dados[Mesh.ARRAY_BONES], dados[Mesh.ARRAY_WEIGHTS], regras_da_blusa if "tops" in nome or nome == "roupa" else regras)
 		var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
 		var ficam := PackedInt32Array()
 		for i in range(0, indices.size(), 3):
