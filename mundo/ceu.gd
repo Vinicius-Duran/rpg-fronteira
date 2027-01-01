@@ -78,13 +78,13 @@ func _ready() -> void:
 	ambiente.fog_depth_curve = 0.9
 	ambiente.fog_sky_affect = 0.0
 	_ambiente.environment = ambiente
-	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	_sol.directional_shadow_max_distance = 45.0
-	# Desenhar a folhagem no mapa de sombra é o maior custo da mata, e ele cresce com o tamanho do mapa.
-	RenderingServer.directional_shadow_atlas_set_size(2048, true)
-	_sol.directional_shadow_split_1 = 0.09
-	_sol.directional_shadow_split_2 = 0.24
-	_sol.directional_shadow_split_3 = 0.5
+	# Encher o mapa de sombra com a folhagem é o maior custo da mata, e ele cresce com os pixels do mapa.
+	# A primeira faixa vai até 7 m: o herói e quem luta com ele ficam na parte mais nítida.
+	# O tamanho só vale em potência de 2; qualquer outro é arredondado.
+	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sol.directional_shadow_max_distance = 36.0
+	RenderingServer.directional_shadow_atlas_set_size(1024, true)
+	_sol.directional_shadow_split_1 = 0.2
 	_sol.directional_shadow_blend_splits = true
 	_sol.shadow_normal_bias = 1.6
 	_atualizar(0.0)
