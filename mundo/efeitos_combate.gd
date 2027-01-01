@@ -67,6 +67,12 @@ static func clarao(pai: Node, posicao: Vector3, tamanho: float, cor: Color, dura
 	tween.tween_property(material, "shader_parameter/forca", 0.0, duracao * 0.7).from(1.0)
 	tween.tween_callback(chapa.queue_free)
 
+## Golpe crítico: estrela vermelha grande por trás da luz comum, e fagulhas douradas para todo lado.
+static func critico(raiz: Node, posicao: Vector3) -> void:
+	clarao(raiz, posicao, 3.4, Color(1.0, 0.22, 0.12), 0.32)
+	clarao(raiz, posicao, 1.9, COR_ESTRELA, 0.24)
+	faiscas(raiz, posicao, Vector3.UP, 24, COR_ESTRELA, 12.0)
+
 ## Lampejo na arma do inimigo: hora de apertar o botão de aparar.
 static func aviso(pai: Node, posicao: Vector3, tamanho: float, duracao: float) -> void:
 	var material := _material(SHADER_CLARAO, COR_AVISO)

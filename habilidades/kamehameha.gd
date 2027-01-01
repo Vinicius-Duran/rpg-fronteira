@@ -63,7 +63,7 @@ func _executar(jogador: Jogador) -> void:
 	_tempo = 0.0
 	jogador.estado = "usando"
 	jogador.invulneravel = true
-	jogador._anexo_mao.visible = false
+	jogador.mostrar_arma(false)
 	jogador.tocar_animacao_de_golpe("Sword_Idle")
 	if _lado == 0.0: # senão a câmera ainda está voltando do uso anterior
 		if jogador._tween_camera: # o aproximar de um aparo ainda em curso
@@ -175,7 +175,7 @@ func _acertar(alcance: float) -> void:
 			continue
 		if ate.distance_to(frente * adiante) > float(_definicao["raio"]):
 			continue
-		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, float(_definicao["multiplicador"]))
+		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, float(_definicao["multiplicador"]) * float(_jogador._atributos.dano))
 		var clarao := monstro._tempo_flash
 		_jogador.ferir(monstro, dano, true)
 		if monstro in _atingidos: # um clarão só: piscar a cada acerto faria mal aos olhos
@@ -197,7 +197,7 @@ func _alcance_livre() -> float:
 func _terminar() -> void:
 	_etapa = PARADA
 	_jogador.invulneravel = false
-	_jogador._anexo_mao.visible = true
+	_jogador.mostrar_arma(true)
 	_postura.queue_free()
 	_raiz.queue_free()
 	_veu = null
