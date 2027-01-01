@@ -38,3 +38,5 @@ func test_personagem_vai_e_volta_no_save() -> bool:
 	var estragado := Partida.new(habilidades, [])
 	estragado.importar({"nivel": 2, "personagem": {"nome": "X", "classe": "nenhuma"}})
 	return b.personagem == a.personagem and b.descobertos == a.descobertos and estragado.personagem == {}
+func test_ha_dez_classes_com_duas_subclasses() -> bool:
+	return Personagem.DADOS.classes.size() >= 10 and Personagem.DADOS.classes.values().all(func(c: Dictionary) -> bool: return c.subclasses.size() >= 2)
