@@ -18,3 +18,13 @@ Depois de criar ou alterar um arquivo com `class_name`, rode o import antes:
 ```
 .ferramentas/godot/Godot_v4.8-stable_win64_console.exe --headless --path . --import
 ```
+
+## Exportar
+
+```
+sh ferramentas/exportar.sh
+```
+
+Precisa dos modelos de exportação da Godot 4.8 instalados. Sai em `build/`: distribua a pasta inteira
+(`Fronteira.exe`, `Fronteira.pck`, `CREDITOS.txt` e `licencas/`). A versão fica em `project.godot`,
+`config/version`.
