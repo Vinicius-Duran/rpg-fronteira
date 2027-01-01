@@ -369,3 +369,35 @@ func test_suprema_pela_tecla() -> bool:
 	var resultado := _jogador.estado == "usando" and _jogador.suprema_equipada.restante == 180.0
 	await _destruir()
 	return resultado
+
+## Somado ao machado meio sumido, o clarão devolvia uma chapa branca na frente da câmera.
+func test_clarao_poupa_o_machado() -> bool:
+	await _preparar()
+	await _comecar_luta()
+	_rei.flash()
+	_rei._process(0.0)
+	var corpo_acende := _rei._malhas_visuais.any(func(malha: MeshInstance3D) -> bool: return malha.material_overlay != null)
+	var machado_nao := _rei._machado.material_overlay == null
+	# Fora do clarão, ele continua recebendo a cor da fúria e voltando ao normal depois dela.
+	var material := _rei._machado.get_surface_override_material(0) as ShaderMaterial
+	_rei._pintar_furia(true)
+	var em_furia: bool = material.get_shader_parameter("tom") != Color.WHITE
+	_rei._pintar_furia(false)
+	var normal: bool = material.get_shader_parameter("tom") == Color.WHITE
+	await _destruir()
+	return corpo_acende and machado_nao and em_furia and normal
+
+func test_coroa_caida_repousa_no_chao() -> bool:
+	await _preparar()
+	await _comecar_luta()
+	_rei.global_position.y = 2.0 # morto no meio do salto: a coroa vai ao chão, não à altura dele
+	await _matar()
+	await _avancar(2.0)
+	var coroa := _rei._coroa_caida as MeshInstance3D
+	var alturas: Array[float] = []
+	for ponto: Vector3 in coroa.mesh.get_faces():
+		alturas.append((coroa.global_transform * ponto).y)
+	var base := alturas.filter(func(y: float) -> bool: return absf(y) < 0.03).size()
+	var resultado: bool = alturas.min() > -0.01 and base > alturas.size() / 4
+	await _destruir()
+	return resultado
