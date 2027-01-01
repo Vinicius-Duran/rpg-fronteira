@@ -135,7 +135,6 @@ func assistir() -> void:
 	estado = "assistindo"
 	_destino = global_position
 	corpo.velocidade = Vector3.ZERO
-	corpo.giro = 0.0
 
 func andar_ate(ponto: Vector3, passo: float) -> void:
 	_destino = ponto
@@ -194,10 +193,12 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	corpo.parado = _tempo_congelado > 0.0
 	corpo.ritmo = 1.0 if estado == "assistindo" else ritmo * fator_velocidade
+	var antes := rotation.y
 	if corpo.parado or estado not in SEM_FISICA:
 		super._physics_process(delta)
 	else:
 		_processar_outro(delta)
+	corpo.giro = angle_difference(antes, rotation.y) / delta
 	corpo.riscar_olhos(estado == "saltando" or Vector2(velocity.x, velocity.z).length() > 5.0)
 
 func _processar_outro(delta: float) -> void:
@@ -552,7 +553,6 @@ func _deslocar(plana: Vector3) -> void:
 	velocity.x = plana.x
 	velocity.z = plana.z
 	corpo.velocidade = global_basis.inverse() * Vector3(plana.x, 0.0, plana.z)
-	corpo.giro = 0.0
 
 ## Gira no máximo "passo" radianos; verdadeiro quando já está quase de frente.
 func _encarar(alvo: Vector3, passo: float) -> bool:
@@ -562,7 +562,6 @@ func _encarar(alvo: Vector3, passo: float) -> bool:
 	var falta := angle_difference(rotation.y, atan2(direcao.x, direcao.z))
 	var virou := clampf(falta, -passo, passo)
 	rotation.y += virou
-	corpo.giro = virou / get_physics_process_delta_time()
 	return absf(falta) < 0.25
 
 func _plano(v: Vector3) -> Vector3:

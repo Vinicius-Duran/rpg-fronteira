@@ -14,17 +14,20 @@ uniform vec3 heroi;
 varying vec3 mundo;
 varying vec3 local;
 varying flat float de_fora;
+varying flat float heroi_dentro;
 
 void vertex() {
 	local = VERTEX;
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 camera = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	de_fora = step(raio, length(camera.xz));
+	heroi_dentro = step(length((inverse(MODEL_MATRIX) * vec4(heroi, 1.0)).xz), raio);
 }
 
 void fragment() {
-	// De fora, o lado de lá da muralha seria pintado por cima do lado de cá.
-	if (!rasteira && de_fora > 0.5 && !FRONT_FACING) {
+	// De fora, o lado de lá da muralha seria pintado por cima do lado de cá. Com o herói dentro e a
+	// câmera recuada para fora, é o lado de cá que some: ele taparia a luta.
+	if (!rasteira && de_fora > 0.5 && FRONT_FACING == (heroi_dentro > 0.5)) {
 		discard;
 	}
 	vec2 uv = rasteira ? local.xz * 0.035 : vec2(UV.x * 7.0, local.y * 0.055);
