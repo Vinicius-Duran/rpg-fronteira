@@ -9,6 +9,7 @@ const VERGA := deg_to_rad(17.0)
 ## Arco no espaço do esqueleto (-Z é a frente do herói).
 const PEITO := Vector3(-0.02, 1.37, 0.0)
 const MAO_DA_CORDA := Vector3(0.055, 1.40, -0.05)
+const ALTURA_DO_OMBRO := 1.4046 # do herói em que as duas medidas acima foram tiradas
 const RITMO_MIRA := 9.0
 
 ## 0 solta, 1 puxada até o rosto.
@@ -26,11 +27,13 @@ var _bracos: Array[Node3D] = []
 var _cordas: Array[MeshInstance3D] = []
 var _flecha: Node3D
 var _mao_direita: int
+var _ombro: int
 var _mao_esquerda: int
 
 func _ready() -> void:
 	super()
 	_esqueleto = get_parent().get_parent()
+	_ombro = _esqueleto.find_bone("J_Bip_R_UpperArm")
 	_mao_direita = _esqueleto.find_bone("J_Bip_R_Hand")
 	_mao_esquerda = _esqueleto.find_bone("J_Bip_L_Hand")
 	postura.influence = 0.0
@@ -87,8 +90,11 @@ func _process(delta: float) -> void:
 		puxada = 0.0
 		return
 	var frente := Vector3(0.0, sin(inclinacao), -cos(inclinacao))
-	var encaixe := PEITO + frente * (0.60 - CORDA)
-	var mao := encaixe.lerp(MAO_DA_CORDA + Vector3.UP * inclinacao * 0.1, puxada)
+	# Cada corpo tem o ombro numa altura.
+	var subida := Vector3.UP * (_esqueleto.get_bone_global_rest(_ombro).origin.y - ALTURA_DO_OMBRO)
+	var peito := PEITO + subida
+	var encaixe := peito + frente * (0.60 - CORDA)
+	var mao := encaixe.lerp(MAO_DA_CORDA + subida + Vector3.UP * inclinacao * 0.1, puxada)
 	# As pernas vão para onde o herói anda, a cintura desfaz a diferença e o tronco abre de lado para o alvo.
 	var pernas := rad_to_deg(rumo_das_pernas)
 	postura.giros = {
@@ -98,7 +104,7 @@ func _process(delta: float) -> void:
 		"J_Bip_C_Neck": Vector3(0.0, 46.0, 0.0),
 	}
 	postura.alcancar = {
-		"J_Bip_L_UpperArm": [PEITO + frente * 0.53, Vector3(-1.0, -0.5, 0.0)],
+		"J_Bip_L_UpperArm": [peito + frente * 0.53, Vector3(-1.0, -0.5, 0.0)],
 		"J_Bip_R_UpperArm": [mao + Vector3(0.05, 0.0, 0.055), Vector3(1.0, 0.15, 0.5)],
 	}
 	postura.mirar = {"J_Bip_L_Hand": frente + Vector3(0.0, 0.25, 0.0), "J_Bip_R_Hand": Vector3(-0.55, 0.05, -0.8)}

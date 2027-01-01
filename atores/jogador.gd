@@ -1294,6 +1294,12 @@ func _ao_terminar_animacao(nome: StringName) -> void:
 ## Partida: vida máxima, nível e dano da espada"). Chamada ao entrar em cena e de novo sempre que
 ## a progressão mudar; nunca mexe em "vida" — curar é responsabilidade de quem cuida disso (a
 ## Pousada, na Tarefa 11), não deste sincronismo.
+## Pública: quem muda os pontos de atributo no meio do jogo chama isto.
+func atualizar_atributos() -> void:
+	_sincronizar_com_partida()
+	vida = mini(vida, vida_maxima)
+	vida_mudou.emit(vida, vida_maxima)
+
 func _sincronizar_com_partida() -> void:
 	var partida := Jogo.partida
 	nivel = partida.progressao.nivel

@@ -317,7 +317,7 @@ func test_pontos_de_atributo_chegam_ao_heroi() -> bool:
 	var dano := jogador.calcular_dano(10.0)
 	var ok := dano == jogador.calcular_dano_de_habilidade(10.0)
 	ok = ok and Jogo.partida.gastar_ponto("forca", 10) and Jogo.partida.gastar_ponto("tecnica", 10)
-	jogador._sincronizar_com_partida()
+	jogador.atualizar_atributos()
 	ok = ok and jogador.calcular_dano(10.0) > dano and jogador.calcular_dano_de_habilidade(10.0) > jogador.calcular_dano(10.0)
 	await _destruir()
 	return ok
