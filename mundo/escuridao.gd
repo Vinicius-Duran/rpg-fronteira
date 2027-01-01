@@ -5,7 +5,7 @@ extends Node3D
 ## com a lua, no reconhecimento. Tudo é refeito a cada passo a partir do estado do encontro: não há o
 ## que desfazer quando ele termina, seja como for.
 
-const ALTURA := 18.0
+const ALTURA := 24.0 # o dobro do lobo
 const DURACAO := 4.0 # segundos para fechar ou abrir por inteiro
 const NO_COMECO := 0.58
 const NO_FIM := 0.90
@@ -41,7 +41,7 @@ func _init(raio: float) -> void:
 		muralha.rings = 1
 		muralha.cap_top = false
 		muralha.cap_bottom = false
-		_camada(muralha, ALTURA / 2.0 - 0.3, ruido, false)
+		_camada(muralha, ALTURA / 2.0 - 0.8, ruido, false)
 	for altura in [0.35, 0.9]:
 		var bruma := PlaneMesh.new()
 		bruma.size = Vector2.ONE * raio * 2.0
@@ -73,6 +73,7 @@ func _camada(malha: Mesh, altura: float, ruido: Texture2D, rasteira: bool) -> vo
 	no.material_override.set_shader_parameter("ruido", ruido)
 	no.material_override.set_shader_parameter("rasteira", rasteira)
 	no.material_override.set_shader_parameter("raio", _raio)
+	no.material_override.set_shader_parameter("altura", ALTURA)
 	add_child(no)
 	camadas.append(no)
 

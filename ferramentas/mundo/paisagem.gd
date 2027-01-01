@@ -539,7 +539,7 @@ func _marcos() -> Node3D:
 	# beira, e girado para a trilha que entra passar entre duas.
 	for i in 9:
 		var a := TAU * i / 9.0 + 0.12
-		var p := Relevo.LYCAON + Vector2(cos(a), sin(a)) * 33.0
+		var p := Relevo.LYCAON + Vector2(cos(a), sin(a)) * 37.5
 		var alto := _rng.randf_range(2.2, 4.2)
 		var base := Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, _rng.randf_range(-0.14, 0.14)), chao(p.x, p.y) + Vector3.UP * (alto / 2.0 - 0.4))
 		o.caixa(base, Vector3(0.8, alto, 1.5), "pedra", true)

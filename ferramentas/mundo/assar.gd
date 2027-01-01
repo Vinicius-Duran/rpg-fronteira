@@ -9,7 +9,7 @@ const Obra := preload("res://ferramentas/mundo/obra.gd")
 const Paisagem := preload("res://ferramentas/mundo/paisagem.gd")
 const DESTINO := "res://mundo/terreno/"
 const LADO_PEDACO := Vector2i(25, 32) # em casas da grade
-const RAIO_LIVRE_LYCAON := 36.0 # nem copa de árvore entra nos 32 m onde ele luta
+const RAIO_LIVRE_LYCAON := 40.0 # nem copa de árvore entra nos 32 m onde ele luta
 
 ## Áreas sem árvore nem moita: x, z, raio.
 const OCUPADO := [
