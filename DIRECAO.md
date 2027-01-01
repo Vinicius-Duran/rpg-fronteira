@@ -21,6 +21,9 @@ arte, ícone ou logotipo do anime foi copiado.
 | [8bit Enemy Health Display](https://21st.dev/@theorcdev/components/8bit-enemy-health-display) (13891) | Nome e barra juntos em cima do inimigo |
 | [Command Menu](https://21st.dev/@victor-teles/components/command-menu) (38984) | A linha de teclas no rodapé e um único item aceso por vez |
 | [Skills Showcase](https://21st.dev/@jatin-yadav05/components/skills-showcase) (9606) | Lista à esquerda, detalhe do item focado à direita |
+| [World Map](https://21st.dev/@manuarora700/components/world-map) (999) | Mapa: lugares como pontos ligados por rotas curvas |
+| [Live Visitors Map](https://21st.dev/@lumesec/components/geo-visitors) (45742) | Mapa à esquerda, o que se sabe do lugar à direita |
+| [Interactive Map](https://21st.dev/@lovesickfromthe6ix/components/interactive-map) (3898) | Roda do mouse aproxima no ponteiro, arrastar move |
 
 A busca por árvore de habilidades e por inventário de jogo no 21st.dev só trouxe árvores de arquivo e grades
 de loja. O desenho dessas duas telas vem da regra do próprio jogo, explicada em "Telas".
@@ -71,6 +74,11 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   duas delas. Então a tela mostra faixas separadas por portões ("1 ponto gasto", "3 pontos gastos") que
   acendem, em vez de fingir linhas que não existem. As supremas ficam à parte, seladas, com "???" e a pista.
 - **Inventário:** o herói de corpo inteiro com a espada que está usando, e os itens ao lado.
+- **Mapa:** a pintura ocupa a tela; painel, números e nomes são do sistema, por cima dela. Dois níveis com a
+  mesma névoa: no continente o relevo se adivinha por baixo, porque todo mundo em Firstia sabe que ele existe;
+  na região não se vê nada, porque ali a graça é andar. Caminho conhecido é linha, caminho de ouvir falar é
+  pontilhado. O ouro marca só a missão. As pinturas são próprias, geradas por `ferramentas/mapa`, e a da região
+  sai do terreno do jogo em escala real. Vale a mesma exceção do Refero (issue #57).
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
 
 ## Movimento

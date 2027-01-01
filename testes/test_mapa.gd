@@ -1,0 +1,234 @@
+extends RefCounted
+## O mapa: lugares, névoa, destino da missão e o que fica guardado na partida.
+
+
+func _arvore() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree
+
+
+func _partida(descobertos: Array) -> Partida:
+	Jogo.nova(0)
+	Jogo.partida.descobertos = descobertos
+	return Jogo.partida
+
+
+func _tecla(acao: String) -> InputEventAction:
+	var tecla := InputEventAction.new()
+	tecla.action = acao
+	tecla.pressed = true
+	return tecla
+
+
+func _abrir(regiao: bool) -> TelaMapa:
+	await _arvore().process_frame
+	var tela := Tela.abrir_cena("res://interface/mapa.tscn") as TelaMapa
+	tela.mostrar(regiao)
+	await _arvore().process_frame
+	return tela
+
+
+func _nomes(tela: TelaMapa) -> Array:
+	return tela.vista.marcas().map(func(m: MarcaMapa) -> String: return m.nome)
+
+
+func _texto(no: Node) -> String:
+	return "|".join(no.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+
+
+func _tudo() -> Array:
+	var ids: Array = Partida.LOCAIS.duplicate()
+	for lugar: Dictionary in TelaMapa.DADOS.cidades + TelaMapa.DADOS.regioes + TelaMapa.DADOS.recantos:
+		ids.append(lugar.id)
+	return ids
+
+
+func test_tecla_m_abre_e_fecha() -> bool:
+	_partida(["firstia"])
+	await _arvore().process_frame
+	var hud: HUD = load("res://interface/hud.tscn").instantiate()
+	_arvore().root.add_child(hud)
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	_arvore().root.add_child(jogador)
+	hud.vincular(jogador)
+	hud._unhandled_input(_tecla("mapa"))
+	var tela := _arvore().root.get_child(-1) as TelaMapa
+	var abriu := tela != null and Jogo.tela_aberta
+	if tela:
+		tela._input(_tecla("mapa"))
+	var fechou := not Jogo.tela_aberta
+	hud.free()
+	jogador.free()
+	var evento := InputMap.action_get_events("mapa")[0] as InputEventKey
+	return abriu and fechou and evento.physical_keycode == KEY_M and ["M", "Mapa"] in Conversa.TEXTOS.pausa.lista_controles
+
+
+func test_lugares_da_lista_do_autor() -> bool:
+	var cidades: Array = TelaMapa.DADOS.cidades.map(func(c: Dictionary) -> String: return c.nome)
+	for nome in ["Firstia", "Secondil", "Thirdrema", "Fourfolkshire", "Sixenveldt", "Eighthold", "Eleventar", "Fifticia"]:
+		if not nome in cidades:
+			return false
+	var sem_nome: Array = TelaMapa.DADOS.cidades.filter(func(c: Dictionary) -> bool: return c.nome == "").map(func(c: Dictionary) -> int: return int(c.numero))
+	return sem_nome == [5, 7, 9, 10, 12, 13, 14] and TelaMapa.DADOS.regioes.size() == 9
+
+
+## De Thirdrema saem três rotas, e as três acabam em Fifticia, no extremo oeste.
+func test_caminhos_ligam_tudo() -> bool:
+	for c: Dictionary in TelaMapa.DADOS.caminhos:
+		if TelaMapa._lugar(c.liga[0]).is_empty() or TelaMapa._lugar(c.liga[1]).is_empty() or (c.por != "" and TelaMapa._lugar(c.por).is_empty()):
+			return false
+	var oeste: Dictionary = TelaMapa.DADOS.cidades[0]
+	for c: Dictionary in TelaMapa.DADOS.cidades:
+		oeste = c if c.pos[0] < oeste.pos[0] else oeste
+	var chegam := 0
+	for saida: String in TelaMapa._vizinhas("thirdrema"):
+		if saida == "secondil":
+			continue
+		var vistos := ["thirdrema", saida]
+		var fila := [saida]
+		while not fila.is_empty():
+			for outra: String in TelaMapa._vizinhas(fila.pop_back()):
+				if not outra in vistos:
+					vistos.append(outra)
+					if outra != "fifticia":
+						fila.append(outra)
+		chegam += int("fifticia" in vistos)
+	return oeste.id == "fifticia" and chegam == 3 and TelaMapa._vizinhas("firstia") == ["secondil"]
+
+
+func test_segredo_so_aparece_descoberto() -> bool:
+	var segredos := ["Jardim Oculto", "Penhasco do Ninho de Cristal", "Tearlight Lake"]
+	_partida(["firstia"])
+	var tela := await _abrir(false)
+	var antes := segredos.filter(func(n: String) -> bool: return n in _nomes(tela))
+	tela.fechar()
+	_partida(_tudo())
+	tela = await _abrir(false)
+	var depois := segredos.filter(func(n: String) -> bool: return n in _nomes(tela))
+	tela.fechar()
+	return antes.is_empty() and depois.size() == 3
+
+
+func test_lugar_encoberto_nao_conta_o_que_tem() -> bool:
+	_partida(["firstia"])
+	var tela := await _abrir(false)
+	var ok := true
+	for marca: MarcaMapa in tela.vista.marcas():
+		if marca.tipo == MarcaMapa.Tipo.REGIAO:
+			marca.grab_focus()
+			ok = ok and not marca.aberta and not "Chefe de área" in _texto(tela) and "Ainda não visitado" in _texto(tela)
+	tela.fechar()
+	_partida(["firstia", "campos", "borda"])
+	tela = await _abrir(false)
+	for marca: MarcaMapa in tela.vista.marcas():
+		if marca.dados.get("id", "") == "floresta_desenfreada":
+			marca.grab_focus()
+			ok = ok and marca.aberta and "Vorpal Bunny" in _texto(tela)
+	tela.fechar()
+	return ok
+
+
+func test_zona_encoberta_sem_nome_nem_marco() -> bool:
+	_partida(["firstia", "campos"])
+	var tela := await _abrir(true)
+	var nomes := _nomes(tela)
+	tela.fechar()
+	return "Moinho" in nomes and not "Ruína" in nomes and not "Clareira do Rei" in nomes and nomes.count("Lugar sem registro") == 3
+
+
+## Lycaon não tem marca, e nenhum texto do mapa diz o nome dele.
+func test_nao_entrega_lycaon() -> bool:
+	return not "lycaon" in FileAccess.get_file_as_string("res://dados/continente.json").to_lower()
+
+
+func test_nomes_nao_se_atropelam() -> bool:
+	var ok := true
+	_partida(_tudo())
+	for regiao in [false, true]:
+		var tela := await _abrir(regiao)
+		tela.vista.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		tela.vista.size = Vector2(1296, 861)
+		var marcas := tela.vista.marcas()
+		for i in marcas.size():
+			for j in i:
+				var a: MarcaMapa = marcas[i]
+				var b: MarcaMapa = marcas[j]
+				if MarcaMapa.Tipo.DESTINO in [a.tipo, b.tipo]:
+					continue
+				if a.get_rect().grow(-2.0).intersects(b.get_rect().grow(-2.0)):
+					print("  em cima um do outro: ", a.nome, a.numero, " e ", b.nome, b.numero)
+					ok = false
+		tela.fechar()
+	return ok
+
+
+func test_posicao_em_escala() -> bool:
+	# Oeste (+z) à esquerda, norte (-x) no alto, mesma escala nos dois eixos.
+	var centro := TelaMapa.uv_do_mundo(0.0, 190.0)
+	var metros: Array = TelaMapa.DADOS.regiao_atual.metros
+	var imagem: Texture2D = load("res://interface/mapas/firstia.webp")
+	return centro.is_equal_approx(Vector2(0.5, 0.5)) and TelaMapa.uv_do_mundo(0.0, 300.0).x < 0.5 and TelaMapa.uv_do_mundo(-50.0, 190.0).y < 0.5 \
+		and is_equal_approx(imagem.get_width() / metros[0], imagem.get_height() / metros[1])
+
+
+func test_heroi_com_posicao_e_direcao() -> bool:
+	_partida(["firstia"])
+	await _arvore().process_frame
+	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	_arvore().root.add_child(mundo)
+	for i in 5:
+		await _arvore().physics_frame
+	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
+	jogador.global_position = Vector3(8.0, 1.0, 215.0)
+	(jogador.get_node("Heroi") as Node3D).basis = Basis.looking_at(Vector3(0.0, 0.0, 1.0))
+	for i in 3:
+		await _arvore().physics_frame
+	var tela := await _abrir(true)
+	var no_lugar := tela.vista.heroi_uv.distance_to(TelaMapa.uv_do_mundo(8.0, 215.0)) < 0.005
+	var para_oeste := absf(angle_difference(tela.vista.heroi_angulo, PI)) < 0.01
+	tela.fechar()
+	# Chegar a um lugar novo fica guardado.
+	var guardou: bool = Jogo.partida.descobertos == ["firstia", "borda"]
+	mundo.queue_free()
+	await _arvore().process_frame
+	await _arvore().physics_frame
+	return no_lugar and para_oeste and guardou
+
+
+func test_destino_segue_a_missao() -> bool:
+	var p := _partida(["firstia"])
+	var tela := await _abrir(true)
+	var coelhos := tela.destino()
+	for i in 5:
+		p.feitos.registrar("matou", "coelho", "campos", 1)
+	var entregar := tela.destino()
+	p.missoes.indice = 99
+	var nenhum := tela.destino()
+	tela.fechar()
+	# Toda missão sabe para onde mandar.
+	var todas := true
+	for m: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://dados/missoes.json")):
+		todas = todas and TelaMapa.DADOS.regiao_atual.missoes.has(m.id)
+	return coelhos.nome == "Praga de coelhos" and entregar.nome == Conversa.TEXTOS.mapa.entregar and nenhum.is_empty() and todas
+
+
+func test_partida_antiga_deduz_o_que_visitou() -> bool:
+	var p := _partida([])
+	p.feitos.registrar("sobreviveu", "lycaon", "fundo", 1)
+	var q := _partida([])
+	q.importar(p.exportar())
+	var vazia := _partida([])
+	vazia.importar({})
+	return q.descobertos == ["firstia", "campos", "borda", "fundo"] and vazia.descobertos == []
+
+
+func test_tab_troca_e_aproximar_nao_sai_da_pintura() -> bool:
+	_partida(_tudo())
+	var tela := await _abrir(false)
+	tela._input(_tecla("mira"))
+	var trocou := tela.na_regiao
+	tela.vista.mudar_aproximacao(99.0, Vector2.ZERO)
+	var canto := tela.vista.na_tela(Vector2.ZERO)
+	var fim := tela.vista.na_tela(Vector2.ONE)
+	var cobre := canto.x <= 0.5 and canto.y <= 0.5 and fim.x >= tela.vista.size.x - 0.5 and fim.y >= tela.vista.size.y - 0.5
+	tela.fechar()
+	return trocou and cobre

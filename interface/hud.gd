@@ -15,6 +15,7 @@ const VIDA_POR_SEGMENTO := 25.0
 const TELAS := {
 	"arvore": "res://interface/arvore.tscn",
 	"inventario": "res://interface/inventario.tscn",
+	"mapa": "res://interface/mapa.tscn",
 	"pausa": "res://interface/pausa.tscn",
 }
 const COR_DANO := Color(0.85, 0.03, 0.05, 1.0)
