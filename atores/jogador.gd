@@ -290,6 +290,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVIDADE * delta
+	# Conta em qualquer estado: esquivar ou apanhar no meio não pode adiar o golpe seguinte.
+	var devia_golpe := _resta_golpe > 0.0
+	_resta_golpe = maxf(_resta_golpe - delta, 0.0)
 	match estado:
 		"livre":
 			_tempo_sem_atacar += delta
@@ -297,10 +300,8 @@ func _physics_process(delta: float) -> void:
 				_combo = 0
 			_pairar(delta)
 			_mover(delta)
-			if _resta_golpe > 0.0:
-				_resta_golpe -= delta
-				if _resta_golpe <= 0.0 and _clique_guardado != "":
-					_liberar()
+			if devia_golpe and _resta_golpe == 0.0 and _clique_guardado != "":
+				_liberar()
 		"mergulhando":
 			_processar_mergulho(delta)
 		"esquivando":
@@ -707,7 +708,8 @@ func _iniciar_golpe(chave: String, carga: float = 0.0) -> void:
 	estado = "atacando"
 	_golpe_atual = golpe
 	_golpe_aereo = _pode_atacar_no_ar()
-	_embalo = _no_plano(velocity)
+	# O contragolpe e o mergulho param onde estão: o embalo levaria o herói para longe de quem aparou.
+	_embalo = Vector3.ZERO if chave in ["aparo", "mergulho"] else _no_plano(velocity)
 	_resta_golpe = 0.0
 	_golpes_no_ar += int(_golpe_aereo)
 	_carga = carga
