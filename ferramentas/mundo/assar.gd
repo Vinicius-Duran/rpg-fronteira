@@ -257,8 +257,8 @@ func _ocupado(p: Vector2, folga := 0.0) -> bool:
 ## ponto antes mudaria de lugar todas as árvores sorteadas em seguida.
 func _tapa_lycaon(especie: String, origem: Vector3) -> bool:
 	var p := Vector2(origem.x, origem.z)
-	# No paredão que recuou a folga é maior: ali elas ficariam penduradas na rampa.
-	if p.distance_to(Relevo.LYCAON) > RAIO_LIVRE_LYCAON + 4.0 * float(_ler(_relevo.d_limite, p) > 0.0):
+	# A folga é maior para as pedras, que são largas, e no paredão que recuou: ali ficariam penduradas na rampa.
+	if p.distance_to(Relevo.LYCAON) > RAIO_LIVRE_LYCAON + 4.0 * float("Rock_" in especie or _ler(_relevo.d_limite, p) > 0.0):
 		return false
 	return ["Tree", "Pine", "Rock_", "Bush", "Laetiporus"].any(func(parte): return parte in especie)
 
@@ -560,7 +560,8 @@ func _troncos_caidos() -> void:
 		forma.shape.radius = 0.4
 		forma.shape.height = 7.0
 		forma.transform = Transform3D(b, chao + eixo * 3.5)
-		_troncos.add_child(forma, true)
+		if not _tapa_lycaon(especie, chao):
+			_troncos.add_child(forma, true)
 		for i in 5:
 			var q := p + Vector2(giro.x.x, giro.x.z) * _rng.randf_range(0.5, 6.0) + Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1))
 			_plantar("Mushroom_Common", _em_pe(q, _rng.randf_range(0.6, 1.4)), 30.0)

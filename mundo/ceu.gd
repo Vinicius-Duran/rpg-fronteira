@@ -61,6 +61,7 @@ var escuridao: float = 0.0
 
 var _material := ShaderMaterial.new()
 var _mata: float = 0.0
+var _perda_de_cor: float = 0.0
 
 
 func _ready() -> void:
@@ -141,12 +142,15 @@ func _direcao(elevacao: float, volta: float) -> Vector3:
 
 
 func _atualizar(segundos: float) -> void:
-	# Na treva não amanhece: o dia só aparece quando ela se abre.
-	var noite := maxf(_fator_noite(segundos), escuridao)
+	# Na treva não amanhece: a hora fica presa na noite, e o dia só aparece quando ela se abre.
+	var presa := smoothstep(0.0, EscuridaoLycaon.NO_COMECO, escuridao)
+	var noite := lerpf(_fator_noite(segundos), 1.0, presa)
 	var p := _paleta(segundos)
 	for chave in ESCURO:
-		p[chave] = lerp(p[chave], ESCURO[chave], escuridao)
-	RenderingServer.global_shader_parameter_set("perda_de_cor", escuridao)
+		p[chave] = lerp(lerp(p[chave], HORAS["noite"][chave], presa), ESCURO[chave], escuridao)
+	if escuridao != _perda_de_cor:
+		_perda_de_cor = escuridao
+		RenderingServer.global_shader_parameter_set("perda_de_cor", escuridao)
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		_mata = profundidade(camera.global_position.z)

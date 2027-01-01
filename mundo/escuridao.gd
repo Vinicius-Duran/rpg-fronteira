@@ -5,7 +5,8 @@ extends Node3D
 ## com a lua, no reconhecimento. Tudo é refeito a cada passo a partir do estado do encontro: não há o
 ## que desfazer quando ele termina, seja como for.
 
-const ALTURA := 24.0 # o dobro do lobo
+const ALTURA := 2.0 * 4.0 * Lycaon.ESCALA # o dobro do lobo, que tem 4 m no modelo de origem
+const LONGE := 3.0 # raios: mais que isto não se anda enquanto ela abre, só caindo e acordando na pousada
 const DURACAO := 4.0 # segundos para fechar ou abrir por inteiro
 const NO_COMECO := 0.58
 const NO_FIM := 0.90
@@ -20,6 +21,7 @@ var escuro: float = 0.0
 var camadas: Array[MeshInstance3D] = []
 
 var _raio: float
+var _pintado := [] # o que as camadas já têm, para não regravar a cada passo
 var _lua: SpotLight3D
 var _halo: OmniLight3D
 
@@ -84,17 +86,24 @@ func atualizar(delta: float, forca: float, cacando: bool, progresso: float, diss
 		alvo = lerpf(NO_COMECO, NO_FIM, progresso) + PASSO_DO_CLONE * float(lobos.size() > 1)
 	# O teto pelo "dissipar" é o que impede a treva de voltar quando a cena do reconhecimento acaba.
 	escuro = minf(move_toward(escuro, alvo, delta / DURACAO), 1.0 - dissipar)
+	var perto := heroi.distance_to(global_position) < _raio * LONGE
+	if not perto:
+		escuro = 0.0
 	var ceu: Ceu = get_tree().get_first_node_in_group("ceu")
 	if ceu:
 		ceu.escuridao = escuro
 	var densa := forca * (1.0 if cacando else 0.75) * (1.0 - dissipar)
-	for camada in camadas:
-		camada.visible = densa > 0.01
-		camada.material_override.set_shader_parameter("forca", densa)
-		camada.material_override.set_shader_parameter("cor", NEVOA_NOITE[0].lerp(NEVOA_TREVA[0], escuro))
-		camada.material_override.set_shader_parameter("clara", NEVOA_NOITE[1].lerp(NEVOA_TREVA[1], escuro))
-		camada.material_override.set_shader_parameter("escuridao", escuro)
-		camada.material_override.set_shader_parameter("heroi", heroi)
+	# Parada, longe ou de dia, a névoa não grava nada; o herói só interessa a quem está perto.
+	var pintar := [densa, escuro, heroi if perto and densa > 0.01 else Vector3.ZERO]
+	if pintar != _pintado:
+		_pintado = pintar
+		for camada in camadas:
+			camada.visible = densa > 0.01
+			camada.material_override.set_shader_parameter("forca", densa)
+			camada.material_override.set_shader_parameter("cor", NEVOA_NOITE[0].lerp(NEVOA_TREVA[0], escuro))
+			camada.material_override.set_shader_parameter("clara", NEVOA_NOITE[1].lerp(NEVOA_TREVA[1], escuro))
+			camada.material_override.set_shader_parameter("escuridao", escuro)
+			camada.material_override.set_shader_parameter("heroi", heroi)
 	_lua.light_energy = 3.7 * dissipar
 	_lua.visible = dissipar > 0.0
 	_halo.global_position = heroi + Vector3.UP * 3.2
