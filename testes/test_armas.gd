@@ -1,8 +1,8 @@
 extends RefCounted
-# As seis armas do herói e os atributos da classe (issue 54).
+# As oito armas do herói e os atributos da classe (issue 54).
 
-const OUTRAS := ["laminas", "espada_longa", "arco", "cajado", "punhos"]
-const TODAS := ["espada", "laminas", "espada_longa", "arco", "cajado", "punhos"]
+const OUTRAS := ["laminas", "espada_longa", "machado", "lanca", "arco", "cajado", "punhos"]
+const TODAS := ["espada", "laminas", "espada_longa", "machado", "lanca", "arco", "cajado", "punhos"]
 const HABILIDADES := ["respiracao_agua", "getsuga", "chidori", "azul", "shunpo", "segunda_marcha", "kamehameha", "vazio_ilimitado"]
 
 var _arena: Node3D
@@ -281,4 +281,43 @@ func test_loja_ferreiro_e_inventario_tratam_a_arma_do_heroi() -> bool:
 		ok = ok and Loja.reforcar() and inv.dano_da_espada(Loja.ITENS) == 14
 		ok = ok and Loja.comprar("espada_2") and inv.dano_da_espada(Loja.ITENS) == 18 and inv.ouro == 860
 	Jogo.nova(0)
+	return ok
+
+func test_machado_quebra_a_postura_menos_a_de_chefe() -> bool:
+	var cena := await _preparar({"arma": "machado"})
+	var jogador: Jogador = cena[0]
+	var monstro: Monstro = cena[1]
+	var golpe: Dictionary = jogador._golpes.pesado
+	jogador.acertar_monstro(golpe, 0.0, monstro, Vector3.FORWARD, monstro.global_position, true)
+	var ok := monstro.estado == "atordoado"
+	monstro._acabar_atordoamento()
+	monstro.estado = "perseguindo"
+	monstro._dados = monstro._dados.duplicate()
+	monstro._dados.interrompivel = false
+	jogador.acertar_monstro(golpe, 0.0, monstro, Vector3.FORWARD, monstro.global_position, true)
+	ok = ok and monstro.estado != "atordoado"
+	await _destruir()
+	return ok
+
+func test_investida_da_lanca_atravessa_e_volta_a_esbarrar() -> bool:
+	var cena := await _preparar({"arma": "lanca"})
+	var jogador: Jogador = cena[0]
+	var monstro: Monstro = cena[1]
+	monstro.global_position.z = jogador.global_position.z - 2.5
+	var antes := monstro.vida
+	jogador._iniciar_golpe("investida")
+	await _ate(func() -> bool: return jogador.estado == "livre")
+	var ok := monstro.vida < antes and jogador.global_position.z < monstro.global_position.z - 0.5 and jogador.get_collision_exceptions().is_empty()
+	await _destruir()
+	return ok
+
+func test_pontos_de_atributo_chegam_ao_heroi() -> bool:
+	var cena := await _preparar({})
+	var jogador: Jogador = cena[0]
+	var dano := jogador.calcular_dano(10.0)
+	var ok := dano == jogador.calcular_dano_de_habilidade(10.0)
+	ok = ok and Jogo.partida.gastar_ponto("forca", 10) and Jogo.partida.gastar_ponto("tecnica", 10)
+	jogador._sincronizar_com_partida()
+	ok = ok and jogador.calcular_dano(10.0) > dano and jogador.calcular_dano_de_habilidade(10.0) > jogador.calcular_dano(10.0)
+	await _destruir()
 	return ok

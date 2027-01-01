@@ -119,7 +119,7 @@ func _cravar(alvo: Monstro) -> void:
 	var raiz := get_tree().root
 	var ponto := alvo.ponto_perto(_jogador.global_position) + Vector3.UP * minf(1.1, alvo.altura() * 0.6) - _direcao * 0.3
 	alvo.empurrar(_direcao * float(_definicao["empurrao"]))
-	_jogador.ferir(alvo, _jogador.calcular_dano(float(_definicao["multiplicador"])), true, COR, 1.6)
+	_jogador.ferir(alvo, _jogador.calcular_dano_de_habilidade(float(_definicao["multiplicador"])), true, COR, 1.6)
 	alvo.congelar(PAUSA_NO_IMPACTO)
 	_jogador.congelar(PAUSA_NO_IMPACTO)
 	_jogador.tremer(3.0)

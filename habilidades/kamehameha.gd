@@ -175,7 +175,7 @@ func _acertar(alcance: float) -> void:
 			continue
 		if ate.distance_to(frente * adiante) > float(_definicao["raio"]):
 			continue
-		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, float(_definicao["multiplicador"]) * float(_jogador._atributos.dano))
+		var dano := Combate.dano(_jogador.dano_base, _jogador.nivel, float(_definicao["multiplicador"]) * float(_jogador._atributos.dano) * float(_jogador._atributos.habilidade))
 		var clarao := monstro._tempo_flash
 		_jogador.ferir(monstro, dano, true)
 		if monstro in _atingidos: # um clarão só: piscar a cada acerto faria mal aos olhos
