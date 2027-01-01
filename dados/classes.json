@@ -1,12 +1,14 @@
 {
-	"atributos": ["vida", "energia", "folego", "dano", "velocidade", "defesa", "sorte"],
+	"atributos": ["vida", "energia", "folego", "dano", "velocidade", "defesa", "sorte", "habilidade"],
 	"armas": {
 		"espada": "Espada",
 		"laminas": "Lâminas gêmeas",
 		"espada_longa": "Espada longa",
 		"arco": "Arco",
 		"cajado": "Cajado",
-		"punhos": "Punhos"
+		"punhos": "Punhos",
+		"machado": "Machado de guerra",
+		"lanca": "Lança"
 	},
 	"classes": {
 		"mercenario": {
@@ -16,8 +18,20 @@
 			"fraco": "Energia curta para habilidades",
 			"efeito": {"sorte": 0.05, "energia": 0.9},
 			"subclasses": {
-				"espadachim": {"nome": "Espadachim", "armas": ["espada"], "forte": "Golpe firme e fôlego de sobra", "fraco": "Menos vida", "efeito": {"dano": 1.05, "folego": 1.1, "vida": 0.95}},
-				"laminas_gemeas": {"nome": "Lâminas Gêmeas", "armas": ["laminas", "espada"], "forte": "Veloz, com muitos críticos", "fraco": "Cada corte fere menos e a guarda é aberta", "efeito": {"velocidade": 1.1, "sorte": 0.1, "dano": 0.9, "defesa": 0.9}}
+				"espadachim": {
+					"nome": "Espadachim",
+					"armas": ["espada"],
+					"forte": "Golpe firme e fôlego de sobra",
+					"fraco": "Menos vida",
+					"efeito": {"dano": 1.05, "folego": 1.1, "vida": 0.95}
+				},
+				"laminas_gemeas": {
+					"nome": "Lâminas Gêmeas",
+					"armas": ["laminas", "espada"],
+					"forte": "Veloz, com muitos críticos",
+					"fraco": "Cada corte fere menos e a guarda é aberta",
+					"efeito": {"velocidade": 1.1, "sorte": 0.1, "dano": 0.9, "defesa": 0.9}
+				}
 			}
 		},
 		"cavaleiro": {
@@ -27,8 +41,20 @@
 			"fraco": "Lento, com pouca energia",
 			"efeito": {"vida": 1.15, "defesa": 1.1, "velocidade": 0.94, "energia": 0.8},
 			"subclasses": {
-				"espada_longa": {"nome": "Espada Longa", "armas": ["espada_longa", "espada"], "forte": "O golpe mais pesado de perto", "fraco": "Cansa rápido", "efeito": {"dano": 1.15, "folego": 0.85}},
-				"guardiao": {"nome": "Guardião", "armas": ["espada"], "forte": "A maior defesa de todas", "fraco": "Fere pouco", "efeito": {"defesa": 1.2, "dano": 0.88}}
+				"espada_longa": {
+					"nome": "Espada Longa",
+					"armas": ["espada_longa", "espada"],
+					"forte": "O golpe mais pesado de perto",
+					"fraco": "Cansa rápido",
+					"efeito": {"dano": 1.15, "folego": 0.85}
+				},
+				"guardiao": {
+					"nome": "Guardião",
+					"armas": ["espada"],
+					"forte": "A maior defesa de todas",
+					"fraco": "Fere pouco",
+					"efeito": {"defesa": 1.2, "dano": 0.88}
+				}
 			}
 		},
 		"arqueiro": {
@@ -38,8 +64,20 @@
 			"fraco": "Frágil quando alcançado",
 			"efeito": {"vida": 0.9, "defesa": 0.9, "velocidade": 1.05, "sorte": 0.05},
 			"subclasses": {
-				"cacador": {"nome": "Caçador", "armas": ["arco"], "forte": "Acha o ponto fraco do alvo", "fraco": "Pouca energia", "efeito": {"sorte": 0.1, "folego": 1.1, "energia": 0.85}},
-				"arqueiro_magico": {"nome": "Arqueiro Mágico", "armas": ["arco"], "forte": "Muita energia para habilidades", "fraco": "Fôlego curto", "efeito": {"energia": 1.35, "folego": 0.85}}
+				"cacador": {
+					"nome": "Caçador",
+					"armas": ["arco"],
+					"forte": "Acha o ponto fraco do alvo",
+					"fraco": "Pouca energia",
+					"efeito": {"sorte": 0.1, "folego": 1.1, "energia": 0.85}
+				},
+				"arqueiro_magico": {
+					"nome": "Arqueiro Mágico",
+					"armas": ["arco"],
+					"forte": "Muita energia para habilidades",
+					"fraco": "Fôlego curto",
+					"efeito": {"energia": 1.35, "folego": 0.85}
+				}
 			}
 		},
 		"mago": {
@@ -49,8 +87,20 @@
 			"fraco": "Pouca vida e pouca defesa",
 			"efeito": {"energia": 1.5, "dano": 1.1, "vida": 0.8, "defesa": 0.85},
 			"subclasses": {
-				"feiticeiro": {"nome": "Feiticeiro", "armas": ["cajado"], "forte": "A magia que mais fere", "fraco": "Cansa e quebra fácil", "efeito": {"dano": 1.15, "folego": 0.85, "vida": 0.95}},
-				"sabio": {"nome": "Sábio", "armas": ["cajado"], "forte": "Aguenta mais e canaliza mais", "fraco": "Magia menos violenta", "efeito": {"energia": 1.15, "vida": 1.15, "dano": 0.92}}
+				"feiticeiro": {
+					"nome": "Feiticeiro",
+					"armas": ["cajado"],
+					"forte": "A magia que mais fere",
+					"fraco": "Cansa e quebra fácil",
+					"efeito": {"dano": 1.15, "folego": 0.85, "vida": 0.95}
+				},
+				"sabio": {
+					"nome": "Sábio",
+					"armas": ["cajado"],
+					"forte": "Aguenta mais e canaliza mais",
+					"fraco": "Magia menos violenta",
+					"efeito": {"energia": 1.15, "vida": 1.15, "dano": 0.92}
+				}
 			}
 		},
 		"lutador": {
@@ -60,16 +110,172 @@
 			"fraco": "Alcance curto e pouca energia",
 			"efeito": {"folego": 1.25, "velocidade": 1.08, "vida": 1.05, "energia": 0.75, "dano": 0.95},
 			"subclasses": {
-				"pugilista": {"nome": "Pugilista", "armas": ["punhos"], "forte": "Soco que derruba", "fraco": "Guarda aberta", "efeito": {"dano": 1.12, "defesa": 0.88}},
-				"monge": {"nome": "Monge", "armas": ["punhos"], "forte": "Espírito firme: mais energia e defesa", "fraco": "Soco mais leve", "efeito": {"energia": 1.3, "defesa": 1.1, "dano": 0.92}}
+				"pugilista": {
+					"nome": "Pugilista",
+					"armas": ["punhos"],
+					"forte": "Soco que derruba",
+					"fraco": "Guarda aberta",
+					"efeito": {"dano": 1.12, "defesa": 0.88}
+				},
+				"monge": {
+					"nome": "Monge",
+					"armas": ["punhos"],
+					"forte": "Espírito firme: mais energia e defesa",
+					"fraco": "Soco mais leve",
+					"efeito": {"energia": 1.3, "defesa": 1.1, "dano": 0.92}
+				}
+			}
+		},
+		"guerreiro": {
+			"nome": "Guerreiro",
+			"texto": "Entra primeiro e sai por último. Resolve no braço o que os outros planejam.",
+			"forte": "Golpe pesado e boa vida",
+			"fraco": "Guarda aberta e pouca energia",
+			"efeito": {"dano": 1.08, "vida": 1.1, "defesa": 0.92, "energia": 0.8},
+			"subclasses": {
+				"barbaro": {
+					"nome": "Bárbaro",
+					"armas": ["machado"],
+					"forte": "O machado que mais fere",
+					"fraco": "Quase não se defende",
+					"efeito": {"dano": 1.12, "defesa": 0.88}
+				},
+				"gladiador": {
+					"nome": "Gladiador",
+					"armas": ["espada_longa", "machado"],
+					"forte": "Fôlego para lutas longas",
+					"fraco": "Passo mais lento",
+					"efeito": {"folego": 1.2, "velocidade": 0.95}
+				}
+			}
+		},
+		"ladrao": {
+			"nome": "Ladrão",
+			"texto": "Nunca luta de frente se puder lutar pelas costas.",
+			"forte": "O mais veloz, com muita sorte",
+			"fraco": "Pouca vida",
+			"efeito": {"velocidade": 1.12, "sorte": 0.08, "vida": 0.88, "defesa": 0.95},
+			"subclasses": {
+				"assassino": {
+					"nome": "Assassino",
+					"armas": ["laminas"],
+					"forte": "Críticos frequentes",
+					"fraco": "Energia curta",
+					"efeito": {"sorte": 0.1, "energia": 0.85}
+				},
+				"batedor": {
+					"nome": "Batedor",
+					"armas": ["arco", "laminas"],
+					"forte": "Corre sem cansar",
+					"fraco": "Golpe mais leve",
+					"efeito": {"folego": 1.25, "dano": 0.95}
+				}
+			}
+		},
+		"sacerdote": {
+			"nome": "Sacerdote",
+			"texto": "A fé não para a lâmina, mas ajuda a levantar depois dela.",
+			"forte": "Energia alta e corpo resistente",
+			"fraco": "Fere pouco",
+			"efeito": {"energia": 1.3, "vida": 1.08, "dano": 0.9, "velocidade": 0.97},
+			"subclasses": {
+				"curandeiro": {
+					"nome": "Curandeiro",
+					"armas": ["cajado"],
+					"forte": "A maior reserva de vida entre os que usam magia",
+					"fraco": "Fôlego curto",
+					"efeito": {"vida": 1.12, "folego": 0.88}
+				},
+				"inquisidor": {
+					"nome": "Inquisidor",
+					"armas": ["machado", "cajado"],
+					"forte": "Castiga de perto",
+					"fraco": "Gasta a energia que os outros guardam",
+					"efeito": {"dano": 1.15, "energia": 0.8}
+				}
+			}
+		},
+		"lanceiro": {
+			"nome": "Lanceiro",
+			"texto": "Mantém o perigo a dois metros de distância. Quando o perigo passa, recua.",
+			"forte": "Alcance e boa defesa",
+			"fraco": "Menos vida",
+			"efeito": {"defesa": 1.1, "folego": 1.08, "vida": 0.92, "energia": 0.9},
+			"subclasses": {
+				"dragoeiro": {
+					"nome": "Dragoeiro",
+					"armas": ["lanca"],
+					"forte": "Estocada que atravessa",
+					"fraco": "Guarda mais fraca",
+					"efeito": {"dano": 1.12, "defesa": 0.9}
+				},
+				"falange": {
+					"nome": "Falange",
+					"armas": ["lanca"],
+					"forte": "Não cede terreno",
+					"fraco": "Anda devagar",
+					"efeito": {"defesa": 1.15, "velocidade": 0.93}
+				}
+			}
+		},
+		"lamina_arcana": {
+			"nome": "Lâmina Arcana",
+			"texto": "Estudou magia e esgrima ao mesmo tempo. Os mestres das duas reclamam.",
+			"forte": "Espada e energia juntas",
+			"fraco": "Fôlego e vida menores",
+			"efeito": {"energia": 1.3, "dano": 1.05, "folego": 0.9, "vida": 0.9},
+			"subclasses": {
+				"espada_runica": {
+					"nome": "Espada Rúnica",
+					"armas": ["espada", "espada_longa"],
+					"forte": "Corte reforçado por runas",
+					"fraco": "Defesa baixa",
+					"efeito": {"dano": 1.1, "defesa": 0.92}
+				},
+				"danca_arcana": {
+					"nome": "Dança Arcana",
+					"armas": ["laminas", "cajado"],
+					"forte": "Leve e cheio de energia",
+					"fraco": "Cada golpe fere menos",
+					"efeito": {"velocidade": 1.08, "energia": 1.1, "dano": 0.92}
+				}
 			}
 		}
 	},
 	"origens": {
-		"andarilho": {"nome": "Andarilho", "inicio": "floresta", "texto": "Ninguém sabe de onde veio, nem ele. Acorda sozinho na floresta, longe da cidade.", "forte": "Muita sorte", "fraco": "Menos defesa", "efeito": {"sorte": 0.1, "defesa": 0.9}},
-		"gente_comum": {"nome": "Gente Comum", "inicio": "estrada", "texto": "Cresceu na roça e cansou de ouvir histórias dos outros.", "forte": "Mais vida", "fraco": "Menos energia", "efeito": {"vida": 1.1, "energia": 0.9}},
-		"sangue_nobre": {"nome": "Sangue Nobre", "inicio": "estrada", "texto": "Trocou o sobrenome por uma espada, mas trouxe a bolsa.", "forte": "Começa com 120 de ouro", "fraco": "Menos fôlego", "ouro": 120, "efeito": {"folego": 0.9}},
-		"filho_das_feras": {"nome": "Filho das Feras", "inicio": "estrada", "texto": "Foi criado na mata e ainda estranha paredes.", "forte": "Mais fôlego e passo leve", "fraco": "Menos vida", "efeito": {"folego": 1.1, "velocidade": 1.03, "vida": 0.9}}
+		"andarilho": {
+			"nome": "Andarilho",
+			"inicio": "floresta",
+			"texto": "Ninguém sabe de onde veio, nem ele. Acorda sozinho na floresta, longe da cidade.",
+			"forte": "Muita sorte",
+			"fraco": "Menos defesa",
+			"efeito": {"sorte": 0.1, "defesa": 0.9}
+		},
+		"gente_comum": {
+			"nome": "Gente Comum",
+			"inicio": "estrada",
+			"texto": "Cresceu na roça e cansou de ouvir histórias dos outros.",
+			"forte": "Mais vida",
+			"fraco": "Menos energia",
+			"efeito": {"vida": 1.1, "energia": 0.9}
+		},
+		"sangue_nobre": {
+			"nome": "Sangue Nobre",
+			"inicio": "estrada",
+			"texto": "Trocou o sobrenome por uma espada, mas trouxe a bolsa.",
+			"forte": "Começa com 120 de ouro",
+			"fraco": "Menos fôlego",
+			"ouro": 120,
+			"efeito": {"folego": 0.9}
+		},
+		"filho_das_feras": {
+			"nome": "Filho das Feras",
+			"inicio": "estrada",
+			"texto": "Foi criado na mata e ainda estranha paredes.",
+			"forte": "Mais fôlego e passo leve",
+			"fraco": "Menos vida",
+			"efeito": {"folego": 1.1, "velocidade": 1.03, "vida": 0.9}
+		}
 	},
 	"aparencia": {
 		"cabelo": ["#2b2320", "#6e4326", "#a4502c", "#d8b26a", "#e4e4de", "#3f6fb5", "#b53f55", "#4c8a5a"],
@@ -77,5 +283,133 @@
 		"olhos": ["#5a3a22", "#3f6fb5", "#4c8a5a", "#c98a2e", "#8a3030", "#7f8a94"],
 		"roupa": ["#ffffff", "#8fa6bf", "#b56a5a", "#7f9a6c", "#6b6472", "#c9a860"],
 		"altura": [0.94, 1.06]
+	},
+	"atributo_da_arma": {
+		"espada": "forca",
+		"espada_longa": "forca",
+		"machado": "forca",
+		"punhos": "forca",
+		"laminas": "destreza",
+		"arco": "destreza",
+		"lanca": "destreza",
+		"cajado": "tecnica"
+	},
+	"pontos": {
+		"iniciais": 10,
+		"por_nivel": 5,
+		"maximo": 30,
+		"atributos": {
+			"vida": {
+				"nome": "Vida",
+				"sigla": "HP",
+				"texto": "Quanto dano o corpo aguenta.",
+				"efeito": {"vida": 0.008}
+			},
+			"energia": {
+				"nome": "Energia",
+				"sigla": "MP",
+				"texto": "Reserva para habilidades.",
+				"efeito": {"energia": 0.015}
+			},
+			"folego": {
+				"nome": "Fôlego",
+				"sigla": "STM",
+				"texto": "Correr, esquivar e golpear por mais tempo.",
+				"efeito": {"folego": 0.01}
+			},
+			"forca": {
+				"nome": "Força",
+				"sigla": "STR",
+				"texto": "Dano com espada, espada longa, machado e punhos, e um pouco de vida.",
+				"efeito": {"dano": 0.006, "vida": 0.001}
+			},
+			"destreza": {
+				"nome": "Destreza",
+				"sigla": "DEX",
+				"texto": "Dano com arco, lança e lâminas gêmeas, e um pouco de crítico.",
+				"efeito": {"dano": 0.006, "sorte": 0.001}
+			},
+			"agilidade": {
+				"nome": "Agilidade",
+				"sigla": "AGI",
+				"texto": "Velocidade ao andar e correr.",
+				"efeito": {"velocidade": 0.0025}
+			},
+			"tecnica": {
+				"nome": "Técnica",
+				"sigla": "TEC",
+				"texto": "Dano das habilidades e do cajado.",
+				"efeito": {"habilidade": 0.008, "dano": 0.006}
+			},
+			"vitalidade": {
+				"nome": "Vitalidade",
+				"sigla": "VIT",
+				"texto": "Resistência: soma com a armadura para reduzir o dano.",
+				"efeito": {"defesa": 0.006}
+			},
+			"sorte": {
+				"nome": "Sorte",
+				"sigla": "LUC",
+				"texto": "Chance de acerto crítico.",
+				"efeito": {"sorte": 0.0025}
+			}
+		}
+	},
+	"racas": {
+		"humano": {
+			"nome": "Humano",
+			"texto": "Está em toda parte e se acostuma com tudo.",
+			"forte": "Mais 5 pontos de atributo",
+			"fraco": "Nenhum dom natural",
+			"efeito": {},
+			"corpo": {"altura": 1.0, "peso": 0.5, "musculos": 0.5},
+			"tracos": [],
+			"pontos": 5
+		},
+		"elfo": {
+			"nome": "Elfo",
+			"texto": "Vive muito, esquece pouco e desconfia de quem tem pressa.",
+			"forte": "Energia e leveza",
+			"fraco": "Corpo frágil",
+			"efeito": {"energia": 1.12, "velocidade": 1.03, "dano": 1.04, "vida": 0.95},
+			"corpo": {"altura": 1.05, "peso": 0.3, "musculos": 0.35},
+			"tracos": ["orelhas_longas"]
+		},
+		"anao": {
+			"nome": "Anão",
+			"texto": "Baixo, largo e difícil de derrubar. Não peça para correr.",
+			"forte": "Defesa e fôlego",
+			"fraco": "Lento",
+			"efeito": {"defesa": 1.08, "folego": 1.08, "vida": 0.97, "velocidade": 0.95},
+			"corpo": {"altura": 0.82, "peso": 0.75, "musculos": 0.75},
+			"tracos": ["barba_cheia"]
+		},
+		"fera": {
+			"nome": "Povo-Fera",
+			"texto": "Ouvido de bicho, cauda e pouca paciência para feitiço.",
+			"forte": "Veloz e incansável",
+			"fraco": "Pouca energia",
+			"efeito": {"velocidade": 1.05, "folego": 1.08, "energia": 0.88},
+			"corpo": {"altura": 1.0, "peso": 0.4, "musculos": 0.6},
+			"tracos": ["orelhas_fera", "cauda"]
+		},
+		"meio_gigante": {
+			"nome": "Meio-Gigante",
+			"texto": "As portas de Firstia não foram feitas pensando nele.",
+			"forte": "Vida e força bruta",
+			"fraco": "Lento e fácil de acertar",
+			"efeito": {"vida": 1.1, "dano": 1.04, "defesa": 0.91, "velocidade": 0.95},
+			"corpo": {"altura": 1.16, "peso": 0.7, "musculos": 0.85},
+			"tracos": []
+		},
+		"draconiano": {
+			"nome": "Draconiano",
+			"texto": "Tem chifres, escamas e um antepassado de que não gosta de falar.",
+			"forte": "Golpe e energia",
+			"fraco": "Fôlego curto",
+			"efeito": {"dano": 1.05, "energia": 1.06, "defesa": 0.97, "folego": 0.9},
+			"corpo": {"altura": 1.07, "peso": 0.5, "musculos": 0.7},
+			"tracos": ["chifres", "escamas"]
+		}
 	}
 }

@@ -15,6 +15,8 @@ var equipadas: Array = ["", "", "", ""]
 var suprema: String = ""
 ## Ver nucleo/personagem.gd. Vazio nas partidas anteriores à criação de personagem.
 var personagem: Dictionary = {}
+## Pontos de atributo já gastos: id de dados/classes.json "pontos" -> quantos.
+var pontos: Dictionary = {}
 ## Regiões e cidades já visitadas, para o mapa do mundo.
 var descobertos: Array = []
 
@@ -47,7 +49,27 @@ func devolver_pontos(preco: int) -> bool:
 		return false
 	arvore.devolver()
 	equipadas = ["", "", "", ""]
+	pontos = {}
 	return true
+
+## O herói das partidas antigas não passou pela criação: só tem os pontos dos níveis que subiu.
+func pontos_atributo_livres() -> int:
+	var regra: Dictionary = Personagem.DADOS.pontos
+	var total := int(regra.por_nivel) * (progressao.nivel - 1)
+	if not personagem.is_empty():
+		total += int(regra.iniciais) + int(Personagem.raca(personagem).get("pontos", 0))
+	return total - pontos.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+
+func gastar_ponto(id: String, quantos: int = 1) -> bool:
+	var novo := int(pontos.get(id, 0)) + quantos
+	if quantos < 1 or quantos > pontos_atributo_livres() or novo > int(Personagem.DADOS.pontos.maximo) \
+			or not Personagem.DADOS.pontos.atributos.has(id):
+		return false
+	pontos[id] = novo
+	return true
+
+func atributos() -> Dictionary:
+	return Personagem.atributos(personagem, pontos)
 
 func exportar() -> Dictionary:
 	return {
@@ -65,6 +87,7 @@ func exportar() -> Dictionary:
 		"equipadas": equipadas,
 		"suprema": suprema,
 		"personagem": personagem,
+		"pontos": pontos,
 		"descobertos": descobertos,
 	}
 
@@ -96,6 +119,9 @@ func importar(d: Dictionary) -> void:
 	if not Personagem.valido(personagem):
 		personagem = {}
 	descobertos = d.get("descobertos", [])
+	pontos = {}
+	for id: String in d.get("pontos", {}):
+		gastar_ponto(id, int(d.pontos[id]))
 	_deduzir_descobertos()
 
 ## Partida de antes do mapa: quem fez algo num lugar já esteve nele e em todos os do caminho.

@@ -24,6 +24,9 @@ arte, ícone ou logotipo do anime foi copiado.
 | [World Map](https://21st.dev/@manuarora700/components/world-map) (999) | Mapa: lugares como pontos ligados por rotas curvas |
 | [Live Visitors Map](https://21st.dev/@lumesec/components/geo-visitors) (45742) | Mapa à esquerda, o que se sabe do lugar à direita |
 | [Interactive Map](https://21st.dev/@lovesickfromthe6ix/components/interactive-map) (3898) | Roda do mouse aproxima no ponteiro, arrastar move |
+| [Quantity Stepper](https://21st.dev/@arihantcodes_1f7b8c4d/components/quantity-stepper) (29940) | Tirar e pôr pontos de atributo: um botão de cada lado, e segurar repete |
+| [Increment Slider](https://21st.dev/@coss.com/components/p-slider-14) (29208) | A barra do atributo também aceita clique e arrasto |
+| [Radar Chart](https://21st.dev/@arihantcodes_1f7b8c4d/components/radar-chart) (29837) | O feitio do herói de agora e o novo, um por cima do outro |
 
 A busca por árvore de habilidades e por inventário de jogo no 21st.dev só trouxe árvores de arquivo e grades
 de loja. O desenho dessas duas telas vem da regra do próprio jogo, explicada em "Telas".
@@ -42,7 +45,7 @@ Cada cor tem um trabalho e não aparece fora dele.
 | Vida | `#E5484D` | Vida do herói e dos inimigos, e ação que apaga | Já era a cor da vida no jogo |
 | Fôlego | `#6CCB5F` | Fôlego | Já era |
 | Energia | `#4AA3F0` | Energia e recarga | Já era |
-| Ouro | `#F5C04E` | Ouro, nível, recompensa e suprema | A mesma do contador de golpes |
+| Ouro | `#F5C04E` | Ouro, nível, ponto a gastar, recompensa e suprema | A mesma do contador de golpes |
 
 Sem roxo nem índigo e sem degradê. O vermelho que escurece as bordas ao levar dano é o único degradê da
 interface e tem função: avisar sem tapar o centro da luta.
@@ -79,6 +82,10 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   na região não se vê nada, porque ali a graça é andar. Caminho conhecido é linha, caminho de ouvir falar é
   pontilhado. O ouro marca só a missão. As pinturas são próprias, geradas por `ferramentas/mapa`, e a da região
   sai do terreno do jogo em escala real. Vale a mesma exceção do Refero (issue #57).
+- **Pontos de atributo:** nove linhas em trios, com a sigla do anime numa placa. O que já é do herói tem a cor
+  do atributo; o que está entrando é ouro, até confirmar. Ao lado, cada valor de agora, o novo e a diferença,
+  e o feitio do herói comparado ao de um herói comum, que é o anel claro. É um componente só
+  (`interface/distribuidor.gd`), usado na ficha e na criação.
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
 
 ## Movimento
