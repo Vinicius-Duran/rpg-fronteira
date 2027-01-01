@@ -85,6 +85,8 @@ func _vestir() -> void:
 	_machado.visibility_range_begin = 2.5
 	_machado.visibility_range_begin_margin = 3.0
 	_machado.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	# O clarão de acerto soma luz por cima da malha: no machado meio sumido, virava uma chapa branca.
+	_malhas_visuais.erase(_machado)
 	var ouro := Color(0.96, 0.72, 0.22)
 	_coroa = AparenciaGoblin.peca(_pecas["cabeca"], Malhas.coroa(Vector2(0.50, 0.48), 0.15, 0.36), ouro, Vector3(0.0, 0.70, 0.02), Vector3(-7.0, 0.0, 3.0))
 	for i in 8:
@@ -514,13 +516,20 @@ func _morrer() -> void:
 func _derrubar_coroa() -> void:
 	var solta: Node3D = _coroa.duplicate()
 	add_child(solta)
+	solta.top_level = true
 	solta.global_transform = _coroa.global_transform
 	_coroa.visible = false
 	_coroa_caida = solta
-	var destino := Vector3(3.4, 0.28, 0.4)
-	var tween := solta.create_tween()
-	tween.tween_property(solta, "position", destino, 1.1).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT).set_delay(0.5)
-	tween.parallel().tween_property(solta, "rotation", Vector3(1.75, 3.6, 0.3), 1.3).set_ease(Tween.EASE_OUT).set_delay(0.5)
+	# A base da malha fica em y = 0: assentada no chão e deitada na inclinação dele, não enterra nem flutua.
+	var destino := to_global(Vector3(3.4, 0.0, 0.4))
+	var chao := raio_no_cenario(self, destino + Vector3.UP * 3.0, destino + Vector3.DOWN * 40.0)
+	var pouso := Basis(Vector3.UP, rotation.y + 3.6)
+	if chao:
+		destino = chao.position
+		pouso = Basis(Quaternion(Vector3.UP, chao.normal)) * pouso
+	var tween := solta.create_tween().set_parallel()
+	tween.tween_property(solta, "global_position", destino, 1.1).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT).set_delay(0.5)
+	tween.tween_property(solta, "rotation", pouso.get_euler(), 1.1).set_ease(Tween.EASE_OUT).set_delay(0.5)
 
 ## A virada: pele em brasa, olhos vermelhos, lâmina acesa e vapor saindo do corpo.
 func _pintar_furia(ligada: bool) -> void:
@@ -535,6 +544,7 @@ func _pintar_furia(ligada: bool) -> void:
 		_luz_furia.queue_free()
 		for malha in _malhas_visuais:
 			_tingir(malha, Color.WHITE)
+		_tingir(_machado, Color.WHITE)
 		return
 	_aura = Efeitos.aura(self, 0.9, 3.4, 34, Color(1.0, 0.24, 0.05), 0.20, true)
 	_luz_furia = OmniLight3D.new()
