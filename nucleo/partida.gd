@@ -11,6 +11,10 @@ var missoes: Missoes
 var relogio: Relogio = Relogio.new()
 var equipadas: Array = ["", "", "", ""]
 var suprema: String = ""
+## Ver nucleo/personagem.gd. Vazio nas partidas anteriores à criação de personagem.
+var personagem: Dictionary = {}
+## Regiões e cidades já visitadas, para o mapa do mundo.
+var descobertos: Array = []
 
 func _init(habilidades: Dictionary, missoes_defs: Array) -> void:
 	arvore = Arvore.new(habilidades)
@@ -58,6 +62,8 @@ func exportar() -> Dictionary:
 		"segundos": relogio.segundos,
 		"equipadas": equipadas,
 		"suprema": suprema,
+		"personagem": personagem,
+		"descobertos": descobertos,
 	}
 
 ## JSON devolve número com vírgula (float): cada campo numérico, mesmo dentro de array ou
@@ -84,3 +90,7 @@ func importar(d: Dictionary) -> void:
 	relogio.segundos = float(d.get("segundos", 0.0))
 	equipadas = d.get("equipadas", ["", "", "", ""])
 	suprema = d.get("suprema", "")
+	personagem = d.get("personagem", {})
+	if not Personagem.valido(personagem):
+		personagem = {}
+	descobertos = d.get("descobertos", [])
