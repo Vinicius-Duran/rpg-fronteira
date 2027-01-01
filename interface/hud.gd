@@ -256,12 +256,13 @@ func _criar_missao() -> void:
 func _atualizar_missao() -> void:
 	var partida := Jogo.partida
 	var missao := partida.missoes.atual()
-	_missao_nome.text = missao.get("nome", "")
-	if missao.is_empty():
-		_missao_objetivo.text = ""
-		return
+	var etapa := partida.etapa_da_missao()
 	var textos: Dictionary = Conversa.TEXTOS.rastreador
-	if not partida.missoes.pronta(partida.feitos):
+	_missao_nome.text = textos.guilda if etapa == "apresentar" else missao.get("nome", "")
+	if etapa in ["fim", "apresentar", "aceitar"]:
+		_missao_objetivo.text = textos.get(etapa, "")
+		return
+	if etapa == "andamento":
 		_missao_objetivo.text = textos.andamento % [missao.objetivo, partida.missoes.progresso(partida.feitos), missao.quantidade]
 		return
 	_missao_objetivo.text = textos.pronta

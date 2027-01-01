@@ -42,7 +42,13 @@ func _ready() -> void:
 	if _quem is Morador:
 		if _jogador:
 			_quem.comecar_conversa(_jogador)
-		_inicio(_quem.proxima_fala())
+		if _quem.dados.get("servico", "") == "missoes" and Jogo.partida.etapa_da_missao() == "apresentar":
+			_apresentar()
+		else:
+			_inicio(_quem.proxima_fala())
+	elif _quem.dados.has("texto"):
+		falar(_quem.dados.texto)
+		_mostrar([[TEXTOS.conversa.sair, fechar]])
 	else:
 		_abrir_servico()
 	# Quem fala pode sumir junto com a cena (troca para a arena): a tela não pode ficar presa.
@@ -308,21 +314,38 @@ func _dormir(periodo: String) -> void:
 	passo.tween_callback(fechar)
 
 
+## Primeira conversa na guilda: o herói diz quem é, entra no livro e já ouve a primeira missão.
+func _apresentar() -> void:
+	falar(TEXTOS.guilda.boas_vindas)
+	_mostrar([[TEXTOS.guilda.apresentar % Jogo.partida.personagem.nome, func() -> void:
+		QuadroMissoes.combinar("falou", "guilda")
+		Som.tocar("missao_cumprida")
+		falar(TEXTOS.guilda.apresentado % Jogo.partida.personagem.nome)
+		_listar()], [TEXTOS.conversa.sair, fechar]])
+
+
 func _situacao_da_missao() -> String:
 	var partida := Jogo.partida
 	var missao := partida.missoes.atual()
-	if missao.is_empty():
-		return TEXTOS.respostas.sem_missoes
-	if partida.missoes.pronta(partida.feitos):
-		return TEXTOS.respostas.missao_pronta
+	match partida.etapa_da_missao():
+		"fim": return TEXTOS.respostas.sem_missoes
+		"apresentar": return TEXTOS.guilda.so_apresentado
+		"aceitar": return TEXTOS.guilda.oferta % [missao.nome, missao.pedido, missao.xp, missao.ouro]
+		"pronta": return TEXTOS.respostas.missao_pronta
 	return TEXTOS.respostas.missao_andamento % [missao.pedido, missao.objetivo, partida.missoes.progresso(partida.feitos), missao.quantidade]
 
 
 func _ofertas_missoes() -> Array:
-	var partida := Jogo.partida
-	if not partida.missoes.pronta(partida.feitos):
+	var missao := Jogo.partida.missoes.atual()
+	var etapa := Jogo.partida.etapa_da_missao()
+	if etapa == "aceitar":
+		return [[TEXTOS.ofertas.aceitar % missao.nome, func() -> void:
+			QuadroMissoes.combinar("aceitou", missao.id)
+			falar(TEXTOS.guilda.aceita + "\n" + _situacao_da_missao())
+			_listar()]]
+	if etapa != "pronta":
 		return []
-	return [[TEXTOS.ofertas.entregar % partida.missoes.atual().nome, func() -> void:
+	return [[TEXTOS.ofertas.entregar % missao.nome, func() -> void:
 		var feita := QuadroMissoes.entregar()
 		falar(TEXTOS.respostas.missao_entregue % [feita.nome, feita.xp, feita.ouro] + "\n" + _situacao_da_missao())
 		_listar()]]
