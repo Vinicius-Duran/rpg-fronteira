@@ -24,6 +24,10 @@ arte, ícone ou logotipo do anime foi copiado.
 | [Quantity Stepper](https://21st.dev/@arihantcodes_1f7b8c4d/components/quantity-stepper) (29940) | Tirar e pôr pontos de atributo: um botão de cada lado, e segurar repete |
 | [Increment Slider](https://21st.dev/@coss.com/components/p-slider-14) (29208) | A barra do atributo também aceita clique e arrasto |
 | [Radar Chart](https://21st.dev/@arihantcodes_1f7b8c4d/components/radar-chart) (29837) | O feitio do herói de agora e o novo, um por cima do outro |
+| [Spec Sheet](https://21st.dev/@isaiahbjork/components/spec-sheet) (39793) | Comparar peças marcando só a diferença, sem repetir a ficha inteira |
+| [The Item](https://21st.dev/@felipemenezes098/components/the-item-one) (13273) | O valor e a variação na mesma linha |
+
+As armaduras (issue #62) também ficaram sem o Refero, pelo mesmo motivo.
 
 A busca por árvore de habilidades e por inventário de jogo no 21st.dev só trouxe árvores de arquivo e grades
 de loja. O desenho dessas duas telas vem da regra do próprio jogo, explicada em "Telas".
@@ -78,6 +82,8 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   do atributo; o que está entrando é ouro, até confirmar. Ao lado, cada valor de agora, o novo e a diferença,
   e o feitio do herói comparado ao de um herói comum, que é o anel claro. É um componente só
   (`interface/distribuidor.gd`), usado na ficha e na criação.
+- **Armaduras:** os quatro lugares do corpo ficam ao lado do herói, que veste a peça na hora. O detalhe
+  mostra a defesa e, em verde ou vermelho, a diferença para a peça em uso no mesmo lugar.
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
 
 ## Movimento

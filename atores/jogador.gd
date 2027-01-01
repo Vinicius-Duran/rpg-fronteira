@@ -95,6 +95,7 @@ var suprema_equipada: Habilidade = null
 var _habilidades_criadas: Dictionary = {} # por id
 ## Mudados por habilidades enquanto duram (Segunda Marcha).
 var fator_velocidade: float = 1.0
+var _armaduras_no_corpo: Dictionary = {}
 var fator_dano: float = 1.0
 
 var _anexo_mao: BoneAttachment3D
@@ -167,6 +168,7 @@ func _ready() -> void:
 	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
 		if not _espada.is_ancestor_of(malha):
 			Aparencia.aplicar(malha)
+	vestir_armaduras()
 	reequipar()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -340,7 +342,7 @@ func _mover(delta: float) -> void:
 		return
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
 	var velocidade := VELOCIDADE_CORRER if correndo else VELOCIDADE_ANDAR
-	velocidade *= fator_velocidade
+	velocidade *= fator_velocidade * Armadura.velocidade(Jogo.partida.armaduras)
 	velocity.x = direcao.x * velocidade
 	velocity.z = direcao.z * velocidade
 	# Sem use_model_front: heroi.glb (VRM/glTF) olha para -Z local, não +Z (medido pelos ossos —
@@ -919,7 +921,7 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 	_encerrar_golpe()
 	_combo = 0
 	_contador.zerar()
-	vida = maxi(vida - dano, 0)
+	vida = maxi(vida - Armadura.reduzir(dano, Jogo.partida.armaduras), 0)
 	_tremor = 1.5
 	vida_mudou.emit(vida, vida_maxima)
 	if vida == 0:
@@ -965,6 +967,12 @@ func _sincronizar_com_partida() -> void:
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
 	dano_base = partida.inventario.dano_da_espada(itens)
 	_espada.vestir(itens.espadas[partida.inventario.espada - 1])
+	if is_node_ready() and _armaduras_no_corpo != partida.armaduras:
+		vestir_armaduras()
+
+func vestir_armaduras() -> void:
+	_armaduras_no_corpo = Jogo.partida.armaduras.duplicate()
+	Armadura.vestir(_visual, _armaduras_no_corpo)
 
 ## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
 func reequipar() -> void:

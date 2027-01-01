@@ -51,6 +51,8 @@ func _ready() -> void:
 
 func _montar_fundo() -> void:
 	Jogo.nova(0)
+	if mais_recente() > 0: # a armadura é a da última partida jogada
+		Jogo.partida.armaduras = ler_espaco(mais_recente()).armaduras
 	Jogo.partida.relogio.segundos = HORA_DO_FUNDO
 	var mundo: Mundo = load("res://mundo/mundo.tscn").instantiate()
 	add_child(mundo)

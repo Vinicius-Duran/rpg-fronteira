@@ -1,0 +1,198 @@
+extends RefCounted
+
+const HABILIDADES := "res://dados/habilidades.json"
+
+
+func _equipar(conjunto: String) -> Dictionary:
+	var e := Armadura.vazia()
+	for lugar in Armadura.LUGARES:
+		e[lugar] = "%s_%s" % [conjunto, lugar]
+	return e
+
+
+func _partida() -> Partida:
+	return Partida.new(JSON.parse_string(FileAccess.get_file_as_string(HABILIDADES)), [])
+
+
+func _heroi(caminho: String = "res://modelos/personagens/heroi.glb") -> Node3D:
+	var heroi: Node3D = load(caminho).instantiate()
+	for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
+		Aparencia.aplicar(malha)
+	return heroi
+
+
+func _malhas(modelo: Node3D) -> Dictionary:
+	var m := {}
+	for malha: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+		m[malha] = malha.mesh
+	return m
+
+
+func _pecas_no_corpo(modelo: Node3D) -> Array:
+	var ids := []
+	for malha: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+		if malha.has_meta("armadura"):
+			ids.append(malha.get_meta("armadura"))
+	return ids
+
+
+func test_cada_conjunto_tem_quatro_pecas_com_modelo_nos_dois_corpos_e_icone() -> bool:
+	var ok: bool = Armadura.DADOS.conjuntos.size() >= 4 and Armadura.DADOS.pecas.size() == Armadura.DADOS.conjuntos.size() * 4
+	for conjunto: String in Armadura.DADOS.conjuntos:
+		for corpo in ["homem", "mulher"]:
+			var cena: Node3D = load(Armadura.PASTA + "%s_%s.glb" % [conjunto, corpo]).instantiate()
+			for lugar in Armadura.LUGARES:
+				ok = ok and cena.find_child(lugar, true, false) is MeshInstance3D
+			cena.free()
+		for lugar in Armadura.LUGARES:
+			var id := "%s_%s" % [conjunto, lugar]
+			ok = ok and Armadura.peca(id).lugar == lugar and Casa.icone_de(id) != null and ResourceLoader.exists(Armadura.PASTA + id + ".png")
+	return ok
+
+
+func test_defesa_reduz_sem_anular() -> bool:
+	var placas := _equipar("placas")
+	return Armadura.reduzir(34, Armadura.vazia()) == 34 and Armadura.reduzir(34, placas) == 23 \
+		and Armadura.reduzir(1, placas) == 1 and Armadura.reduzir(0, placas) == 0
+
+
+## O melhor conjunto, no nível máximo, não pode passar de doze golpes do Rei nem de oito de Lycaon.
+func test_chefes_continuam_perigosos() -> bool:
+	var vida := float(Progressao.vida_max(10))
+	for conjunto: String in Armadura.DADOS.conjuntos:
+		var e := _equipar(conjunto)
+		if ceili(vida / Armadura.reduzir(34, e)) > 12 or ceili(vida / Armadura.reduzir(45, e)) > 8:
+			return false
+	return true
+
+
+func test_conjunto_de_nivel_maior_defende_mais_e_custa_mais() -> bool:
+	var por_nivel := []
+	for conjunto: String in Armadura.DADOS.conjuntos:
+		var preco := 0
+		for lugar in Armadura.LUGARES:
+			preco += int(Armadura.peca("%s_%s" % [conjunto, lugar]).preco)
+		por_nivel.append([int(Armadura.DADOS.conjuntos[conjunto].nivel), Armadura.defesa(_equipar(conjunto)), preco])
+	por_nivel.sort()
+	for i in range(1, por_nivel.size()):
+		if por_nivel[i][1] <= por_nivel[i - 1][1] or por_nivel[i][2] <= por_nivel[i - 1][2]:
+			return false
+	return Armadura.velocidade(_equipar("placas")) < 1.0 and Armadura.velocidade(_equipar("couro")) == 1.0
+
+
+func test_vestir_e_tirar_devolve_o_corpo_como_era() -> bool:
+	var ok := true
+	for caminho in ["res://modelos/personagens/heroi.glb", "res://modelos/moradores/corpo_longa.glb"]:
+		var heroi := _heroi(caminho)
+		var antes := _malhas(heroi)
+		Armadura.vestir(heroi, _equipar("placas"))
+		var vestido := _pecas_no_corpo(heroi)
+		var cortou := false
+		for malha: MeshInstance3D in antes:
+			cortou = cortou or malha.mesh != antes[malha]
+		Armadura.vestir(heroi, Armadura.vazia())
+		ok = ok and vestido.size() == 4 and cortou and _malhas(heroi) == antes
+		heroi.free()
+	return ok
+
+
+func test_elmo_escondido_nao_aparece_mas_defende() -> bool:
+	var e := _equipar("malha")
+	var inteira := Armadura.defesa(e)
+	e.esconder_elmo = true
+	var heroi := _heroi()
+	Armadura.vestir(heroi, e)
+	var ids := _pecas_no_corpo(heroi)
+	heroi.free()
+	return ids.size() == 3 and not "malha_cabeca" in ids and Armadura.defesa(e) == inteira
+
+
+## A espada está presa na mão, não na cabeça: o elmo não pode comê-la.
+func test_elmo_nao_corta_a_arma() -> bool:
+	var heroi := _heroi()
+	var espada := Jogador.montar_espada(heroi)
+	espada.vestir(Loja.ITENS.espadas[1])
+	var antes := _malhas(espada)
+	Armadura.vestir(heroi, _equipar("placas"))
+	var ok := not antes.is_empty() and _malhas(espada) == antes
+	heroi.free()
+	return ok
+
+
+func test_save_vai_e_volta_e_o_antigo_abre_sem_armadura() -> bool:
+	var a := _partida()
+	a.inventario.itens = {"couro_tronco": 1, "malha_cabeca": 1}
+	a.armaduras.tronco = "couro_tronco"
+	a.armaduras.cabeca = "malha_cabeca"
+	a.armaduras.esconder_elmo = true
+	var b := _partida()
+	b.importar(JSON.parse_string(JSON.stringify(a.exportar())))
+	var antiga := _partida()
+	antiga.importar({"nivel": 5, "ouro": 40, "espada": 2})
+	return b.armaduras == a.armaduras and antiga.armaduras == Armadura.vazia() and antiga.inventario.ouro == 40
+
+
+func test_save_recusa_peca_errada() -> bool:
+	var p := _partida()
+	p.importar({"itens": {"couro_tronco": 1, "placas_pernas": 1}, "armaduras": {"cabeca": "couro_tronco", "tronco": "nada", "bracos": "couro_bracos", "pernas": "placas_pernas"}})
+	return p.armaduras == {"cabeca": "", "tronco": "", "bracos": "", "pernas": "placas_pernas", "esconder_elmo": false}
+
+
+func test_comprar_exige_nivel_e_ouro_e_veste_o_lugar_vazio() -> bool:
+	Jogo.nova(0)
+	var p := Jogo.partida
+	p.inventario.ouro = 1000
+	var cedo := Armadura.motivo_compra("placas_tronco")
+	var ok := cedo == "nivel_baixo" and not Armadura.comprar("placas_tronco") and p.inventario.ouro == 1000
+	p.progressao.nivel = 7
+	ok = ok and Armadura.comprar("couro_tronco") and p.armaduras.tronco == "couro_tronco"
+	ok = ok and Armadura.comprar("placas_tronco") and p.armaduras.tronco == "couro_tronco"
+	ok = ok and p.inventario.ouro == 1000 - int(Armadura.peca("couro_tronco").preco) - int(Armadura.peca("placas_tronco").preco)
+	ok = ok and Armadura.motivo_compra("placas_tronco") == "ja_tem"
+	Armadura.alternar("placas_tronco")
+	ok = ok and p.armaduras.tronco == "placas_tronco"
+	Armadura.alternar("placas_tronco")
+	Armadura.alternar("malha_tronco") # não comprou
+	ok = ok and p.armaduras.tronco == ""
+	p.inventario.ouro = 1
+	ok = ok and Armadura.motivo_compra("couro_cabeca") == "sem_ouro"
+	Jogo.partida = null
+	return ok
+
+
+func test_jogador_veste_na_compra_e_sofre_menos() -> bool:
+	var arvore := Engine.get_main_loop() as SceneTree
+	await arvore.process_frame
+	Jogo.nova(0)
+	Jogo.partida.progressao.nivel = 7
+	Jogo.partida.inventario.ouro = 1000
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	arvore.root.add_child(jogador)
+	var nu := _pecas_no_corpo(jogador).size()
+	Armadura.comprar("placas_tronco")
+	var ok := nu == 0 and _pecas_no_corpo(jogador) == ["placas_tronco"]
+	var antes := jogador.vida
+	jogador.receber_golpe(34, null)
+	ok = ok and antes - jogador.vida == Armadura.reduzir(34, Jogo.partida.armaduras) and antes - jogador.vida < 34
+	jogador.free()
+	Jogo.partida = null
+	return ok
+
+
+func test_inventario_veste_compara_e_esconde_o_elmo() -> bool:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	Jogo.nova(0)
+	for id in ["couro_tronco", "placas_tronco", "couro_cabeca"]:
+		Jogo.partida.inventario.itens[id] = 1
+	Jogo.partida.armaduras.tronco = "couro_tronco"
+	Jogo.partida.armaduras.cabeca = "couro_cabeca"
+	var tela: TelaInventario = Tela.abrir_cena("res://interface/inventario.tscn")
+	tela._mostrar("placas_tronco")
+	var ok := tela._diferenca.text == "+15" and (tela._lugares.tronco as Casa).id == "couro_tronco"
+	tela._alternar("placas_tronco")
+	ok = ok and tela._diferenca.text == Conversa.TEXTOS.armaduras.em_uso and tela._defesa.text == "22" and "placas_tronco" in _pecas_no_corpo(tela._heroi)
+	tela._alternar_elmo()
+	ok = ok and not "couro_cabeca" in _pecas_no_corpo(tela._heroi) and tela._defesa.text == "22"
+	tela.fechar()
+	Jogo.partida = null
+	return ok
