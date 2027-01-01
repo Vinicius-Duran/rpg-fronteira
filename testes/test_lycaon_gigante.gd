@@ -47,7 +47,8 @@ func test_da_para_sair_correndo_de_cada_golpe() -> bool:
 	await _base._preparar()
 	await _base._entrar()
 	var resultado := true
-	for golpe: String in ["mordida", "salto", "sombras"]:
+	var perceber := {"mordida": 0.2, "salto": 0.4, "sombras": 0.4}
+	for golpe: String in perceber:
 		for foge: bool in [true, false]:
 			_jogador.global_position = Vector3.ZERO
 			_jogador.curar_completamente()
@@ -65,7 +66,7 @@ func test_da_para_sair_correndo_de_cada_golpe() -> bool:
 				_lycaon._preparar(golpe)
 			while _lycaon._marca == null:
 				await _base._avancar(1.0 / 60.0)
-			await _base._avancar(0.2) # o tempo de perceber
+			await _base._avancar(perceber[golpe]) # o tempo de perceber
 			if foge:
 				Input.action_press("direita")
 				Input.action_press("correr")
@@ -152,7 +153,7 @@ func test_golpes_da_dupla_nao_chegam_juntos() -> bool:
 	var golpes: Array = []
 	var relogio := [0.0]
 	for lobo: Lycaon in [_lycaon, _nevoa.clone]:
-		lobo.golpeou.connect(func(_nome: String) -> void: golpes.append([relogio[0], lobo]))
+		lobo.golpeou.connect(func(nome: String) -> void: golpes.append([relogio[0], lobo, nome]))
 	for i in 5400:
 		if i % 600 == 300:
 			_lycaon.desacelerar(0.3, 1.0) # a esquiva perfeita atrasa quem golpeou
@@ -162,13 +163,17 @@ func test_golpes_da_dupla_nao_chegam_juntos() -> bool:
 		relogio[0] += 1.0 / 60.0
 	var menor := INF
 	var vezes := {}
+	var tipos := {"mordida": 0, "salto": 0, "sombras": 0}
 	for i in golpes.size():
+		tipos[golpes[i][2]] += 1
 		vezes[golpes[i][1]] = vezes.get(golpes[i][1], 0) + 1
 		if i > 0 and golpes[i][1] != golpes[i - 1][1]:
 			menor = minf(menor, golpes[i][0] - golpes[i - 1][0])
 	var resultado: bool = menor >= 0.8 and vezes.size() == 2 and vezes.values().min() >= 8
-	if not resultado:
-		print("menor intervalo ", menor, " golpes ", vezes.values())
+	# Quem espera a vez continua com o golpe que ia dar: a dupla não vive de sombras.
+	resultado = resultado and tipos["mordida"] > tipos["sombras"] and tipos["salto"] >= golpes.size() * 0.1
+	if OS.has_environment("MEDIR") or not resultado:
+		print("menor intervalo ", menor, " golpes ", vezes.values(), " ", tipos)
 	await _base._destruir()
 	return resultado
 
@@ -295,18 +300,29 @@ func test_pata_apoiada_nao_escorrega() -> bool:
 func _pisadas(corpo: CorpoLobo) -> Array:
 	return CorpoLobo.PATAS.map(func(pata: Array) -> Vector3: return corpo._para_ossos.affine_inverse() * corpo._postura.alcancar[pata[0]][0])
 
-## O herói de pé bate no máximo em 80% da perna dele, do chão à barriga, na pose neutra.
+## O herói de pé bate no máximo em 80% da perna dele, do chão à barriga: parado, rondando e armando a mordida.
 func test_heroi_bate_no_maximo_em_80_por_cento_da_perna() -> bool:
 	await _base._preparar()
 	_lycaon.aparecer(Vector3(0.0, 0.0, 10.0))
-	_lycaon.corpo.ir("neutra", 0.0)
+	var heroi: float = (_jogador.get_node("CollisionShape3D").shape as CapsuleShape3D).height
+	var resultado := Lycaon.ESCALA >= 3.0
+	for pose: String in ["neutra", "espreita", "armar_mordida"]:
+		_lycaon.corpo.ir(pose, 0.0)
+		await _base._avancar(1.0)
+		var perna: float = await _perna()
+		if OS.has_environment("MEDIR") or heroi / perna > 0.8:
+			print(pose, ": herói ", heroi, " perna ", perna, " proporção ", heroi / perna)
+		resultado = resultado and perna < 10.0 and heroi / perna <= 0.8
+	await _base._destruir()
+	return resultado
+
+## Do chão ao ponto mais baixo da barriga, entre as patas de trás e as da frente.
+func _perna() -> float:
 	var esqueleto := _lycaon.corpo._esqueleto
 	var pontos: Array[Vector3] = []
-	await _base._avancar(1.0)
 	esqueleto.skeleton_updated.connect(func() -> void: pontos.assign(_pele(esqueleto)), CONNECT_ONE_SHOT) # só ali a pose está completa
 	while pontos.is_empty():
 		await _base._arvore().process_frame
-	# A barriga é o ponto mais baixo do corpo no meio dele, entre as patas de trás e as da frente.
 	var perna := INF
 	var atras: float = _lycaon.corpo._descanso[2].z * Lycaon.ESCALA
 	var frente: float = _lycaon.corpo._descanso[0].z * Lycaon.ESCALA
@@ -318,12 +334,7 @@ func test_heroi_bate_no_maximo_em_80_por_cento_da_perna() -> bool:
 				var corte := a.lerp(b, (0.05 - a.x) / (b.x - a.x))
 				if corte.z > atras and corte.z < frente + 0.5:
 					perna = minf(perna, corte.y)
-	var heroi: float = (_jogador.get_node("CollisionShape3D").shape as CapsuleShape3D).height
-	var resultado := pontos.size() > 1000 and perna < 10.0 and heroi / perna <= 0.8
-	if OS.has_environment("MEDIR") or not resultado:
-		print("herói ", heroi, " perna ", perna, " proporção ", heroi / perna, " pontos ", pontos.size())
-	await _base._destruir()
-	return resultado
+	return perna
 
 ## Vértices da malha com a pose aplicada, três a três, no mundo.
 func _pele(esqueleto: Skeleton3D) -> Array[Vector3]:

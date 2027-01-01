@@ -28,6 +28,7 @@ const DISTANCIA_ARMAR := 5.0 * ESCALA # recua até aqui armando o golpe, para o 
 const DISTANCIA_EMBAIXO := 2.2 * ESCALA # debaixo da barriga os dentes não chegam: vai buscá-lo pelas sombras
 const ALCANCE_DENTES := 3.6 * ESCALA # do meio do corpo à boca aberta: o golpe para com os dentes no jogador, sem passar por cima
 const ATE_A_GARUPA := 2.0 * ESCALA # do meio do corpo às patas de trás
+const FOLGA_DO_PAR := 3.0 * ESCALA # rondando, um não chega mais perto do outro que isto
 const FOLGA_BORDA := 2.3 * ESCALA # o meio do corpo não chega mais perto da névoa que isto
 const VELOCIDADE_ARMAR := 4.0 * LENTO
 const ALCANCE_TREMOR := 14.0 * LENTO
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_colisao.position *= ESCALA
 	super._ready()
 	_dados = _na_escala(_dados)
+	_malhas_visuais.clear() # o clarão de acerto dele é do pelo: uma chapa por cima taparia a tela
 	_poca = Efeitos._chapa(self, preload("res://mundo/efeitos/sombra.gdshader"), Vector2.ONE * 4.65 * ESCALA)
 	if sombra:
 		_poca.material_override.set_shader_parameter("olho", CorpoLobo.COR_CLONE)
@@ -165,7 +167,7 @@ func andar_ate(ponto: Vector3, passo: float) -> void:
 func receber_golpe(_dano: int, origem: Node3D, _interrompe: bool) -> void:
 	if estado in ["ausente", "sombra"] or origem == null:
 		return
-	Efeitos.poeira(get_parent(), ponto_perto(origem.global_position) + Vector3.UP * 1.5, 0.8, 5, Color(0.10, 0.13, 0.24))
+	Efeitos.poeira(get_parent(), ponto_perto(origem.global_position) + Vector3.UP * 0.5 * ESCALA, 0.8, 5, Color(0.10, 0.13, 0.24))
 	Som.tocar("lycaon_dor", global_position)
 
 func paralisar(_segundos: float) -> void:
@@ -183,7 +185,13 @@ func desacelerar(fator: float, segundos: float) -> void:
 		par.desacelerar(fator, segundos)
 
 ## As patas e o focinho ficam longe do meio do corpo: a espada acerta o que estiver ao alcance.
+## Debaixo do chão não há corpo, só a poça.
 func ponto_perto(de: Vector3) -> Vector3:
+	if estado in ["sombra", "emergindo"]:
+		return global_position
+	return _ponto_do_corpo(de)
+
+func _ponto_do_corpo(de: Vector3) -> Vector3:
 	return Geometry3D.get_closest_point_to_segment(de, global_position - global_basis.z * ATE_A_GARUPA, global_position + global_basis.z * ALCANCE_DENTES)
 
 func puxar(_ponto: Vector3) -> void:
@@ -200,12 +208,13 @@ func atordoar(_segundos: float) -> void:
 	estado = "recuando"
 	_tempo_estado = 0.0
 	corpo.ir("recuar", 0.08)
-	Efeitos.faiscas(get_parent(), global_position + Vector3.UP * 1.8 + global_basis.z * ALCANCE_DENTES, 10.0, 22, Color(1.0, 0.9, 0.6))
+	Efeitos.faiscas(get_parent(), corpo.boca(), 10.0, 22, Color(1.0, 0.9, 0.6))
 
 # --- Caçada ---
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	corpo.clarao(_tempo_flash / DURACAO_FLASH)
 	if visible and _jogador:
 		corpo.abrir_vista(_jogador.global_position + Vector3.UP * 1.1)
 
@@ -216,6 +225,7 @@ func _physics_process(delta: float) -> void:
 	if corpo.parado or estado not in SEM_FISICA:
 		super._physics_process(delta)
 	else:
+		_passar_lentidao(delta)
 		_processar_outro(delta)
 	corpo.giro = angle_difference(antes, rotation.y) / delta
 	corpo.riscar_olhos(estado == "saltando" or Vector2(velocity.x, velocity.z).length() > 5.0)
@@ -262,11 +272,18 @@ func _processar_espreita(andar: float, delta: float) -> void:
 	var fora := -ate.normalized()
 	var tangente := Vector3(-fora.z, 0.0, fora.x) * _sentido
 	var rumo := (tangente + fora * clampf((float(_dados["raio_espreita"]) - ate.length()) * 0.35, -1.0, 1.0)).normalized()
-	if is_on_wall() or _plano(global_position + rumo * 3.0 - centro).length() > maxf(raio_area - FOLGA_BORDA, _plano(global_position - centro).length()):
+	var entre := _ate_o_par()
+	var perto := clampf(2.0 - entre.length() / FOLGA_DO_PAR, 0.0, 1.0)
+	var livre := entre.normalized() if entre.length() > 0.5 else _plano(global_position - par.global_position).normalized() # já cruzados, sai pelo meio
+	rumo = (rumo + livre * perto * 2.0).normalized()
+	if is_on_wall() or _plano(global_position + rumo * ESCALA - centro).length() > maxf(raio_area - FOLGA_BORDA, _plano(global_position - centro).length()):
 		_sentido = -_sentido
 		rumo = -rumo
-	_encarar(global_position + rumo, GIRO_CACANDO * 0.45 * delta)
-	_deslocar(global_basis.z * float(_dados["velocidade"]) * 0.42 * ritmo * fator_velocidade)
+	_encarar(global_position + rumo, GIRO_CACANDO * lerpf(0.45, 1.0, perto) * delta)
+	var passo := global_basis.z * float(_dados["velocidade"]) * lerpf(0.42, 1.0, perto) * ritmo * fator_velocidade # abre caminho trotando
+	if perto == 1.0:
+		passo -= livre * minf(passo.dot(livre), 0.0)
+	_deslocar(passo)
 	# Só ataca depois de abrir distância: em cima do jogador, ninguém lê o golpe.
 	var intervalo := float(_dados["intervalo"])
 	if _tempo_estado < intervalo or (ate.length() < DISTANCIA_ARMAR and _tempo_estado < intervalo * 2.0):
@@ -275,6 +292,17 @@ func _processar_espreita(andar: float, delta: float) -> void:
 	_fila = (sequencias[_indice % sequencias.size()] as Array).duplicate()
 	_indice += 1
 	_proximo_golpe()
+
+## Do corpo do outro ao deste, onde estão mais próximos; enorme quando o outro não está no chão.
+func _ate_o_par() -> Vector3:
+	if par == null or par.estado in ["ausente", "sombra", "emergindo", "saltando"]:
+		return Vector3.RIGHT * 1000.0
+	var ponta := par.global_position + par.global_basis.z * ALCANCE_DENTES
+	if par.estado in ["perseguindo", "preparando"] and _jogador: # o caminho do bote também é dele
+		ponta = Vector3(_jogador.global_position.x, ponta.y, _jogador.global_position.z)
+	var meu := Geometry3D.get_closest_points_between_segments(global_position - global_basis.z * ATE_A_GARUPA, global_position + global_basis.z * ALCANCE_DENTES,
+		par.global_position - par.global_basis.z * ATE_A_GARUPA, ponta)
+	return _plano(meu[0] - meu[1])
 
 func _proximo_golpe() -> void:
 	if _fila.is_empty():
@@ -295,20 +323,20 @@ func _processar_perseguindo(delta: float) -> void:
 	if _jogador == null:
 		return
 	corpo.olhar = _jogador.global_position + Vector3.UP * 1.2
-	_tempo_estado += delta
 	var ate := _plano(_jogador.global_position - global_position)
 	var virado := _encarar(_jogador.global_position, GIRO_CACANDO * delta)
-	_deslocar(global_basis.z * float(_dados["velocidade"]) * ritmo * fator_velocidade)
-	_preso = _preso + delta if get_real_velocity().length() < 1.5 and _tempo_estado > 0.2 else 0.0
+	var chegou := ate.length() <= (10.0 * ESCALA if _fila[0] == "salto" else float(_dados["alcance"]) + 1.7 * ESCALA)
+	var esperando := chegou and virado and not _pode_armar(_fila[0]) # a vez é do outro: isto não é estar preso nem cansar
+	if not esperando:
+		_tempo_estado += delta
+	_deslocar(Vector3.ZERO if chegou else global_basis.z * float(_dados["velocidade"]) * ritmo * fator_velocidade)
+	_preso = _preso + delta if not chegou and get_real_velocity().length() < 1.5 and _tempo_estado > 0.2 else 0.0
 	var alto: bool = absf(_jogador.global_position.y - global_position.y) > 1.2 and _jogador.is_on_floor()
 	if _tempo_estado > float(_dados["paciencia"]) or _preso > 0.35 or alto:
 		_fila.clear()
 		_mergulhar("sumindo")
-	elif ate.length() <= (10.0 * ESCALA if _fila[0] == "salto" else float(_dados["alcance"]) + 1.7 * ESCALA):
-		if virado and _pode_armar(_fila[0]):
-			_preparar(_fila.pop_front())
-		else:
-			_deslocar(Vector3.ZERO) # espera a vez sem passar por cima do jogador
+	elif chegou and virado and not esperando:
+		_preparar(_fila.pop_front())
 
 ## Segundos até o golpe em curso acertar; INF sem golpe a caminho.
 func falta_para_acertar() -> float:
@@ -325,7 +353,8 @@ func _pode_armar(nome: String) -> bool:
 		return true
 	var golpe: Dictionary = _dados["golpes"][nome]
 	var meu := (float(golpe["preparacao"]) + float(golpe.get("voo", 0.0))) / (ritmo * fator_velocidade)
-	return absf(par.falta_para_acertar() - meu) >= float(_dados["intervalo_da_dupla"])
+	# A lentidão é dos dois e acaba junto: o que conta é o intervalo que sobra sem ela.
+	return absf(par.falta_para_acertar() - meu) * minf(fator_velocidade, 1.0) >= float(_dados["intervalo_da_dupla"])
 
 func _preparar(nome: String) -> void:
 	_golpe = _dados["golpes"][nome]
@@ -514,7 +543,7 @@ func _processar_emergindo(andar: float) -> void:
 	_abrir_poca(0.62 + 0.38 * t + 0.03 * sin(_tempo_estado * 40.0) * t)
 	if not _brilhou and preparacao - _tempo_estado <= ANTECIPACAO_BRILHO:
 		_brilhou = true
-		Efeitos.brilho(get_parent(), get_parent().global_transform.affine_inverse() * (global_position + Vector3.UP * 0.6), Efeitos.COR_APARAVEL, 3.6 * ESCALA)
+		Efeitos.brilho(get_parent(), get_parent().global_transform.affine_inverse() * (global_position + Vector3.UP * 0.2 * ESCALA), Efeitos.COR_APARAVEL, 3.6 * ESCALA)
 	_visual.visible = _tempo_estado >= preparacao - DURACAO_ERUPCAO
 	_por_corpo(FUNDO * clampf((preparacao - _tempo_estado) / DURACAO_ERUPCAO, 0.0, 1.0), EMPINO)
 	if _tempo_estado < preparacao:
@@ -544,8 +573,9 @@ func _processar_cena(delta: float) -> void:
 	var passo := _passo_cena if falta.length() > 0.1 else 0.0
 	if passo > 0.0:
 		_encarar(_destino, GIRO_CACANDO * 0.5 * delta)
-		global_position += falta.limit_length(passo * delta)
-	corpo.velocidade = Vector3(0.0, 0.0, passo)
+		falta = falta.limit_length(passo * delta)
+		global_position += falta
+	corpo.velocidade = global_basis.inverse() * falta / delta if passo > 0.0 else Vector3.ZERO # nem sempre anda para a frente
 
 func _cancelar_golpe() -> void:
 	Efeitos.apagar_marca(_marca)

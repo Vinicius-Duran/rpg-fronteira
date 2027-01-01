@@ -23,7 +23,7 @@ const NEUTRA := {"baixo": 0.0, "frente": 0.0, "inclinar": 0.0, "lombo": 0.0, "pe
 const POSES := {
 	"neutra": {},
 	"espreita": {"baixo": 0.42, "inclinar": 3.0, "pescoco": 24.0, "cabeca": -14.0, "cauda": 12.0},
-	"armar_mordida": {"baixo": 0.62, "frente": -0.75, "inclinar": -4.0, "lombo": 8.0, "pescoco": 4.0, "cabeca": 4.0, "boca": 0.55, "cauda": -25.0},
+	"armar_mordida": {"baixo": 0.58, "frente": -0.75, "inclinar": -4.0, "lombo": 8.0, "pescoco": 4.0, "cabeca": 4.0, "boca": 0.55, "cauda": -25.0},
 	"morder": {"baixo": 0.42, "frente": 0.75, "inclinar": 7.0, "lombo": -8.0, "pescoco": 16.0, "cabeca": -10.0, "boca": 1.0, "cauda": 10.0},
 	"fechar": {"baixo": 0.5, "frente": 0.55, "inclinar": 9.0, "pescoco": 24.0, "cabeca": 6.0, "torcer": 24.0, "cauda": 10.0},
 	"armar_salto": {"baixo": 0.95, "frente": -0.6, "inclinar": 3.0, "lombo": 10.0, "pescoco": 14.0, "cabeca": -14.0, "boca": 0.25, "cauda": -30.0},
@@ -112,11 +112,21 @@ func solidez(valor: float) -> void:
 		pelo.set_shader_parameter("solidez", valor)
 	for peca in _pecas:
 		peca.transparency = 1.0 - valor
+		if peca.material_override != _olhos:
+			peca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if valor > 0.5 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## O corpo se abre em pontos entre a câmera e este lugar: enorme como é, taparia o jogador.
 func abrir_vista(ponto: Vector3) -> void:
 	for pelo in _pelos:
 		pelo.set_shader_parameter("heroi", ponto)
+
+## Clarão do acerto, de 0 a 1.
+func clarao(forca: float) -> void:
+	for pelo in _pelos:
+		pelo.set_shader_parameter("clarao", forca)
+
+func boca() -> Vector3:
+	return _mandibula.to_global(Vector3(0.8, 0.0, 0.0))
 
 func ponto_dos_olhos() -> Node3D:
 	return _cabeca
@@ -195,6 +205,7 @@ func _montar(visual: Node3D) -> void:
 	_pelos.append(pelo)
 	for malha: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		malha.material_override = pelo
+	pelo.set_shader_parameter("escala", _escala)
 	var modelo := visual.global_transform.affine_inverse() * _esqueleto.global_transform
 	_cabeca = _suporte("Bone.003", modelo)
 	_montar_cabeca(pelo)
@@ -220,8 +231,8 @@ func _peca(pai: Node3D, malha: Mesh, material: Material) -> MeshInstance3D:
 	no.material_override = material
 	if material is StandardMaterial3D:
 		material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER # some colado na câmera, como o pelo
-		material.distance_fade_min_distance = 3.0
-		material.distance_fade_max_distance = 9.0
+		material.distance_fade_min_distance = _escala
+		material.distance_fade_max_distance = 3.0 * _escala
 		_pecas.append(no)
 	pai.add_child(no)
 	return no
@@ -260,6 +271,7 @@ func _montar_juba(modelo: Transform3D) -> void:
 	var sombra := ShaderMaterial.new()
 	sombra.shader = preload("res://mundo/aparencia/lobo.gdshader")
 	sombra.set_shader_parameter("ondular", 1.0)
+	sombra.set_shader_parameter("escala", _escala)
 	_pelos.append(sombra)
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = 7

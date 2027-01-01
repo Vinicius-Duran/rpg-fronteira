@@ -153,7 +153,7 @@
 		"golpes": {
 			"mordida": {"forma": "leque", "tamanho": [33.0, 33.0], "angulo": 30, "preparacao": 1.35, "dano": 45, "altura": 3.0, "aparavel": true, "avanco": 6.0, "recuperacao": 1.0},
 			"salto": {"forma": "circulo", "tamanho": [13.0, 13.0], "angulo": 360, "preparacao": 1.3, "voo": 0.95, "dano": 45, "altura": 1.6, "aparavel": false, "recuperacao": 1.2},
-			"sombras": {"forma": "circulo", "tamanho": [12.0, 12.0], "angulo": 360, "preparacao": 1.5, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 16.0, "recuperacao": 1.2}
+			"sombras": {"forma": "circulo", "tamanho": [12.0, 12.0], "angulo": 360, "preparacao": 1.8, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 16.0, "recuperacao": 1.2}
 		},
 		"sequencias": [["mordida"], ["salto"], ["mordida", "mordida"], ["sombras"], ["salto", "mordida"], ["sombras", "mordida"]]
 	}

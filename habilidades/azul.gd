@@ -31,7 +31,7 @@ func _ponto() -> Vector3:
 	var alcance := float(_definicao["distancia"])
 	var direcao := _jogador.direcao_frente()
 	if is_instance_valid(_jogador.alvo) and _jogador.alvo.estado != "morto":
-		alcance = minf(alcance, _jogador.global_position.distance_to(_jogador.alvo.global_position))
+		alcance = minf(alcance, _jogador.global_position.distance_to(_jogador.alvo.ponto_perto(_jogador.global_position)))
 	var parede := Monstro.raio_no_cenario(self, de, de + direcao * (alcance + 0.8))
 	if not parede.is_empty():
 		alcance = maxf(de.distance_to(parede.position) - 0.8, 0.0)
@@ -97,7 +97,7 @@ func _puxar(delta: float) -> void:
 		_esfera.scale = Vector3.ONE * minf(_tempo / 0.2, 1.0) * (1.0 + 0.06 * sin(_tempo * 30.0))
 		_jogador.tremer(0.5)
 		for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
-			if monstro.estado != "morto" and monstro.global_position.distance_to(_esfera.global_position) <= float(_definicao["raio"]):
+			if monstro.estado != "morto" and monstro.ponto_perto(_esfera.global_position).distance_to(_esfera.global_position) <= float(_definicao["raio"]):
 				monstro.puxar(_esfera.global_position)
 				if not monstro in _puxados:
 					_puxados.append(monstro)

@@ -6,6 +6,8 @@ uniform vec4 cor : source_color = vec4(0.17, 0.21, 0.36, 1.0);
 uniform vec4 fio : source_color = vec4(0.30, 0.52, 1.0, 1.0);
 uniform float ondular = 0.0;
 uniform float solidez = 1.0; // o clone de sombra deixa ver através dele
+uniform float escala = 1.0; // a distância em que se abre diante da câmera acompanha o tamanho dele
+uniform float clarao = 0.0; // acerto: o pelo inteiro clareia, e o que está aberto continua aberto
 uniform vec3 heroi = vec3(0.0, -1000.0, 0.0); // no mundo; o corpo se abre entre ele e a câmera
 
 void vertex() {
@@ -16,12 +18,16 @@ void vertex() {
 
 void fragment() {
 	// Colado na câmera, ou entre ela e o herói, ele se desfaz em pontos, para não tapar a luta.
-	if (!IN_SHADOW_PASS) {
-		float grao = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	float grao = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	if (IN_SHADOW_PASS) {
+		if (grao > solidez + 0.02) { // quem ainda está surgindo não projeta sombra inteira
+			discard;
+		}
+	} else {
 		vec3 ate = (VIEW_MATRIX * vec4(heroi, 1.0)).xyz;
 		float ao_longo = dot(VERTEX, ate) / dot(ate, ate);
 		float tapa = (1.0 - smoothstep(0.85, 1.0, ao_longo)) * (1.0 - smoothstep(1.5, 4.5, length(VERTEX - ate * ao_longo)));
-		if (grao > min(smoothstep(3.0, 9.0, length(VERTEX)), 1.0 - 0.92 * tapa) * solidez + 0.02) {
+		if (grao > min(smoothstep(escala, 3.0 * escala, length(VERTEX)), 1.0 - 0.92 * tapa) * solidez + 0.02) {
 			discard;
 		}
 	}
@@ -31,7 +37,7 @@ void fragment() {
 	borda *= float(FRONT_FACING); // por dentro, com a frente desfeita, fica escuro
 	float ponta = ondular * UV.y;
 	ALBEDO = mix(cor.rgb, fio.rgb * 0.45, ponta * ponta);
-	EMISSION = fio.rgb * (smoothstep(0.62, 0.80, borda) * 0.32 + ponta * ponta * 0.10);
+	EMISSION = fio.rgb * (smoothstep(0.62, 0.80, borda) * 0.32 + ponta * ponta * 0.10) + vec3(0.07, 0.10, 0.16) * clarao; // enorme, todo branco ele cegaria
 	ROUGHNESS = 1.0;
 }
 

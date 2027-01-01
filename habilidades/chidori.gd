@@ -109,7 +109,7 @@ func _avancar(delta: float) -> void:
 func _alvo_na_mao() -> Monstro:
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		var ate := monstro.ponto_perto(_jogador.global_position) - _jogador.global_position
-		if monstro.estado != "morto" and ate.length() <= float(_definicao["raio"]) and ate.dot(_direcao) > 0.0:
+		if monstro.estado != "morto" and ate.length() <= float(_definicao["raio"]) and (ate.dot(_direcao) > 0.0 or ate.length() <= monstro.raio()): # dentro de um corpo enorme, não há frente
 			return monstro
 	return null
 

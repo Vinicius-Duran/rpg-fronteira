@@ -61,8 +61,9 @@ func _physics_process(delta: float) -> void:
 				"sobreviveu":
 					_reconhecer()
 				_:
-					# Espera o golpe em curso acabar: a divisão não é fuga nem surpresa.
-					if not dividido and encontro.tempo >= float(lycaon._dados["clone_aos"]) and lycaon.estado == "espreitando":
+					# Espera o golpe em curso acabar, o dele e o do jogador: a divisão não é fuga nem surpresa, e a
+					# cena cortaria no meio uma habilidade com a recarga já gasta.
+					if not dividido and encontro.tempo >= float(lycaon._dados["clone_aos"]) and lycaon.estado == "espreitando" and _jogador.estado != "usando":
 						_dividir()
 		"encerrado":
 			if not dentro:
@@ -111,7 +112,7 @@ func _comecar() -> void:
 	var direcao := (global_position - _jogador.global_position).slide(Vector3.UP)
 	direcao = direcao.normalized() if direcao.length() > 1.0 else Vector3.BACK
 	var ponto := _jogador.global_position + direcao * 34.0
-	ponto = global_position + (ponto - global_position).slide(Vector3.UP).limit_length(RAIO - 7.0)
+	ponto = global_position + (ponto - global_position).slide(Vector3.UP).limit_length(RAIO - Lycaon.FOLGA_BORDA)
 	lycaon.aparecer(ponto)
 	if not _apresentado:
 		_apresentado = true
@@ -128,7 +129,7 @@ func _apresentar(direcao: Vector3) -> void:
 	var heroi := _pes_do_jogador()
 	var lado := direcao.cross(Vector3.UP)
 	_virar_heroi(lycaon.global_position)
-	lycaon.andar_ate(heroi + direcao * 19.0 * M, 5.0)
+	lycaon.andar_ate(heroi + direcao * 19.0 * M, 5.0 * M)
 	_abrir_cena(heroi - direcao * 3.2 + lado * 1.1 + Vector3.UP * 1.0, heroi + direcao * 16.0 * M + Vector3.UP * 5.0 * M, 56.0)
 	await _mover_camera(heroi - direcao * 2.6 + lado * 1.3 + Vector3.UP * 0.8, heroi + direcao * 12.0 * M + Vector3.UP * 5.5 * M, 2.6)
 	if estado != "chegando":
@@ -167,7 +168,7 @@ func _dividir() -> void:
 		_abrir_cena(heroi - direcao * maxf(21.0 * M - longe, 3.0) - lado * 2.0 + Vector3.UP * 1.2, lycaon.global_position + Vector3.UP * 7.0 * M, 66.0)
 		lycaon.rotation.y = atan2(-direcao.x, -direcao.z) # o corte da câmera esconde o giro
 	lycaon.assistir()
-	lycaon.andar_ate(lycaon.global_position - direcao * 2.0, 1.5)
+	lycaon.andar_ate(lycaon.global_position - direcao * 2.0 * M, 1.5 * M)
 	lycaon.corpo.ir("uivar", 0.4)
 	Som.tocar("lycaon_uivo", lycaon.global_position)
 	Efeitos.onda(self, lycaon.global_position, 30.0, COR_LYCAON, 1.0)
@@ -175,7 +176,7 @@ func _dividir() -> void:
 	clone.aparecer(lycaon.global_position)
 	clone.rotation.y = lycaon.rotation.y
 	clone.corpo.ir("espreita", 0.6)
-	clone.andar_ate(lycaon.global_position + lado * 14.0 * M - direcao * 6.0 * M, 7.0)
+	clone.andar_ate(lycaon.global_position + lado * 14.0 * M - direcao * 6.0 * M, 7.0 * M)
 	clone.create_tween().tween_method(clone.corpo.solidez, 0.0, CorpoLobo.SOLIDEZ_CLONE, 1.2)
 	if com_cena:
 		await _mover_camera(heroi - direcao * maxf(25.0 * M - longe, 4.0) + lado * 3.0 + Vector3.UP * 1.6, lycaon.global_position + lado * 8.0 * M + Vector3.UP * 6.0 * M, 2.8)
@@ -192,7 +193,7 @@ func _desfazer_clone() -> void:
 	dividido = false
 	if clone.estado == "ausente":
 		return
-	Efeitos.poeira(self, clone.global_position + Vector3.UP * 2.0, 8.0, 30, Color(0.10, 0.13, 0.24))
+	Efeitos.poeira(self, clone.global_position + Vector3.UP * 2.0 * M, 8.0 * M, 30, Color(0.10, 0.13, 0.24))
 	clone.desaparecer()
 
 func _encerrar() -> void:
@@ -220,7 +221,7 @@ func _reconhecer() -> void:
 	lycaon.rotation.y = atan2(-direcao.x, -direcao.z)
 	lycaon.corpo.ir("altiva", 0.0)
 	lycaon.corpo.olhar = heroi + Vector3.UP * 1.5
-	lycaon.andar_ate(heroi + direcao * 15.5 * M, 5.0)
+	lycaon.andar_ate(heroi + direcao * 15.5 * M, 5.0 * M)
 	_virar_heroi(lycaon.global_position)
 	_abrir_cena(heroi - direcao * 3.4 - lado * 1.2 + Vector3.UP * 0.9, heroi + direcao * 16.0 * M + Vector3.UP * 5.0 * M, 64.0)
 	await _mover_camera(heroi - direcao * 2.6 - lado * 1.5 + Vector3.UP * 1.0, heroi + direcao * 12.0 * M + Vector3.UP * 7.0 * M, 3.2)
