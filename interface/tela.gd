@@ -9,6 +9,7 @@ const SONS := ["", "menu_mover", "menu_confirmar", "menu_voltar", "menu_fechar",
 static var _som: String = ""
 
 var pausa_o_mundo: bool = true
+var _huds: Array[Node] = [] # os que esta tela escondeu: na cena de chefe ele já estava escondido
 
 
 ## Nada abre por cima de outra tela.
@@ -22,13 +23,16 @@ static func abrir_cena(caminho: String) -> Tela:
 
 func _ready() -> void:
 	layer = 10
+	add_to_group("telas")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Jogo.tela_aberta = true
 	mouse_livre(true)
 	som("menu_abrir")
 	if pausa_o_mundo:
 		get_tree().paused = true
-		get_tree().call_group("hud", "hide")
+		_huds = get_tree().get_nodes_in_group("hud").filter(func(hud: Node) -> bool: return hud.visible)
+		for hud in _huds:
+			hud.hide()
 
 
 func fechar() -> void:
@@ -39,7 +43,9 @@ func fechar() -> void:
 	som("menu_fechar")
 	if pausa_o_mundo:
 		get_tree().paused = false
-		get_tree().call_group("hud", "show")
+		for hud in _huds:
+			if is_instance_valid(hud):
+				hud.show()
 	queue_free()
 
 
