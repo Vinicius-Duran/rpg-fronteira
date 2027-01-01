@@ -46,6 +46,10 @@ const ESCALA_CAMERA_LENTA := 0.35
 const DURACAO_CAMERA_LENTA := 0.35
 const CAMPO_DE_VISAO := 75.0
 # Ângulo entre o polegar e os dedos em que a lâmina sai do punho.
+# Distância da câmera ao eixo do corpo: daqui para dentro o herói começa a sumir, até sumir de vez.
+const CAMERA_PERTO := 0.8
+const CAMERA_DENTRO := 0.45
+const DURACAO_SUMIR := 0.15
 const INCLINACAO_ESPADA := deg_to_rad(30.0)
 const DURACAO_MAXIMA_FERIDO := 0.6
 # Deslocamento das habilidades (`mover_ate`): passo curto, subindo e descendo com o relevo.
@@ -123,6 +127,7 @@ var _pairando: bool = false
 var _ate_vento: float = 0.0
 var _altura_mergulho: float = 0.0
 var _tween_corpo: Tween
+var _presenca: float = 1.0 # 0 = sumido, com a câmera dentro do corpo
 var _recuos_camera: Dictionary[String, float] = {}
 
 @onready var _visual: Node3D = $Heroi
@@ -274,6 +279,7 @@ func _physics_process(delta: float) -> void:
 		_no_ar = true
 
 func _process(delta: float) -> void:
+	_sumir_perto_da_camera(delta)
 	if _tremor <= 0.0:
 		return
 	_tremor = maxf(_tremor - delta * 6.0, 0.0)
@@ -282,6 +288,24 @@ func _process(delta: float) -> void:
 	if _tremor == 0.0:
 		_camera.h_offset = 0.0
 		_camera.v_offset = 0.0
+
+## Encurralado, o braço da câmera encolhe e ela entra no corpo: o herói sai da frente para se ver a luta.
+## Conversa e cena de chefe têm câmera própria, e nelas ele aparece sempre.
+func _sumir_perto_da_camera(delta: float) -> void:
+	var antes := _presenca
+	if _camera.is_current():
+		var olho := _camera.global_position
+		var eixo := Geometry3D.get_closest_point_to_segment(olho, global_position, global_position + Vector3.UP * 1.6)
+		_presenca = move_toward(_presenca, smoothstep(CAMERA_DENTRO, CAMERA_PERTO, olho.distance_to(eixo)), delta / DURACAO_SUMIR)
+	else:
+		_presenca = 1.0
+	if antes == 1.0 and _presenca == 1.0:
+		return
+	for malha: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
+		if malha.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue # rastro e raios: efeitos, não o corpo
+		malha.set_instance_shader_parameter("presenca", _presenca)
+		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _presenca == 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 ## Pública: chefes e supremas sacodem a câmera.
 func tremer(forca: float) -> void:

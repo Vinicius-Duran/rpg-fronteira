@@ -249,3 +249,57 @@ func test_modelo_do_heroi_importado_com_superficies_juntas() -> bool:
 			ok = ok and partes[Mesh.ARRAY_WEIGHTS] != null and partes[Mesh.ARRAY_WEIGHTS].size() >= vertices * 4
 	heroi.free()
 	return ok
+
+func _corpo_do_heroi(jogador: Jogador) -> Array[Node]:
+	return jogador._visual.find_children("*", "MeshInstance3D", true, false).filter(
+		func(m: MeshInstance3D) -> bool: return m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+## Quadro a quadro até a câmera assentar: devolve cada valor da presença do herói.
+func _presencas(jogador: Jogador) -> Array[float]:
+	var valores: Array[float] = []
+	for i in 60:
+		await _arvore().process_frame
+		await _arvore().physics_frame
+		valores.append(jogador._presenca)
+	return valores
+
+func test_heroi_some_com_a_camera_dentro_dele_e_volta_sem_piscar() -> bool:
+	var jogador := await _preparar()
+	await _avancar(0.3)
+	var so_sombra := func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var inteiro := func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and m.get_instance_shader_parameter("presenca") in [null, 1.0]
+	var comeca_inteiro := _corpo_do_heroi(jogador).all(inteiro)
+	var parede := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(10.0, 6.0, 0.4)
+	parede.add_child(forma)
+	jogador.get_parent().add_child(parede)
+	parede.global_position = jogador.global_position + jogador._pivot.global_basis.z * 0.6
+	var sumindo := await _presencas(jogador)
+	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Jogador.CAMINHO_ITENS))
+	jogador.espada().vestir(itens.espadas[1]) # trocar de espada sumido não a deixa flutuando
+	await _arvore().process_frame
+	await _arvore().process_frame
+	var sumiu: bool = sumindo[-1] == 0.0 and _corpo_do_heroi(jogador).all(so_sombra)
+	jogador._presenca = 1.0
+	jogador._sumir_perto_da_camera(Jogador.DURACAO_SUMIR * 0.5)
+	var aos_poucos := is_equal_approx(jogador._presenca, 0.5)
+	# Câmera de conversa ou de chefe: ele aparece mesmo encostado na parede.
+	var outra := Camera3D.new()
+	jogador.get_parent().add_child(outra)
+	outra.make_current()
+	await _arvore().process_frame
+	await _arvore().process_frame
+	var aparece_na_cena := _corpo_do_heroi(jogador).all(inteiro)
+	jogador._camera.make_current()
+	await _presencas(jogador)
+	parede.free()
+	var voltando := await _presencas(jogador)
+	var voltou: bool = voltando[-1] == 1.0 and _corpo_do_heroi(jogador).all(inteiro)
+	# Sem piscar: uma vez indo, só vai.
+	var sem_piscar := true
+	for i in range(1, sumindo.size()):
+		sem_piscar = sem_piscar and sumindo[i] <= sumindo[i - 1] and voltando[i] >= voltando[i - 1]
+	await _destruir(jogador)
+	return comeca_inteiro and sumiu and aos_poucos and aparece_na_cena and voltou and sem_piscar

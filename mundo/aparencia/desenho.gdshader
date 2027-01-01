@@ -23,6 +23,8 @@ uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 // Kits que pintam por cor de vértice (a textura é só o relevo do metal). Desligado, ficam cinzas.
 uniform bool cor_do_vertice = false;
 uniform vec4 tom = vec4(1.0); // tingimento passageiro (fúria do rei)
+// 1 = inteiro, 0 = sumido. Por malha, não por material: o herói some quando a câmera encosta nele.
+instance uniform float presenca : hint_range(0.0, 1.0) = 1.0;
 uniform int faixas : hint_range(2, 6) = 3;
 
 void vertex() {
@@ -32,6 +34,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Pontilhado em vez de transparência: o corpo não mostra o contorno e as camadas de dentro. A sombra fica.
+	if (!IN_SHADOW_PASS && presenca < 1.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) >= presenca) {
+		discard;
+	}
 	vec4 amostra = texture(textura_albedo, UV) * cor_albedo;
 	if (cor_do_vertice) {
 		amostra.rgb *= COLOR.rgb;
