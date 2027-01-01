@@ -18,6 +18,8 @@ var _apresentado: bool = false
 
 func _ready() -> void:
 	super._ready()
+	_rei.trono = ($Trono as TronoRei).corpo
+	_rei.add_collision_exception_with(_rei.trono)
 	_rei.morreu.connect(_ao_vencer)
 	_rei.rugiu.connect(_ao_rugir)
 	if _jogador:
@@ -74,9 +76,11 @@ func _apresentar() -> void:
 	await _mover_camera(rei + frente * 5.4 + lado * 2.4 + Vector3.UP * 0.8, rei + frente * 0.6 + Vector3.UP * 2.6, 1.0)
 	if estado != "lutando":
 		return
+	# Ele salta do trono e cai na frente da câmera.
+	_abrir_cena(rei + frente * 12.4 + lado * 3.6 + Vector3.UP * 0.8, rei + frente * 2.0 + Vector3.UP * 2.6, 46.0)
 	_rei.rugir()
 	_cartaz(_rei._dados["nome"], _rei._dados["titulo"], 2.6, COR_REI)
-	await _mover_camera(rei + frente * 7.2 + lado * 3.0 + Vector3.UP * 1.3, rei + frente * 0.6 + Vector3.UP * 2.5, 2.0, Tween.TRANS_CUBIC)
+	await _mover_camera(rei + frente * 13.0 + lado * 3.4 + Vector3.UP * 1.2, rei + frente * 7.2 + Vector3.UP * 2.3, 2.0, Tween.TRANS_CUBIC)
 
 func _ao_rugir() -> void:
 	if _rei.fase != 2 or estado != "lutando":

@@ -61,10 +61,11 @@ func _matar() -> void:
 func test_segunda_fase_em_metade_da_vida() -> bool:
 	await _preparar()
 	await _comecar_luta()
-	_rei.receber_golpe(449, _jogador, false)
-	var ainda_primeira := _rei.vida == 451 and _rei.fase == 1
+	var metade := _rei.vida_maxima / 2
+	_rei.receber_golpe(metade - 1, _jogador, false)
+	var ainda_primeira := _rei.vida == metade + 1 and _rei.fase == 1
 	_rei.receber_golpe(1, _jogador, false)
-	var virou := _rei.vida == 450 and _rei.fase == 2 and _rei.estado == "rugindo" and is_equal_approx(_rei.ritmo, 1.25)
+	var virou := _rei.vida == metade and _rei.fase == 2 and _rei.estado == "rugindo" and is_equal_approx(_rei.ritmo, 1.25)
 	await _avancar(1.0)
 	var chamou_dois := _clareira._reforcos.size() == 2
 	_rei.receber_golpe(100, _jogador, false)
@@ -101,13 +102,13 @@ func test_fugir_recomeca_a_luta() -> bool:
 	await _avancar(1.0)
 	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -40.0)
 	await _avancar(0.1)
-	var voltou := _rei.vida == 900 and _rei.fase == 1 and _rei.estado == "trono" and _clareira.estado == "esperando" and _clareira._reforcos.is_empty()
+	var voltou := _rei.vida == _rei.vida_maxima and _rei.fase == 1 and _rei.estado == "trono" and _clareira.estado == "esperando" and _clareira._reforcos.is_empty()
 	# Cair também devolve a vida, e o recomeço vale como luta nova.
 	await _comecar_luta()
 	_rei.receber_golpe(100, _jogador, false)
 	_jogador.receber_golpe(99999, _rei)
 	await _avancar(0.1)
-	var cair_encerra := _rei.vida == 900 and _clareira.estado == "esperando"
+	var cair_encerra := _rei.vida == _rei.vida_maxima and _clareira.estado == "esperando"
 	await _destruir()
 	return voltou and cair_encerra
 
@@ -122,7 +123,7 @@ func test_volta_ao_dormir() -> bool:
 	Jogo.partida.relogio.dormir_ate("manha")
 	await _avancar(0.1)
 	var coroa := _rei._coroa_caida
-	var resultado := segue_morto and caida and coroa == null and (_rei._pecas["postura"] as Postura).influence == 1.0 and _rei.estado == "trono" and _rei.vida == 900 and _clareira.estado == "esperando"
+	var resultado := segue_morto and caida and coroa == null and (_rei._pecas["postura"] as Postura).influence == 1.0 and _rei.estado == "trono" and _rei.vida == _rei.vida_maxima and _clareira.estado == "esperando"
 	await _destruir()
 	return resultado
 
@@ -177,7 +178,6 @@ func test_aparo_atordoa_por_oito_decimos() -> bool:
 	var resultado := ergueu and _jogador.vida == inteira - 28 and _rei.estado != "atordoado"
 	for nome in ["machadada", "corte"]:
 		_rei._cancelar_golpe()
-		_rei.global_position = _clareira.global_position
 		_rei.rotation.y = PI
 		_jogador.global_position = _rei.global_position + Vector3(0.0, 0.0, -3.0)
 		_jogador.estado = "livre"
@@ -256,7 +256,7 @@ func test_segunda_fase_acaba_com_a_tontura() -> bool:
 	await _comecar_luta()
 	_rei.atordoar(2.0)
 	var tonto := _rei._estrelas != null
-	_rei.receber_golpe(450, _jogador, false)
+	_rei.receber_golpe(_rei.vida_maxima / 2, _jogador, false)
 	await _avancar(0.1)
 	var resultado := tonto and _rei.estado == "rugindo" and _rei._estrelas == null
 	await _destruir()

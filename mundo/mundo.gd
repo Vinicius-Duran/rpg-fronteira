@@ -136,6 +136,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().current_scene != self:
 		return
+	if _jogador and _jogador.estado in ["caido", "assistindo"]:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
 		_partida_guardada = Jogo.partida
 		_espaco_guardado = Jogo.espaco

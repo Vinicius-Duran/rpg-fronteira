@@ -70,7 +70,8 @@ func _espantar_outros() -> void:
 func _recuar_camera(metros: float) -> void:
 	if _tween_braco: # entrou e saiu depressa: a volta parte de onde a ida estava
 		_tween_braco.kill()
-	_tween_braco = create_tween()
+	# O braço da câmera só muda no tique da física: no mesmo passo, os dois andam juntos em qualquer máquina.
+	_tween_braco = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tween_braco.tween_method(_por_recuo, _recuo, metros, 1.0).set_trans(Tween.TRANS_SINE)
 
 func _por_recuo(metros: float) -> void:

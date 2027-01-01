@@ -83,7 +83,7 @@
 		"nome": "Rei Goblin",
 		"chefe": true,
 		"titulo": "Soberano da Clareira",
-		"vida": 900,
+		"vida": 2800,
 		"dano": 30,
 		"xp": 300,
 		"ouro": 150,
