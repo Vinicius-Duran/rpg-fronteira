@@ -119,6 +119,25 @@ func test_teclado_escreve_o_nome_sem_percorrer_a_tela() -> bool:
 	return recusou and no_campo and nome == "wasdeWASDEqr was" and saidas.size() == 1
 
 
+func test_mouse_sobre_o_botao_nao_tira_o_foco_do_nome() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	var saidas := []
+	criacao.terminou.connect(func(p: Dictionary) -> void: saidas.append(p))
+	criacao.ir_para(4)
+	await _arvore().process_frame
+	await _tecla(KEY_P, "P".unicode_at(0))
+	var mouse := InputEventMouseMotion.new()
+	mouse.relative = Vector2.ONE
+	for b: Button in criacao._conteudo.find_children("*", "Button", true, false):
+		b.gui_input.emit(mouse)
+	await _tecla(KEY_E, "e".unicode_at(0))
+	var ok: bool = saidas.is_empty() and criacao.personagem.nome == "Pe"
+	criacao.free()
+	return ok
+
+
 func test_cancelar_nao_toca_no_save() -> bool:
 	_apagar()
 	Jogo.nova(0)
@@ -175,6 +194,14 @@ func _nascer(origem: String) -> Dictionary:
 	for m: Node3D in _arvore().get_nodes_in_group("monstros"):
 		r.perto = minf(r.perto, m.global_position.distance_to(r.onde))
 	await _arvore().process_frame
+	# Deitado, nenhum osso pode ficar dentro do chão.
+	jogador._anim.play("Death01")
+	jogador._anim.seek(jogador._anim.current_animation_length, true)
+	var esqueleto: Skeleton3D = jogador.get_node("Heroi").find_child("Skeleton3D", true, false)
+	r["folga"] = INF
+	for osso in ["J_Bip_C_Head", "J_Bip_C_Chest", "J_Bip_L_Hand", "J_Bip_R_Hand", "J_Bip_L_Foot", "J_Bip_R_Foot"]:
+		var p := esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(osso)).origin
+		r.folga = minf(r.folga, p.y - Mundo.altura_em(p.x, p.z))
 	abertura.pular()
 	for i in 30:
 		await _arvore().physics_frame
@@ -194,6 +221,7 @@ func test_andarilho_nasce_na_mata_e_os_outros_na_estrada() -> bool:
 		ok = ok and r.presa and r.solta and not r.nascendo and r.salvo.get("personagem", {}).get("nome") == "Ana"
 		ok = ok and r.onde.distance_to(r.depois) < 0.5
 		ok = ok and r.capsula.is_equal_approx(Vector3.ONE) and is_equal_approx(r.corpo, 1.06) # altura é só visual
+	ok = ok and mata.folga > 0.0
 	if not ok or mata.ouro != 0 or nobre.ouro != 120:
 		print(mata, nobre)
 	return ok and mata.ouro == 0 and nobre.ouro == 120

@@ -186,6 +186,8 @@
 		"teclas": [["W A S D", "escolhe"], ["E", "confirma"], ["Esc", "volta"]]
 	},
 	"criacao": {
+		"ou": " ou ",
+		"armas_curtas": {"machado": "Machado"},
 		"passos": {
 			"classe": "Classe",
 			"origem": "Origem",
