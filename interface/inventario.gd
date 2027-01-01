@@ -167,3 +167,6 @@ func _input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed("arvore"):
 		get_viewport().set_input_as_handled()
 		trocar_por("res://interface/arvore.tscn")
+	elif evento.is_action_pressed("ficha"):
+		get_viewport().set_input_as_handled()
+		trocar_por("res://interface/ficha.tscn")
