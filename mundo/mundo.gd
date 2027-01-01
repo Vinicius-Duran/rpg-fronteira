@@ -1,19 +1,20 @@
 class_name Mundo
 extends Node3D
 
-## Mundo contínuo: Firstia, a floresta (borda/fundo/clareira) e o ciclo dia/noite.
+## Mundo contínuo: Firstia, os campos, a floresta (borda/fundo/clareira) e o ciclo dia/noite.
 ## Decide o espaço de save ao abrir, guarda/restaura a partida ao alternar com a arena (F4),
 ## calcula em que região um ponto está e leva o herói de volta à pousada na derrota.
 
 signal local_mudou(local: String)
 
 const Z_PORTAO := 40.0
-const Z_FUNDO := 155.0
-const Z_CLAREIRA := 295.0
-const Z_FIM := 350.0
+const Z_FLORESTA := 160.0
+const Z_FUNDO := 270.0
+const Z_CLAREIRA := 400.0
+const Z_FIM := 470.0
 
 const PONTO_PORTAO := Vector3(0.0, 0.0, Z_PORTAO)
-const PONTO_CLAREIRA := Vector3(0.0, 0.0, (Z_CLAREIRA + Z_FIM) / 2.0)
+const PONTO_CLAREIRA := Vector3(0.0, 0.0, 437.0)
 
 const LIMITE_QUEDA := -20.0
 
@@ -31,6 +32,7 @@ var _aviso_sem_salvamento: bool = false
 
 
 func _enter_tree() -> void:
+	add_to_group("mundo") # antes dos filhos: o Grupo pergunta por ele ao nascer
 	if get_tree().current_scene != self:
 		return
 	if _restaurar_guardada():
@@ -112,7 +114,6 @@ func _espaco_para_comecar(espacos_com_arquivo: Array[int]) -> int:
 
 
 func _ready() -> void:
-	add_to_group("mundo")
 	if _jogador:
 		_jogador.caiu.connect(levar_para_pousada)
 		_jogador.global_position = _ponto_pousada().global_position
@@ -175,6 +176,8 @@ func _physics_process(delta: float) -> void:
 func local_de(ponto: Vector3) -> String:
 	if ponto.z < Z_PORTAO:
 		return "firstia"
+	if ponto.z < Z_FLORESTA:
+		return "campos"
 	if ponto.z < Z_FUNDO:
 		return "borda"
 	if ponto.z < Z_CLAREIRA:
@@ -203,9 +206,38 @@ func _ponto_pousada() -> Marker3D:
 const ALTURA_MURO := 6.0
 
 
-## Altura do chão no ponto. Tudo é plano por enquanto; o relevo muda só esta função.
-static func altura_em(_x: float, _z: float) -> float:
-	return 0.0
+# Grade de alturas do lado de fora, calculada por `ferramentas/mundo/assar.gd`. A mesma grade vira a
+# malha e a colisão do terreno: por isso `altura_em` devolve exatamente o chão em que se pisa.
+const PASSO_TERRENO := 2.0
+const COLUNAS_TERRENO := 151
+const LINHAS_TERRENO := 321
+const INICIO_TERRENO := Vector2(-150.0, -130.0)
+const CAMINHO_ALTURAS := "res://mundo/terreno/alturas.res"
+
+static var _alturas := PackedFloat32Array()
+
+
+## Altura do chão no ponto. Zero na cidade, na área de Lycaon e na clareira.
+static func altura_em(x: float, z: float) -> float:
+	if _alturas.is_empty():
+		_alturas = (load(CAMINHO_ALTURAS) as Image).get_data().to_float32_array()
+	return ler_grade(_alturas, x, z)
+
+
+## Interpola uma grade do terreno pelos mesmos triângulos da malha.
+static func ler_grade(grade: PackedFloat32Array, x: float, z: float) -> float:
+	var gx := clampf((x - INICIO_TERRENO.x) / PASSO_TERRENO, 0.0, COLUNAS_TERRENO - 1.001)
+	var gz := clampf((z - INICIO_TERRENO.y) / PASSO_TERRENO, 0.0, LINHAS_TERRENO - 1.001)
+	var k := int(gz) * COLUNAS_TERRENO + int(gx)
+	var fx := gx - int(gx)
+	var fz := gz - int(gz)
+	var b := grade[k + 1]
+	var c := grade[k + COLUNAS_TERRENO]
+	if fx + fz <= 1.0:
+		var a := grade[k]
+		return a + (b - a) * fx + (c - a) * fz
+	var d := grade[k + COLUNAS_TERRENO + 1]
+	return d + (c - d) * (1.0 - fx) + (b - d) * (1.0 - fz)
 
 
 # Camada 2, para os muros sem equivalente visual (SEGMENTOS_INVISIVEIS): o SpringArm3D da câmera
