@@ -56,6 +56,7 @@ var _alturas_patamar := {}
 
 # Uma casa por vértice da grade.
 var alturas := PackedFloat32Array()
+var alturas_do_sorteio := PackedFloat32Array() # antes de nivelar a área de Lycaon; ver assar.gd
 var d_caminho := PackedFloat32Array()
 var d_agua := PackedFloat32Array()
 var d_limite := PackedFloat32Array()
@@ -189,3 +190,8 @@ func calcular() -> void:
 			d_agua[k] = minf(agua.x, maxf(_lago(p), 0.0))
 			d_limite[k] = borda if p.y >= 40.0 else maxf(borda, 1.0)
 			alturas[k] = _altura(p, agua, borda)
+	# Lycaon é comprido: a cauda passa dos 32 m da névoa, e o pé do paredão recua para ela caber.
+	alturas_do_sorteio = alturas.duplicate()
+	for j in LINHAS:
+		for i in COLUNAS:
+			alturas[j * COLUNAS + i] *= smoothstep(38.0, 46.0, (Mundo.INICIO_TERRENO + Vector2(i, j) * PASSO).distance_to(LYCAON))

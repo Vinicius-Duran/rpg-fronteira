@@ -50,7 +50,9 @@ func _fora(relevo: Relevo, p: Vector3) -> String:
 		return ""
 	if p.z < Mundo.Z_PORTAO - 2.5: # a rocha que encosta na muralha tem 2 m de rampa
 		return "atrás da muralha"
-	return "no paredão" if relevo.limite(plano) > FOLGA_PAREDAO else ""
+	# Na área de Lycaon o pé do paredão recua até 38 m do centro.
+	var alem := minf(relevo.limite(plano), plano.distance_to(Relevo.LYCAON) - 38.0)
+	return "no paredão" if alem > FOLGA_PAREDAO else ""
 
 ## Quatro segundos empurrando para `graus` (0 = norte, 90 = leste); devolve o motivo de ter saído.
 func _forcar_saida(jogador: Jogador, relevo: Relevo, inicio: Vector3, graus: float, com_shunpo: bool) -> String:
