@@ -183,7 +183,9 @@ func _montar_ficha() -> void:
 	_fraquezas = _lista(coluna, _textos.fraquezas)
 	var atributos := Tela.coluna_em(coluna, 7)
 	Tela.rotulo(atributos, _textos.atributos, "Rotulo")
-	for nome: String in _dados.atributos:
+	for nome: String in _limites:
+		if _limites[nome].x == _limites[nome].y:
+			continue # nenhuma escolha daqui mexe nele, como o dano das habilidades
 		var linha := Tela.linha_em(atributos, 14)
 		Tela.rotulo(linha, _textos.nomes_atributos[nome]).custom_minimum_size.x = 112.0
 		var barra := Barra.criar(get_theme_color(nome if nome in ["vida", "energia", "folego"] else "texto", "Cores"), Vector2(210.0, 14.0), 10.0)
@@ -238,7 +240,7 @@ func _atualizar_ficha() -> void:
 	if _tween_barras:
 		_tween_barras.kill()
 	_tween_barras = create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUINT)
-	for nome: String in atributos:
+	for nome: String in _barras:
 		_tween_barras.tween_property(_barras[nome], "value", _parte(nome, atributos[nome]), 0.25)
 		var diferenca := roundi((atributos[nome] - 1.0) * 100.0)
 		var numero: Label = _numeros[nome]
