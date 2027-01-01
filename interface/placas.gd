@@ -10,12 +10,9 @@ const FOLGA := 0.45 # acima da cabeça, em metros
 var jogador: Jogador
 var chefe: Node = null # já tem a barra grande
 
-var _caixa := StyleBoxFlat.new()
-
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_caixa.skew.x = Barra.INCLINACAO
 
 
 func _process(_delta: float) -> void:
@@ -35,12 +32,16 @@ func _draw() -> void:
 	if camera == null or not is_instance_valid(jogador):
 		return
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
+		var com_placa := mostra(monstro)
+		var na_mira: bool = monstro == jogador.alvo and monstro.estado != "morto"
+		if not com_placa and not na_mira:
+			continue
 		var topo := monstro.global_position + Vector3.UP * monstro.altura()
 		if camera.is_position_behind(topo):
 			continue
-		if mostra(monstro):
+		if com_placa:
 			_placa(camera.unproject_position(topo + Vector3.UP * FOLGA), monstro)
-		if monstro == jogador.alvo and monstro.estado != "morto":
+		if na_mira:
 			_mira(camera.unproject_position(topo), camera.unproject_position(monstro.global_position))
 
 
@@ -51,11 +52,13 @@ func _placa(onde: Vector2, monstro: Monstro) -> void:
 	var texto := canto + Vector2(0.0, -8.0)
 	draw_string_outline(fonte, texto, nome, HORIZONTAL_ALIGNMENT_CENTER, LARGURA, 18, 7, get_theme_color("tinta", "Cores"))
 	draw_string(fonte, texto, nome, HORIZONTAL_ALIGNMENT_CENTER, LARGURA, 18, get_theme_color("texto", "Cores"))
-	_caixa.bg_color = Color(get_theme_color("tinta", "Cores"), 0.85)
-	draw_style_box(_caixa, Rect2(canto, Vector2(LARGURA, ALTURA_BARRA)).grow(2.0))
-	_caixa.bg_color = get_theme_color("vida", "Cores")
+	# Retângulo inclinado pela transformação: StyleBoxFlat e polígono criam uma malha nova a cada chamada.
+	var altura := Vector2(0.0, ALTURA_BARRA / 2.0)
+	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-Barra.INCLINACAO, 1.0), canto + altura))
+	draw_rect(Rect2(-altura, Vector2(LARGURA, ALTURA_BARRA)).grow(2.0), Color(get_theme_color("tinta", "Cores"), 0.85))
 	var parte := clampf(monstro.vida / float(monstro._dados.vida), 0.0, 1.0)
-	draw_style_box(_caixa, Rect2(canto, Vector2(LARGURA * parte, ALTURA_BARRA)))
+	draw_rect(Rect2(-altura, Vector2(LARGURA * parte, ALTURA_BARRA)), get_theme_color("vida", "Cores"))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 func _mira(topo: Vector2, base: Vector2) -> void:
@@ -66,4 +69,5 @@ func _mira(topo: Vector2, base: Vector2) -> void:
 	for canto: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 		var p := r.position + r.size * canto
 		var para_dentro := Vector2.ONE - canto * 2.0
-		draw_polyline([p + Vector2(0.0, braco * para_dentro.y), p, p + Vector2(braco * para_dentro.x, 0.0)], holo, 3.0, true)
+		for ponta: Vector2 in [Vector2(braco * para_dentro.x, 0.0), Vector2(0.0, braco * para_dentro.y)]:
+			draw_rect(Rect2(p, ponta).abs().grow(1.5), holo)
