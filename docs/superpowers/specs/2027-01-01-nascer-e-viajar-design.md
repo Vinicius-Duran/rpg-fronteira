@@ -68,6 +68,21 @@ Como fica [proposta]:
 - Dez classes, vinte subclasses, em `dados/classes.json`.
 - Armadura em quatro lugares: cabeça, tronco, braços e pernas. Cobre a roupa, serve nos dois corpos e em qualquer peso, aparece no mundo, no inventário e no menu, e soma defesa. Dá para esconder o elmo.
 
+### Raças e pontos de atributo
+
+- **[autor]** Raças com corpo pré-definido: altura, força e o resto.
+- **[autor]** Pontos de atributo como no anime: força, agilidade, vitalidade, armadura.
+- **[autor]** Trocar a roupa toda, e não só a peça de cima.
+
+Como fica [proposta]:
+- Seis raças em `dados/classes.json`: Humano, Elfo, Anão, Povo-Fera, Meio-Gigante e Draconiano. Escolher a raça põe altura, peso, músculos e traços (orelhas, cauda, chifres, escamas, barba); o jogador ajusta a partir daí.
+- Nove atributos, com as siglas do anime: HP, MP, STM, STR, DEX, AGI, TEC, VIT e LUC. São 10 pontos ao nascer (15 para Humano) e 5 por nível, até 30 em cada.
+- Cada arma tem o seu atributo; os outros ajudam um terço no dano. Técnica aumenta as habilidades.
+- Armadura é a soma de vitalidade, classe, raça e peças equipadas, e aparece como número na ficha.
+- Ficha do herói na tecla C. Quem paga para devolver pontos na pousada recebe também os de atributo.
+- Partida antiga recebe os 5 pontos de cada nível que já subiu e não muda até gastá-los.
+- A ordem da criação passa a ser: raça e corpo, classe, origem, atributos, arma, aparência e nome.
+
 ## 5. Armas [proposta]
 
 | Arma | Como luta |
