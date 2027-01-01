@@ -235,7 +235,7 @@ func test_area_de_lycaon_sem_obstaculo() -> bool:
 	var ok := true
 	for a in 48:
 		var d := Vector3(cos(TAU * a / 48.0), 0.0, sin(TAU * a / 48.0))
-		var raio := PhysicsRayQueryParameters3D.create(centro + Vector3.UP, centro + d * 30.0 + Vector3.UP) # o corpo dele passa da beira
+		var raio := PhysicsRayQueryParameters3D.create(centro + Vector3.UP, centro + d * 32.0 + Vector3.UP)
 		ok = ok and espaco.intersect_ray(raio).is_empty()
 	await _destruir(cena["mundo"])
 	return ok

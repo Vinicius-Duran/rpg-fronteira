@@ -41,7 +41,7 @@ func _init(raio: float) -> void:
 		muralha.rings = 1
 		muralha.cap_top = false
 		muralha.cap_bottom = false
-		_camada(muralha, ALTURA / 2.0 - 0.3, ruido, false)
+		_camada(muralha, ALTURA / 2.0 - 0.8, ruido, false)
 	for altura in [0.35, 0.9]:
 		var bruma := PlaneMesh.new()
 		bruma.size = Vector2.ONE * raio * 2.0
@@ -72,6 +72,7 @@ func _camada(malha: Mesh, altura: float, ruido: Texture2D, rasteira: bool) -> vo
 	no.material_override.render_priority = -1 # marca de golpe e rastro dos olhos são pintados por cima
 	no.material_override.set_shader_parameter("ruido", ruido)
 	no.material_override.set_shader_parameter("rasteira", rasteira)
+	no.material_override.set_shader_parameter("raio", _raio)
 	add_child(no)
 	camadas.append(no)
 

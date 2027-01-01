@@ -1,11 +1,11 @@
 class_name NevoaLycaon
 extends EncontroChefe
-## A área de Lycaon: à noite a névoa cerca 25 m do fundo da floresta. Entrar começa a caçada, sair ou
+## A área de Lycaon: à noite a névoa cerca 32 m do fundo da floresta. Entrar começa a caçada, sair ou
 ## cair encerra, e quem aguenta até o fim é reconhecido. O tempo que falta nunca aparece em número:
 ## a treva se fecha, os olhos do lobo ardem mais e a lua só volta no reconhecimento (EscuridaoLycaon).
 ## Instanciada em Floresta/PontoLycaon; tudo é medido a partir daqui.
 
-const RAIO := 25.0
+const RAIO := 32.0
 const DURACAO_SURGIR := 2.5
 # A câmera recua na caçada: ele é grande demais para o enquadramento de sempre.
 const RECUO_CAMERA := 2.8

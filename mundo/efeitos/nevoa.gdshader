@@ -7,6 +7,7 @@ uniform vec4 cor : source_color = vec4(0.10, 0.14, 0.27, 1.0);
 uniform vec4 clara : source_color = vec4(0.30, 0.38, 0.60, 1.0);
 uniform float forca = 1.0;
 uniform bool rasteira = false;
+uniform float raio = 32.0;
 uniform float escuridao = 0.0;
 uniform vec3 heroi;
 varying vec3 mundo;
@@ -17,7 +18,7 @@ void vertex() {
 	local = VERTEX;
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 camera = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	de_fora = step(25.0, length(camera.xz));
+	de_fora = step(raio, length(camera.xz));
 }
 
 void fragment() {
@@ -34,7 +35,7 @@ void fragment() {
 	float claro = smoothstep(0.35, 0.75, n) * 0.8;
 	if (rasteira) {
 		// De raspão o disco viraria um risco no horizonte.
-		corpo = smoothstep(0.03, 0.22, abs(dot(VIEW, NORMAL))) * smoothstep(0.40, 0.75, n) * 0.55 * (1.0 - smoothstep(0.9, 1.0, length(local.xz) / 25.0));
+		corpo = smoothstep(0.03, 0.22, abs(dot(VIEW, NORMAL))) * smoothstep(0.40, 0.75, n) * 0.55 * (1.0 - smoothstep(0.9, 1.0, length(local.xz) / raio));
 		// Na treva a bruma engrossa e engole o chão, menos em volta do herói.
 		corpo = min(corpo * (1.0 + 0.9 * escuridao), 0.9) * mix(1.0, smoothstep(1.5, 9.0, distance(mundo.xz, heroi.xz)), escuridao * 0.8);
 	} else {
