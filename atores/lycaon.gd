@@ -4,8 +4,12 @@ extends Monstro
 ## do jogador, onde quer que ele esteja. Quem começa, encerra e conta o tempo é mundo/nevoa.gd.
 
 ## Quantas vezes o modelo de origem (7,9 m do focinho à cauda, 4 m de altura). Tudo o que é medida do
-## corpo sai daqui; um corpo maior também se mexe mais devagar, na raiz da escala.
+## corpo sai daqui; um corpo maior também se mexe mais devagar, na raiz da escala. A perna precisa
+## ter ao menos 1/0,8 da altura do herói (test_lycaon_gigante.gd).
 const ESCALA := 3.0
+## Os metros e segundos de dados/monstros.json valem para este tamanho; em outro, acompanham.
+const ESCALA_DOS_DADOS := 3.0
+const AJUSTE := ESCALA / ESCALA_DOS_DADOS
 const LENTO := sqrt(ESCALA)
 
 const FRACAO_MIRANDO := 0.3 # depois disto a direção do golpe não muda mais: é a hora de sair
@@ -68,6 +72,7 @@ func _ready() -> void:
 	_colisao.shape = capsula
 	_colisao.position *= ESCALA
 	super._ready()
+	_dados = _na_escala(_dados)
 	_poca = Efeitos._chapa(self, preload("res://mundo/efeitos/sombra.gdshader"), Vector2.ONE * 4.65 * ESCALA)
 	if sombra:
 		_poca.material_override.set_shader_parameter("olho", CorpoLobo.COR_CLONE)
@@ -77,6 +82,20 @@ func _ready() -> void:
 	_anim.get_animation("WolfArmature|Idle").loop_mode = Animation.LOOP_LINEAR
 	desaparecer()
 	golpeou.connect(func(_nome: String) -> void: Som.tocar("lycaon_ataque", global_position))
+
+## O herói não anda mais depressa porque o lobo cresceu: o aviso de cada golpe aumenta tanto quanto a marca.
+static func _na_escala(dados: Dictionary) -> Dictionary:
+	dados = dados.duplicate(true)
+	for parte: Dictionary in [dados] + (dados["golpes"] as Dictionary).values():
+		for chave in ["alcance", "raio_espreita", "altura", "avanco", "preparacao", "voo"]:
+			if parte.has(chave):
+				parte[chave] *= AJUSTE
+		for chave in ["velocidade", "recuperacao"]:
+			if parte.has(chave):
+				parte[chave] *= sqrt(AJUSTE)
+		if parte.has("tamanho"):
+			parte["tamanho"] = parte["tamanho"].map(func(metros: float) -> float: return metros * AJUSTE)
+	return dados
 
 func _montar_aparencia() -> void:
 	corpo = CorpoLobo.vestir(self, _visual, ESCALA, sombra)

@@ -9,7 +9,8 @@ extends EncontroChefe
 const RAIO := 32.0
 const DURACAO_SURGIR := 2.5
 # A câmera recua na caçada: ele é grande demais para o enquadramento de sempre.
-const RECUO_CAMERA := 6.0
+const RECUO_CAMERA := 2.0 * Lycaon.ESCALA
+const M := Lycaon.AJUSTE # as cenas foram enquadradas no tamanho dos dados
 const COR_LYCAON := Color(0.45, 0.65, 1.0)
 
 var estado: String = "esperando" # esperando, chegando, cacando, dividindo, despedindo, encerrado
@@ -127,18 +128,18 @@ func _apresentar(direcao: Vector3) -> void:
 	var heroi := _pes_do_jogador()
 	var lado := direcao.cross(Vector3.UP)
 	_virar_heroi(lycaon.global_position)
-	lycaon.andar_ate(heroi + direcao * 19.0, 5.0)
-	_abrir_cena(heroi - direcao * 3.2 + lado * 1.1 + Vector3.UP * 1.0, heroi + direcao * 16.0 + Vector3.UP * 5.0, 56.0)
-	await _mover_camera(heroi - direcao * 2.6 + lado * 1.3 + Vector3.UP * 0.8, heroi + direcao * 12.0 + Vector3.UP * 5.5, 2.6)
+	lycaon.andar_ate(heroi + direcao * 19.0 * M, 5.0)
+	_abrir_cena(heroi - direcao * 3.2 + lado * 1.1 + Vector3.UP * 1.0, heroi + direcao * 16.0 * M + Vector3.UP * 5.0 * M, 56.0)
+	await _mover_camera(heroi - direcao * 2.6 + lado * 1.3 + Vector3.UP * 0.8, heroi + direcao * 12.0 * M + Vector3.UP * 5.5 * M, 2.6)
 	if estado != "chegando":
 		return
-	_abrir_cena(heroi + direcao * 4.0 + lado * 12.0 + Vector3.UP * 1.0, lycaon.global_position + Vector3.UP * 5.5 - direcao * 6.0, 62.0)
+	_abrir_cena(heroi + direcao * 4.0 * M + lado * 12.0 * M + Vector3.UP * 1.0 * M, lycaon.global_position + Vector3.UP * 5.5 * M - direcao * 6.0 * M, 62.0)
 	lycaon.corpo.ir("uivar", 0.5)
 	Som.tocar("lycaon_uivo", lycaon.global_position)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["titulo"], 2.6, COR_LYCAON)
 	Efeitos.onda(self, lycaon.global_position, 30.0, COR_LYCAON, 1.0)
 	_tremer(3.0)
-	await _mover_camera(heroi + direcao * 3.0 + lado * 13.0 + Vector3.UP * 1.2, lycaon.global_position + Vector3.UP * 6.0 - direcao * 6.0, 2.2, Tween.TRANS_CUBIC)
+	await _mover_camera(heroi + direcao * 3.0 * M + lado * 13.0 * M + Vector3.UP * 1.2 * M, lycaon.global_position + Vector3.UP * 6.0 * M - direcao * 6.0 * M, 2.2, Tween.TRANS_CUBIC)
 
 func _criar_clone() -> Lycaon:
 	var novo: Lycaon = preload("res://atores/lycaon.tscn").instantiate()
@@ -163,7 +164,7 @@ func _dividir() -> void:
 	if com_cena:
 		estado = "dividindo"
 		_virar_heroi(lycaon.global_position)
-		_abrir_cena(heroi - direcao * maxf(21.0 - longe, 3.0) - lado * 2.0 + Vector3.UP * 1.2, lycaon.global_position + Vector3.UP * 7.0, 66.0)
+		_abrir_cena(heroi - direcao * maxf(21.0 * M - longe, 3.0) - lado * 2.0 + Vector3.UP * 1.2, lycaon.global_position + Vector3.UP * 7.0 * M, 66.0)
 		lycaon.rotation.y = atan2(-direcao.x, -direcao.z) # o corte da câmera esconde o giro
 	lycaon.assistir()
 	lycaon.andar_ate(lycaon.global_position - direcao * 2.0, 1.5)
@@ -174,10 +175,10 @@ func _dividir() -> void:
 	clone.aparecer(lycaon.global_position)
 	clone.rotation.y = lycaon.rotation.y
 	clone.corpo.ir("espreita", 0.6)
-	clone.andar_ate(lycaon.global_position + lado * 14.0 - direcao * 6.0, 7.0)
+	clone.andar_ate(lycaon.global_position + lado * 14.0 * M - direcao * 6.0 * M, 7.0)
 	clone.create_tween().tween_method(clone.corpo.solidez, 0.0, CorpoLobo.SOLIDEZ_CLONE, 1.2)
 	if com_cena:
-		await _mover_camera(heroi - direcao * maxf(25.0 - longe, 4.0) + lado * 3.0 + Vector3.UP * 1.6, lycaon.global_position + lado * 8.0 + Vector3.UP * 6.0, 2.8)
+		await _mover_camera(heroi - direcao * maxf(25.0 * M - longe, 4.0) + lado * 3.0 + Vector3.UP * 1.6, lycaon.global_position + lado * 8.0 * M + Vector3.UP * 6.0 * M, 2.8)
 		await _fechar_cena()
 	else:
 		await get_tree().create_timer(2.2, false, true).timeout
@@ -215,30 +216,30 @@ func _reconhecer() -> void:
 	direcao = direcao.normalized() if direcao.length() > 1.0 else Vector3.BACK
 	var lado := direcao.cross(Vector3.UP)
 	# O corte da câmera esconde a troca de lugar.
-	lycaon.global_position = heroi + direcao * 30.0
+	lycaon.global_position = heroi + direcao * 30.0 * M
 	lycaon.rotation.y = atan2(-direcao.x, -direcao.z)
 	lycaon.corpo.ir("altiva", 0.0)
 	lycaon.corpo.olhar = heroi + Vector3.UP * 1.5
-	lycaon.andar_ate(heroi + direcao * 15.5, 5.0)
+	lycaon.andar_ate(heroi + direcao * 15.5 * M, 5.0)
 	_virar_heroi(lycaon.global_position)
-	_abrir_cena(heroi - direcao * 3.4 - lado * 1.2 + Vector3.UP * 0.9, heroi + direcao * 16.0 + Vector3.UP * 5.0, 64.0)
-	await _mover_camera(heroi - direcao * 2.6 - lado * 1.5 + Vector3.UP * 1.0, heroi + direcao * 12.0 + Vector3.UP * 7.0, 3.2)
+	_abrir_cena(heroi - direcao * 3.4 - lado * 1.2 + Vector3.UP * 0.9, heroi + direcao * 16.0 * M + Vector3.UP * 5.0 * M, 64.0)
+	await _mover_camera(heroi - direcao * 2.6 - lado * 1.5 + Vector3.UP * 1.0, heroi + direcao * 12.0 * M + Vector3.UP * 7.0 * M, 3.2)
 	# Frente a frente, de perfil: os olhos passam do vermelho ao azul enquanto a cabeça desce.
-	var meio := heroi + direcao * 7.0
-	_abrir_cena(meio + lado * 19.0 + Vector3.UP * 2.0, meio + direcao * 2.0 + Vector3.UP * 6.0, 56.0)
+	var meio := heroi + direcao * 7.0 * M
+	_abrir_cena(meio + lado * 19.0 * M + Vector3.UP * 2.0 * M, meio + direcao * 2.0 * M + Vector3.UP * 6.0 * M, 56.0)
 	lycaon.corpo.olhar = null
 	lycaon.corpo.ir("reverencia", 1.3)
 	create_tween().tween_method(lycaon.corpo.cor_dos_olhos, CorpoLobo.COR_CACA, CorpoLobo.COR_PAZ, 1.4)
-	await _mover_camera(meio + lado * 15.0 + Vector3.UP * 1.6, meio + Vector3.UP * 4.2, 2.8)
+	await _mover_camera(meio + lado * 15.0 * M + Vector3.UP * 1.6 * M, meio + Vector3.UP * 4.2 * M, 2.8)
 	lycaon.corpo.ir("uivar", 0.7)
 	Som.tocar("lycaon_uivo", lycaon.global_position)
-	_abrir_cena(heroi - lado * 11.0 - direcao * 4.0 + Vector3.UP * 0.8, heroi + direcao * 8.0 + Vector3.UP * 5.5, 64.0)
+	_abrir_cena(heroi - lado * 11.0 * M - direcao * 4.0 * M + Vector3.UP * 0.8 * M, heroi + direcao * 8.0 * M + Vector3.UP * 5.5 * M, 64.0)
 	_cartaz(lycaon._dados["nome"], lycaon._dados["reconhece"], 3.0, COR_LYCAON)
 	create_tween().tween_property(self, "_dissipar", 1.0, 2.4)
 	for i in 3:
 		Efeitos.onda(self, lycaon.global_position, 26.0 + 8.0 * i, COR_LYCAON, 1.0 + 0.3 * i)
 	_tremer(4.0)
-	await _mover_camera(heroi - lado * 12.5 - direcao * 5.0 + Vector3.UP * 0.9, heroi + direcao * 8.5 + Vector3.UP * 6.0, 2.8)
+	await _mover_camera(heroi - lado * 12.5 * M - direcao * 5.0 * M + Vector3.UP * 0.9 * M, heroi + direcao * 8.5 * M + Vector3.UP * 6.0 * M, 2.8)
 	lycaon.corpo.ir("neutra", 0.6)
 	lycaon.ir_embora()
 	await get_tree().create_timer(0.9, false).timeout
