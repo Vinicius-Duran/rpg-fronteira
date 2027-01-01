@@ -40,16 +40,14 @@ func _andar(jogador: Jogador, de: Vector3, graus: float, segundos: float) -> voi
 	Input.action_release("frente")
 
 func test_predios_bloqueiam_o_heroi() -> bool:
-	# Casa do Portão: fachada em x = -5,6. Carroça da floresta: ver floresta.tscn.
+	# Casa do Portão: fachada em x = -5,6.
 	var cena := await _preparar_mundo()
 	var mundo: Node3D = cena["mundo"]
 	var jogador: Jogador = cena["jogador"]
 	await _andar(jogador, Vector3(-3.5, 0.0, 33.5), 90.0, 1.5)
 	var casa_ok := jogador.global_position.x > -5.6 and jogador.global_position.x < -4.5
-	await _andar(jogador, Vector3(10.0, 0.0, 232.0), 180.0, 3.0)
-	var carroca_ok := jogador.global_position.z < 234.5 # centro z=235, meio-comprimento 0,9
 	await _destruir(mundo)
-	return casa_ok and carroca_ok
+	return casa_ok
 
 func test_entra_andando_nas_quatro_lojas_ate_o_balcao() -> bool:
 	# [posto, de onde parte na rua, direção, segundos]

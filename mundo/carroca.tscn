@@ -1,58 +1,30 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://mundo/carroca.gd" id="1_carroca"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_madeira"]
-albedo_color = Color(0.35, 0.22, 0.12, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_corpo"]
-material = SubResource("StandardMaterial3D_madeira")
-size = Vector3(1.6, 0.6, 0.9)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_roda"]
-material = SubResource("StandardMaterial3D_madeira")
-top_radius = 0.35
-bottom_radius = 0.35
-height = 0.12
+[ext_resource type="PackedScene" path="res://modelos/vila/Prop_Wagon.gltf" id="2_modelo"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_area"]
-size = Vector3(3.0, 2.0, 2.5)
+size = Vector3(7, 3, 7)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_corpo"]
-size = Vector3(2.0, 1.0, 1.8)
+size = Vector3(1.9, 1.5, 2.8)
 
 [node name="Carroca" type="Node3D"]
 script = ExtResource("1_carroca")
 
-[node name="StaticBody3D" type="StaticBody3D" parent="."]
+[node name="Tombada" type="Node3D" parent="."]
+transform = Transform3D(0.5, -0.8660254, 0, 0.8660254, 0.5, 0, 0, 0, 1, 0.2, 0.75, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
-position = Vector3(0, 0.5, 0)
+[node name="Modelo" parent="Tombada" instance=ExtResource("2_modelo")]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Tombada"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Tombada/StaticBody3D"]
+position = Vector3(0, 0.75, -0.4)
 shape = SubResource("BoxShape3D_corpo")
 
-[node name="Corpo" type="MeshInstance3D" parent="."]
-rotation = Vector3(0, 0, -0.15)
-position = Vector3(0, 0.55, 0)
-mesh = SubResource("BoxMesh_corpo")
-
-[node name="RodaA" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.6, 0.35, 0.5)
-mesh = SubResource("CylinderMesh_roda")
-
-[node name="RodaB" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.6, 0.35, -0.5)
-mesh = SubResource("CylinderMesh_roda")
-
-[node name="RodaC" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.6, 0.35, 0.5)
-mesh = SubResource("CylinderMesh_roda")
-
-[node name="RodaD" type="MeshInstance3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.6, 0.35, -0.5)
-mesh = SubResource("CylinderMesh_roda")
-
 [node name="Area3D" type="Area3D" parent="."]
-position = Vector3(0, 0.5, 0)
+position = Vector3(0, 1, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
 shape = SubResource("BoxShape3D_area")
