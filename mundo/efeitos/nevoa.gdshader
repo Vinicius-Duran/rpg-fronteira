@@ -8,6 +8,7 @@ uniform vec4 clara : source_color = vec4(0.30, 0.38, 0.60, 1.0);
 uniform float forca = 1.0;
 uniform bool rasteira = false;
 uniform float raio = 32.0;
+uniform float altura = 24.0;
 uniform float escuridao = 0.0;
 uniform vec3 heroi;
 varying vec3 mundo;
@@ -39,11 +40,11 @@ void fragment() {
 		// Na treva a bruma engrossa e engole o chão, menos em volta do herói.
 		corpo = min(corpo * (1.0 + 0.9 * escuridao), 0.9) * mix(1.0, smoothstep(1.5, 9.0, distance(mundo.xz, heroi.xz)), escuridao * 0.8);
 	} else {
-		float alto = local.y / 18.0 + 0.5; // 0 no chão, 1 no topo
+		float alto = local.y / altura + 0.5; // 0 no chão, 1 no topo
 		corpo = 1.0 - smoothstep(0.30, 1.0, alto + (n - 0.5) * 1.1);
 		// Na treva ela sobe inteira e só guarda luz junto do chão.
 		corpo = mix(corpo, 1.0 - smoothstep(0.75, 1.0, alto), escuridao);
-		claro = mix(claro, (0.22 + claro) * (1.0 - smoothstep(0.0, 0.65, alto)), escuridao);
+		claro = mix(claro, (0.22 + claro) * (1.0 - smoothstep(0.1, 0.95, alto)), escuridao);
 	}
 	float z = texture(fundo, SCREEN_UV).r;
 	vec4 atras = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);

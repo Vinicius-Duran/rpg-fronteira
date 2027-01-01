@@ -99,18 +99,16 @@ func test_fecha_aos_poucos_e_so_afunda() -> bool:
 func test_clone_da_um_passo_a_mais() -> bool:
 	await _preparar()
 	await _cacar()
-	_nevoa.encontro.tempo = 60.0
+	_nevoa.encontro.tempo = 50.0 # antes da hora do clone: aqui só interessa o sinal
 	await _avancar(2.0)
 	var antes := _ceu.escuridao
-	var clone: Lycaon = load("res://atores/lycaon.tscn").instantiate()
-	_cena.add_child(clone)
-	_nevoa.clone = clone
+	_nevoa.dividido = true
 	await _avancar(1.0)
 	var depois := _ceu.escuridao
-	var arde := clone.corpo._olhos.albedo_color == _nevoa.lycaon.corpo._olhos.albedo_color
-	clone.free()
+	var distinto := _nevoa.clone.corpo._olhos.albedo_color != _nevoa.lycaon.corpo._olhos.albedo_color
+	_nevoa.dividido = false
 	await _avancar(1.0)
-	var ok := depois > antes + 0.05 and arde and _ceu.escuridao < depois
+	var ok := depois > antes + 0.05 and distinto and _ceu.escuridao < depois
 	await _destruir()
 	return ok
 

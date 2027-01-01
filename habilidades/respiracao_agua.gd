@@ -75,8 +75,9 @@ func _acertar() -> void:
 	for monstro in _jogador.get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto":
 			continue
-		if _jogador.global_position.distance_to(monstro.global_position) > alcance:
+		var onde: Vector3 = monstro.ponto_perto(_jogador.global_position)
+		if _jogador.global_position.distance_to(onde) > alcance:
 			continue
-		if not _jogador.no_arco_frontal(monstro.global_position, arco):
+		if not _jogador.no_arco_frontal(onde, arco):
 			continue
 		_jogador.ferir(monstro, _jogador.calcular_dano(mult), false, Espada.COR_AGUA)

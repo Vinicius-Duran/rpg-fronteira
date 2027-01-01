@@ -262,6 +262,10 @@ func altura() -> float:
 func raio() -> float:
 	return (_colisao.shape as CapsuleShape3D).radius
 
+## Onde a espada de quem está em "de" encontra o corpo. Só um corpo enorme difere do próprio centro.
+func ponto_perto(_de: Vector3) -> Vector3:
+	return global_position
+
 ## Interrompe o golpe em curso e devolve a vaga de ataque aos outros.
 func _largar_ataque() -> void:
 	if estado in ["preparando", "atacando"]:
