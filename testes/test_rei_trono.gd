@@ -61,3 +61,71 @@ func test_cai_para_tras() -> bool:
 		print("cabeça em ", cabeca, " frente ", rei.global_basis.z)
 	await _base._destruir()
 	return resultado
+
+## Na luta ele gira atrás do herói; a tentativa seguinte começa de frente outra vez.
+func test_segunda_tentativa_salta_para_a_frente() -> bool:
+	await _base._preparar()
+	var rei: ReiGoblin = _base._rei
+	var resultado := true
+	for fim in ["cair", "fugir"]:
+		_base._jogador.global_position = Vector3(0.0, 0.0, -14.0)
+		await _base._avancar(0.1)
+		rei.lutar()
+		rei._espera = 999.0
+		_base._jogador.invulneravel = true
+		_base._jogador.global_position = Vector3(0.0, 0.0, 12.0)
+		await _base._avancar(1.5)
+		var girou := rei.global_basis.z.z > 0.5
+		_base._jogador.global_position = Vector3(0.0, 0.0, -40.0)
+		if fim == "cair":
+			_base._jogador.caiu.emit()
+		await _base._avancar(0.3)
+		_base._jogador.global_position = Vector3(0.0, 0.0, -14.0)
+		await _base._avancar(1.0)
+		var em := rei.global_position
+		if not girou or em.z > -6.5 or absf(em.x) > 0.1:
+			print("depois de ", fim, ": girou ", girou, " pousou em ", em)
+			resultado = false
+		_base._jogador.global_position = Vector3(0.0, 0.0, -40.0)
+		await _base._avancar(0.3)
+	await _base._destruir()
+	return resultado
+
+func test_da_a_volta_no_trono_ate_o_heroi() -> bool:
+	await _base._preparar()
+	# Malha plana e sem o trono, como a da floresta.
+	var malha := NavigationMesh.new()
+	malha.vertices = PackedVector3Array([Vector3(-20, 0, -20), Vector3(20, 0, -20), Vector3(20, 0, 20), Vector3(-20, 0, 20)])
+	malha.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	var regiao := NavigationRegion3D.new()
+	regiao.navigation_mesh = malha
+	_base._cena.add_child(regiao)
+	await _base._comecar_luta()
+	var rei: ReiGoblin = _base._rei
+	rei._dados["velocidade"] = 3.4
+	var resultado := true
+	for x in [0.0, 1.2, -1.2]:
+		_base._jogador.global_position = Vector3(x, 0.0, 2.9)
+		rei.global_position = Vector3(0.0, 0.0, -1.8)
+		await _base._avancar(4.0)
+		var distancia := rei.global_position.distance_to(_base._jogador.global_position)
+		if distancia > 3.0:
+			print("herói em ", _base._jogador.global_position, " rei preso em ", rei.global_position)
+			resultado = false
+	await _base._destruir()
+	return resultado
+
+## Em cima do trono não há lugar onde nenhum golpe do rei alcance.
+func test_ninguem_fica_em_cima_do_encosto() -> bool:
+	await _base._preparar()
+	var jogador: Jogador = _base._jogador
+	var resultado := true
+	for z in [-0.4, 0.3, 1.0, 1.65, 2.0]:
+		jogador.velocity = Vector3.ZERO
+		jogador.global_position = Vector3(0.0, 5.0, z)
+		await _base._avancar(1.5)
+		if jogador.is_on_floor() and jogador.global_position.y > 1.5:
+			print("parou em ", jogador.global_position)
+			resultado = false
+	await _base._destruir()
+	return resultado

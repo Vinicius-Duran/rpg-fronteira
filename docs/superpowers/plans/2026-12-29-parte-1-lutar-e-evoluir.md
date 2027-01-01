@@ -49,7 +49,7 @@ Calculados por script e ajustáveis depois que o autor jogar. Dano: `round(round
 | coelho | 30 | 8 | 10 | 3 | 3 (nível 1, espada 1) |
 | goblin | 55 | 12 | 20 | 6 | 5 (nível 1, espada 1); 3 (nível 4, espada 2) |
 | bruto | 160 | 28 | 45 | 15 | 7 (nível 5, espada 2); 5 (nível 8, espada 3) |
-| rei_goblin | 900 | 30 | 300 | 150 | 23 (nível 8, espada 3) |
+| rei_goblin | 2800 | 30 | 300 | 150 | 71 (nível 8, espada 3) |
 | lycaon | não morre | 45 | 0 | 0 | derruba o jogador em 5 golpes no nível 8 |
 
 - **Espadas:** dano 12, 18 e 26; preço 0, 120 e 350. **Poção:** 15 de ouro, cura 50. **Devolver pontos:** 100.

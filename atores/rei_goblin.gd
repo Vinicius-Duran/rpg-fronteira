@@ -19,6 +19,8 @@ const DURACAO_RUGIDO := 2.2
 const INSTANTE_GRITO := 0.75
 const DURACAO_DESCIDA_DO_TRONO := 0.6 # antes do grito, que sai com ele já no chão
 const FRENTE_DO_TRONO := 7.0
+const FRENTE_MAXIMA := 12.0
+const LADO_DO_TRONO := 3.0 # por onde ele dá a volta: meia largura do trono mais o corpo dele
 const TORCAO_GIRO := deg_to_rad(85.0)
 const ANGULO_COSTAS := deg_to_rad(110.0)
 const COR_LAMINA_CALMA := Color(1.0, 0.85, 0.6)
@@ -51,6 +53,7 @@ var _machado_apoiado: MeshInstance3D
 var _rastro: Rastro
 var _aura: CPUParticles3D
 var _descida: Tween
+var _giro_de_origem: float
 
 ## O corpo sólido do trono (mundo/trono_rei.gd), que ele só atravessa enquanto está sentado.
 var trono: PhysicsBody3D
@@ -58,6 +61,7 @@ var _luz_furia: OmniLight3D
 
 func _ready() -> void:
 	super._ready()
+	_giro_de_origem = rotation.y
 	golpeou.connect(func(_nome: String) -> void: Som.tocar("rei_goblin_ataque", global_position))
 	rugiu.connect(func() -> void: Som.tocar("rei_goblin_rugido", global_position))
 	_vestir()
@@ -78,8 +82,8 @@ func _vestir() -> void:
 	_machado_apoiado.rotation_degrees = Vector3(168.0, 25.0, 6.0)
 	_machado_apoiado.top_level = true
 	# Colado na câmera o machado some aos poucos, para não tapar a luta.
-	_machado.visibility_range_begin = 5.0
-	_machado.visibility_range_begin_margin = 2.0
+	_machado.visibility_range_begin = 2.5
+	_machado.visibility_range_begin_margin = 3.0
 	_machado.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	var ouro := Color(0.96, 0.72, 0.22)
 	_coroa = AparenciaGoblin.peca(_pecas["cabeca"], Malhas.coroa(Vector2(0.50, 0.48), 0.15, 0.36), ouro, Vector3(0.0, 0.70, 0.02), Vector3(-7.0, 0.0, 3.0))
@@ -155,6 +159,7 @@ func recomecar() -> void:
 	if trono:
 		add_collision_exception_with(trono)
 	global_position = _origem
+	rotation.y = _giro_de_origem
 	velocity = Vector3.ZERO
 	_colisao.disabled = false
 	set_physics_process(true)
@@ -191,11 +196,13 @@ func rugir() -> void:
 	_anim.speed_scale = 1.0
 	_tocar_animacao("Spellcast_Raise")
 
-## A luta é no meio da clareira: ele salta para longe do trono e não cai em cima do jogador.
+## A luta é no meio da clareira: dos dois pontos à frente do trono, ele salta para o mais longe do jogador.
+## Na cena de entrada o jogador está parado na borda e a câmera espera o salto curto.
 func _descer_do_trono() -> void:
 	var ponto := _origem + global_basis.z * FRENTE_DO_TRONO
-	if _jogador and _jogador.global_position.distance_to(ponto) < 3.5:
-		ponto += global_basis.z * 5.0
+	var longe := _origem + global_basis.z * FRENTE_MAXIMA
+	if _jogador and _jogador.estado != "assistindo" and _jogador.global_position.distance_to(longe) > _jogador.global_position.distance_to(ponto):
+		ponto = longe
 	_descida = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_descida.tween_method(func(t: float) -> void:
 		global_position = _origem.lerp(ponto, t) + Vector3.UP * 10.0 * t * (1.0 - t), 0.0, 1.0, DURACAO_DESCIDA_DO_TRONO)
@@ -263,7 +270,7 @@ func _processar_perseguindo(delta: float) -> void:
 		_anim.speed_scale = ritmo
 		_tocar_animacao("Idle", true)
 		return
-	_mover_para(_jogador.global_position)
+	_mover_para(_contorno_do_trono(_jogador.global_position))
 	_anim.speed_scale = 1.1 * ritmo * fator_velocidade
 	_tempo_passo += delta * ritmo
 	if _tempo_passo >= 0.5:
@@ -271,6 +278,15 @@ func _processar_perseguindo(delta: float) -> void:
 		Efeitos.poeira(get_parent(), global_position, 0.9, 5)
 		if distancia < 9.0:
 			_tremer(0.5)
+
+## O trono não está na malha de rotas: com ele no meio do caminho, o rei sai pelo lado e só depois segue.
+func _contorno_do_trono(alvo: Vector3) -> Vector3:
+	if trono == null or raio_no_cenario(self, global_position + Vector3.UP * 0.5, alvo + Vector3.UP * 0.5).get("collider") != trono:
+		return alvo
+	var aqui := trono.to_local(global_position)
+	var la := trono.to_local(alvo)
+	var lado := 1.0 if (aqui.x if absf(aqui.x) > 0.3 else la.x) >= 0.0 else -1.0
+	return trono.to_global(Vector3(lado * LADO_DO_TRONO, 0.0, la.z))
 
 ## Longe, investe; pelas costas, gira; de frente, segue a ordem das sequências da fase.
 func _escolher(distancia: float) -> Array:

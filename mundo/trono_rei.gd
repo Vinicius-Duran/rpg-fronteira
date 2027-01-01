@@ -33,13 +33,19 @@ func _trono() -> void:
 		var alto := 3.9 - absf(i - 3) * 0.42
 		AparenciaGoblin.peca(self, Malhas.tubo([Vector3(x, 0.0, 1.5), Vector3(x * 1.15, alto * 0.8, 1.6), Vector3(x * 1.3, alto, 1.65)],
 			[Vector2(0.19, 0.16), Vector2(0.16, 0.14), Vector2.ZERO], Vector3.RIGHT, 6), COR_MADEIRA.lightened(0.05 * (i % 3)))
+	_solido(Vector3(3.6, 1.0, 1.6), 0.15) # assento
+	_solido(Vector3(3.6, 3.6, 1.0), 1.45) # encosto
+	add_child(corpo)
+	# Parede invisível sobre o encosto: lá em cima nenhum golpe do rei alcançaria.
+	Mundo.muro_invisivel(self, Vector2(-1.8, 1.45), Vector2(1.8, 1.45), 12.0)
+
+func _solido(tamanho: Vector3, z: float) -> void:
 	var colisao := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(3.6, 3.6, 2.6)
+	caixa.size = tamanho
 	colisao.shape = caixa
-	colisao.position = Vector3(0.0, 1.8, 0.65)
+	colisao.position = Vector3(0.0, tamanho.y / 2.0, z)
 	corpo.add_child(colisao)
-	add_child(corpo)
 
 func _estandarte(lado: float) -> void:
 	var x := lado * 3.1
