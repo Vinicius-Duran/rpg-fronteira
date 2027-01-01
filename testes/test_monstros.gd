@@ -112,6 +112,22 @@ func test_monstro_dorme_longe_e_acorda_sem_perseguir_direto() -> bool:
 	await _destruir(cena["arena"])
 	return resultado
 
+func test_golpe_de_longe_acorda_a_animacao() -> bool:
+	# Dormindo, o esqueleto inteiro para junto com a animação; morto por uma habilidade a mais de 25 m,
+	# o goblin tem de cair em vez de continuar de pé.
+	var cena := await _preparar()
+	var goblin: Monstro = cena["goblin"]
+	goblin.estado = "parado"
+	cena["jogador"].global_position = goblin.global_position + Vector3(Monstro.DISTANCIA_SONO + 5.0, 0.0, 0.0)
+	await _avancar(0.1)
+	var esqueleto := goblin._visual.find_child("Skeleton3D", true, false)
+	var dormiu := not goblin._anim.active and not esqueleto.can_process()
+	goblin.receber_golpe(goblin.vida, cena["jogador"], true)
+	await _avancar(0.1)
+	var caiu := goblin._anim.active and esqueleto.can_process() and goblin._anim.current_animation == "Death_A"
+	await _destruir(cena["arena"])
+	return dormiu and caiu
+
 func test_bruto_nao_e_interrompido() -> bool:
 	var cena := await _preparar()
 	var jogador: Jogador = cena["jogador"]
