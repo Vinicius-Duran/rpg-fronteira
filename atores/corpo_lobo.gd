@@ -14,8 +14,8 @@ const GALOPE := [0.0, 0.14, 0.5, 0.64]
 const VELOCIDADE_GALOPE := Vector2(3.8, 6.0) # onde o passo começa e termina de virar galope
 const COR_CACA := Color(1.0, 0.16, 0.08)
 const COR_PAZ := Color(0.25, 0.62, 1.0)
-const COR_CLONE := Color(0.10, 0.14, 0.24) # sem brilho: o que separa o clone do caçador de longe
-const SOLIDEZ_CLONE := 0.6
+const COR_CLONE := Color(0.22, 0.30, 0.46) # sem brilho: o que separa o clone do caçador de longe
+const SOLIDEZ_CLONE := 0.7
 
 ## Medidas do lobo de origem (Lycaon.ESCALA aumenta tudo junto) e graus. "baixo"/"frente" movem o tronco; "inclinar" positivo abaixa o focinho; "patas"
 ## é [dianteiras, traseiras] como (frente, alto) e só vale na medida de "solto" (0 = no chão).
@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 	var t := smoothstep(0.0, 1.0, _tempo_pose / _duracao_pose) if _duracao_pose > 0.0 else 1.0
 	for canal in _atual:
 		_atual[canal] = lerp(_de[canal], _para[canal], t)
-	_andar(delta)
+	_andar(delta / ritmo) # a velocidade já chega com o ritmo
 	_dobrar(delta)
 
 ## Avança o ciclo do passo na medida do chão percorrido.
@@ -142,13 +142,12 @@ func _andar(delta: float) -> void:
 	var apoio := lerpf(0.62, 0.36, galope)
 	if _passada > 0.01:
 		_fase = fposmod(_fase + delta * _rapidez * apoio / (2.0 * maxf(_passada, 0.2)), 1.0)
-	var rumo := plana.normalized() if plana.length() > 0.3 else Vector3.ZERO
 	var alto := lerpf(0.3, 0.55, galope) * smoothstep(0.15, 0.8, _rapidez)
 	for i in PATAS.size():
 		var u := fposmod(_fase + lerpf(PASSO[i], GALOPE[i], galope), 1.0)
-		# Girando no lugar, dianteiras e traseiras pisam para lados opostos.
-		var direcao := rumo if rumo != Vector3.ZERO else Vector3.RIGHT * signf(giro) * (1.0 if i < 2 else -1.0)
 		var pisada := _descanso[i]
+		# O chão passa debaixo de cada pata conforme o corpo anda e gira: longe do meio, o giro pesa mais.
+		var direcao := (plana + Vector3.UP.cross(pisada) * giro) / maxf(_rapidez, 0.3)
 		if u < apoio:
 			pisada += direcao * lerpf(_passada, -_passada, u / apoio)
 		else:

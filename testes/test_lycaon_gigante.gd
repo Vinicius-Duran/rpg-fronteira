@@ -260,3 +260,35 @@ func test_espada_e_mira_alcancam_o_corpo() -> bool:
 	if not (acertou and mirou and largou):
 		print("acertou ", acertou, " mirou ", mirou, " largou ", largou)
 	return acertou and mirou and largou
+
+## Pata apoiada fica parada no chão enquanto o corpo anda e gira ao mesmo tempo, em qualquer ritmo.
+func test_pata_apoiada_nao_escorrega() -> bool:
+	await _base._preparar()
+	var corpo := _lycaon.corpo
+	corpo.ir("neutra", 0.0)
+	var resultado := true
+	for caso: Array in [[4.2, 0.25, 1.0], [10.0, 0.0, 1.25]]: # m/s, rad/s, ritmo
+		corpo.velocidade = Vector3(0.0, 0.0, caso[0])
+		corpo.giro = caso[1]
+		corpo.ritmo = caso[2]
+		for i in 60:
+			corpo._process(1.0 / 60.0)
+		var apoiadas := 0
+		for i in 240:
+			var antes := _pisadas(corpo)
+			corpo._process(1.0 / 60.0)
+			var depois := _pisadas(corpo)
+			for p in 4:
+				if maxf(antes[p].y - corpo._descanso[p].y, depois[p].y - corpo._descanso[p].y) > 0.001:
+					continue
+				# O quanto andou no corpo, mais o quanto o corpo andou ali.
+				var no_chao: Vector3 = (depois[p] - antes[p]) * Lycaon.ESCALA * 60.0 + corpo.velocidade + Vector3.UP.cross(antes[p] * Lycaon.ESCALA) * corpo.giro
+				apoiadas += 1
+				if no_chao.length() > caso[0] * 0.15:
+					resultado = false
+		resultado = resultado and apoiadas > 100
+	await _base._destruir()
+	return resultado
+
+func _pisadas(corpo: CorpoLobo) -> Array:
+	return CorpoLobo.PATAS.map(func(pata: Array) -> Vector3: return corpo._para_ossos.affine_inverse() * corpo._postura.alcancar[pata[0]][0])

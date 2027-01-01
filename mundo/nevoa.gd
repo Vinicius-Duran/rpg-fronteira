@@ -154,6 +154,7 @@ func _dividir() -> void:
 	dividido = true
 	var heroi := _pes_do_jogador()
 	var direcao := (lycaon.global_position - heroi).slide(Vector3.UP).normalized()
+	var longe := lycaon.global_position.distance_to(heroi)
 	var lado := direcao.cross(Vector3.UP)
 	if (global_position - lycaon.global_position).dot(lado) < 0.0: # para o lado em que há área
 		lado = -lado
@@ -162,7 +163,7 @@ func _dividir() -> void:
 	if com_cena:
 		estado = "dividindo"
 		_virar_heroi(lycaon.global_position)
-		_abrir_cena(heroi - direcao * 9.0 - lado * 4.0 + Vector3.UP * 1.4, lycaon.global_position + Vector3.UP * 7.0, 66.0)
+		_abrir_cena(heroi - direcao * maxf(21.0 - longe, 3.0) - lado * 2.0 + Vector3.UP * 1.2, lycaon.global_position + Vector3.UP * 7.0, 66.0)
 		lycaon.rotation.y = atan2(-direcao.x, -direcao.z) # o corte da câmera esconde o giro
 	lycaon.assistir()
 	lycaon.andar_ate(lycaon.global_position - direcao * 2.0, 1.5)
@@ -176,7 +177,7 @@ func _dividir() -> void:
 	clone.andar_ate(lycaon.global_position + lado * 14.0 - direcao * 6.0, 7.0)
 	clone.create_tween().tween_method(clone.corpo.solidez, 0.0, CorpoLobo.SOLIDEZ_CLONE, 1.2)
 	if com_cena:
-		await _mover_camera(heroi - direcao * 15.0 + lado * 4.0 + Vector3.UP * 2.0, lycaon.global_position + lado * 8.0 + Vector3.UP * 6.0, 2.8)
+		await _mover_camera(heroi - direcao * maxf(25.0 - longe, 4.0) + lado * 3.0 + Vector3.UP * 1.6, lycaon.global_position + lado * 8.0 + Vector3.UP * 6.0, 2.8)
 		await _fechar_cena()
 	else:
 		await get_tree().create_timer(2.2, false, true).timeout

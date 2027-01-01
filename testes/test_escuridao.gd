@@ -99,7 +99,7 @@ func test_fecha_aos_poucos_e_so_afunda() -> bool:
 func test_clone_da_um_passo_a_mais() -> bool:
 	await _preparar()
 	await _cacar()
-	_nevoa.encontro.tempo = 60.0
+	_nevoa.encontro.tempo = 50.0
 	await _avancar(2.0)
 	var antes := _ceu.escuridao
 	_nevoa.dividido = true

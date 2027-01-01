@@ -72,6 +72,7 @@ func _camada(malha: Mesh, altura: float, ruido: Texture2D, rasteira: bool) -> vo
 	no.material_override.render_priority = -1 # marca de golpe e rastro dos olhos são pintados por cima
 	no.material_override.set_shader_parameter("ruido", ruido)
 	no.material_override.set_shader_parameter("rasteira", rasteira)
+	no.material_override.set_shader_parameter("raio", _raio)
 	add_child(no)
 	camadas.append(no)
 
