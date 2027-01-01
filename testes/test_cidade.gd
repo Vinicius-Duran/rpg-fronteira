@@ -319,6 +319,34 @@ func test_camera_da_conversa_para_antes_da_parede() -> bool:
 		await _destruir(no)
 	return z > -2.0 and z < -1.05
 
+## Um poste rente à linha da câmera, sem cruzá-la, já tapa o rosto: ela troca de lado.
+func test_camera_da_conversa_desvia_do_poste() -> bool:
+	var jogador := await _jogador()
+	var nina := Morador.criar("camponesa")
+	nina.position = Vector3(0, 0, -2)
+	_arvore().root.add_child(nina)
+	for i in 3:
+		await _arvore().physics_frame
+	var tela := Conversa.abrir(nina)
+	var livre := _arvore().root.get_camera_3d().global_position
+	tela.fechar()
+	var poste := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = CylinderShape3D.new()
+	forma.shape.radius = 0.1
+	forma.shape.height = 6.0
+	poste.add_child(forma)
+	poste.position = Vector3(livre.x, 0.0, livre.z) + Vector3.RIGHT * 0.2
+	_arvore().root.add_child(poste)
+	for i in 3:
+		await _arvore().physics_frame
+	tela = Conversa.abrir(nina)
+	var agora := _arvore().root.get_camera_3d().global_position
+	tela.fechar()
+	for no: Node in [poste, nina, jogador]:
+		await _destruir(no)
+	return absf(livre.x) > 0.5 and absf(agora.x + livre.x) < 0.05 and absf(agora.z - livre.z) < 0.05
+
 func test_quadro_e_cama_escondem_o_heroi() -> bool:
 	var jogador := await _jogador()
 	var tudo := true
