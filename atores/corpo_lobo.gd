@@ -102,6 +102,12 @@ func riscar_olhos(ativo: bool) -> void:
 	for rastro in _rastros:
 		rastro.ativo = ativo and not _sombra
 
+## Mudou de lugar num corte de câmera: a fita não pode ligar um ponto ao outro.
+func apagar_riscos() -> void:
+	for rastro in _rastros:
+		rastro.ativo = false
+		rastro._amostras.clear()
+
 func soltar_fumaca(ativa: bool) -> void:
 	for fumaca in _fumacas:
 		fumaca.emitting = ativa

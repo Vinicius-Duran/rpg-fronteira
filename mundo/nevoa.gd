@@ -219,6 +219,7 @@ func _reconhecer() -> void:
 	# O corte da câmera esconde a troca de lugar.
 	lycaon.global_position = heroi + direcao * 30.0 * M
 	lycaon.rotation.y = atan2(-direcao.x, -direcao.z)
+	lycaon.corpo.apagar_riscos()
 	lycaon.corpo.ir("altiva", 0.0)
 	lycaon.corpo.olhar = heroi + Vector3.UP * 1.5
 	lycaon.andar_ate(heroi + direcao * 15.5 * M, 5.0 * M)

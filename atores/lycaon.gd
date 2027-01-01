@@ -155,6 +155,7 @@ func assistir() -> void:
 	_cancelar_golpe()
 	estado = "assistindo"
 	_destino = global_position
+	velocity = Vector3.ZERO
 	corpo.velocidade = Vector3.ZERO
 
 func andar_ate(ponto: Vector3, passo: float) -> void:
