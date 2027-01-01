@@ -12,6 +12,8 @@ uniform sampler2D mata : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D rocha : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 
+global uniform float perda_de_cor; // 0 = cor normal, 1 = quase cinza (caçada de Lycaon, ver Ceu)
+
 varying vec3 mundo;
 varying vec3 normal_mundo;
 
@@ -72,6 +74,6 @@ void fragment() {
 	c_rocha = mix(c_rocha, c_grama * 0.7, 0.7 * smoothstep(0.55, 0.7, medio.g + fino * 0.3) * (1.0 - smoothstep(0.35, 0.6, ingreme)));
 	cor = mix(cor, c_rocha, pedra);
 
-	ALBEDO = cor;
+	ALBEDO = mix(cor, dot(cor, vec3(0.3, 0.6, 0.1)) * vec3(0.84, 0.96, 1.20), perda_de_cor * 0.85);
 	ROUGHNESS = 1.0;
 }

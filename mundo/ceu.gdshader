@@ -10,6 +10,7 @@ uniform vec3 nuvem_escura : source_color;
 uniform vec3 direcao_sol = vec3(0.0, 1.0, 0.0);
 uniform vec3 direcao_lua = vec3(0.0, 1.0, 0.0);
 uniform float noite = 0.0;
+uniform float escuridao = 0.0; // apaga lua e estrelas
 
 float sorte(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -32,20 +33,21 @@ void sky() {
 	cor += cor_sol * (pow(perto_sol, 6.0) * 0.22 + pow(perto_sol, 60.0) * 0.45) * (1.0 - noite);
 	float disco = smoothstep(0.99925, 0.99955, perto_sol) * (1.0 - noite);
 
-	if (noite > 0.01) {
+	float acesa = noite * (1.0 - escuridao);
+	if (acesa > 0.01) {
 		vec2 g = vec2(atan(d.x, d.z) * 95.0, asin(clamp(d.y, -1.0, 1.0)) * 120.0);
 		vec2 casa = floor(g);
 		float s = sorte(casa);
 		float brilho = smoothstep(0.22, 0.0, length(fract(g) - 0.5 - 0.3 * (vec2(sorte(casa + 3.0), sorte(casa + 7.0)) - 0.5)) / (0.35 + 0.65 * fract(s * 37.0)));
 		float pisca = 0.7 + 0.3 * sin(TIME * 2.0 + s * 90.0);
-		cor += vec3(0.85, 0.92, 1.0) * brilho * step(0.945, s) * pisca * noite * smoothstep(0.02, 0.3, d.y);
+		cor += vec3(0.85, 0.92, 1.0) * brilho * step(0.945, s) * pisca * acesa * smoothstep(0.02, 0.3, d.y);
 		// Faixa leitosa.
 		float faixa = exp(-pow(dot(d, normalize(vec3(0.6, 0.35, -0.7))) * 4.5, 2.0));
-		cor += vec3(0.20, 0.24, 0.42) * faixa * noite * textureLod(ruido, d.xz * 0.9, 0.0).r * 0.7;
+		cor += vec3(0.20, 0.24, 0.42) * faixa * acesa * textureLod(ruido, d.xz * 0.9, 0.0).r * 0.7;
 		float lua = dot(d, direcao_lua);
-		cor += vec3(0.35, 0.45, 0.75) * pow(max(lua, 0.0), 90.0) * 0.5 * noite;
+		cor += vec3(0.35, 0.45, 0.75) * pow(max(lua, 0.0), 90.0) * 0.5 * acesa;
 		float cratera = textureLod(ruido, d.xy * 3.0 + d.zz, 0.0).r;
-		cor = mix(cor, vec3(0.93, 0.95, 1.0) * mix(0.78, 1.0, smoothstep(0.42, 0.55, cratera)), smoothstep(0.9985, 0.99865, lua) * noite);
+		cor = mix(cor, vec3(0.93, 0.95, 1.0) * mix(0.78, 1.0, smoothstep(0.42, 0.55, cratera)), smoothstep(0.9985, 0.99865, lua) * acesa);
 	}
 	cor = mix(cor, vec3(1.0, 0.97, 0.88) * 1.6, disco);
 
