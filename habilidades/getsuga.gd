@@ -123,7 +123,7 @@ func _acertar() -> void:
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto" or monstro in _atingidos:
 			continue
-		var ate := monstro.global_position + Vector3.UP * monstro.altura() / 2.0 - _lua.global_position
+		var ate := monstro.ponto_perto(_lua.global_position) + Vector3.UP * minf(monstro.altura(), 4.0) / 2.0 - _lua.global_position
 		var adiante := ate.dot(_direcao)
 		if absf(adiante) > 1.0 or (ate - _direcao * adiante).length() > float(_definicao["raio"]):
 			continue
@@ -134,7 +134,7 @@ func _acertar() -> void:
 		_jogador.ferir(monstro, _jogador.calcular_dano(float(_definicao["multiplicador"])), true, COR, 1.3)
 		monstro.congelar(0.08)
 		_jogador.tremer(1.5)
-		var ponto := monstro.global_position + Vector3.UP * minf(1.1, monstro.altura() * 0.6)
+		var ponto := monstro.ponto_perto(_lua.global_position) + Vector3.UP * minf(1.1, monstro.altura() * 0.6)
 		EfeitosCombate.clarao(get_tree().root, ponto, 2.2, COR, 0.25)
 		EfeitosCombate.faiscas(get_tree().root, ponto, _direcao + Vector3.UP * 0.4, 18, COR, 9.0)
 

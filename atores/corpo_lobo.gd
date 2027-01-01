@@ -14,14 +14,16 @@ const GALOPE := [0.0, 0.14, 0.5, 0.64]
 const VELOCIDADE_GALOPE := Vector2(3.8, 6.0) # onde o passo começa e termina de virar galope
 const COR_CACA := Color(1.0, 0.16, 0.08)
 const COR_PAZ := Color(0.25, 0.62, 1.0)
+const COR_CLONE := Color(0.22, 0.30, 0.46) # sem brilho: o que separa o clone do caçador de longe
+const SOLIDEZ_CLONE := 0.7
 
-## Metros e graus. "baixo"/"frente" movem o tronco; "inclinar" positivo abaixa o focinho; "patas"
+## Medidas do lobo de origem (Lycaon.ESCALA aumenta tudo junto) e graus. "baixo"/"frente" movem o tronco; "inclinar" positivo abaixa o focinho; "patas"
 ## é [dianteiras, traseiras] como (frente, alto) e só vale na medida de "solto" (0 = no chão).
 const NEUTRA := {"baixo": 0.0, "frente": 0.0, "inclinar": 0.0, "lombo": 0.0, "pescoco": 0.0, "cabeca": 0.0, "torcer": 0.0, "boca": 0.0, "cauda": 0.0, "solto": 0.0, "dianteiras": Vector2.ZERO, "traseiras": Vector2.ZERO}
 const POSES := {
 	"neutra": {},
 	"espreita": {"baixo": 0.42, "inclinar": 3.0, "pescoco": 24.0, "cabeca": -14.0, "cauda": 12.0},
-	"armar_mordida": {"baixo": 0.62, "frente": -0.75, "inclinar": -4.0, "lombo": 8.0, "pescoco": 4.0, "cabeca": 4.0, "boca": 0.55, "cauda": -25.0},
+	"armar_mordida": {"baixo": 0.58, "frente": -0.75, "inclinar": -4.0, "lombo": 8.0, "pescoco": 4.0, "cabeca": 4.0, "boca": 0.55, "cauda": -25.0},
 	"morder": {"baixo": 0.42, "frente": 0.75, "inclinar": 7.0, "lombo": -8.0, "pescoco": 16.0, "cabeca": -10.0, "boca": 1.0, "cauda": 10.0},
 	"fechar": {"baixo": 0.5, "frente": 0.55, "inclinar": 9.0, "pescoco": 24.0, "cabeca": 6.0, "torcer": 24.0, "cauda": 10.0},
 	"armar_salto": {"baixo": 0.95, "frente": -0.6, "inclinar": 3.0, "lombo": 10.0, "pescoco": 14.0, "cabeca": -14.0, "boca": 0.25, "cauda": -30.0},
@@ -43,10 +45,14 @@ var olhar: Variant = null
 var ritmo: float = 1.0
 var parado: bool = false # golpe em pausa: nada se mexe
 
+var _escala: float = 1.0
+var _sombra: bool = false
+var _pelos: Array[ShaderMaterial] = []
+var _pecas: Array[MeshInstance3D] = [] # dentes, goela e olhos
 var _dono: Node3D
 var _esqueleto: Skeleton3D
 var _postura := Postura.new()
-var _para_ossos: Transform3D # do espaço do dono para o do esqueleto
+var _para_ossos: Transform3D # das medidas de origem, no espaço do dono, para o do esqueleto
 var _descanso: Array[Vector3] = []
 var _atual: Dictionary = NEUTRA.duplicate()
 var _de: Dictionary = NEUTRA
@@ -65,12 +71,14 @@ var _luz_olhos: OmniLight3D
 var _rastros: Array[Rastro] = []
 var _fumacas: Array[CPUParticles3D] = []
 
-static func vestir(dono: Node3D, visual: Node3D) -> CorpoLobo:
+static func vestir(dono: Node3D, visual: Node3D, escala: float, sombra: bool) -> CorpoLobo:
 	var corpo := CorpoLobo.new()
+	corpo._escala = escala
+	corpo._sombra = sombra
 	corpo._dono = dono
 	corpo._esqueleto = visual.find_child("Skeleton3D", true, false)
 	# Medido com tudo parado na origem do dono: a conta vale para sempre, o modelo não muda de lugar.
-	corpo._para_ossos = (dono.global_transform.affine_inverse() * corpo._esqueleto.global_transform).affine_inverse()
+	corpo._para_ossos = (dono.global_transform.affine_inverse() * corpo._esqueleto.global_transform).affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * escala), Vector3.ZERO)
 	for pata in PATAS:
 		corpo._descanso.append(corpo._para_ossos.affine_inverse() * corpo._esqueleto.get_bone_global_rest(corpo._esqueleto.find_bone(pata[1])).origin)
 	corpo._esqueleto.add_child(corpo._postura)
@@ -82,7 +90,7 @@ func ir(nome: String, duracao: float) -> void:
 	_de = _atual.duplicate()
 	_para = NEUTRA.merged(POSES[nome], true)
 	_tempo_pose = 0.0
-	_duracao_pose = duracao
+	_duracao_pose = duracao * sqrt(_escala)
 
 func cor_dos_olhos(cor: Color) -> void:
 	_olhos.albedo_color = Color(cor.r * 1.4, cor.g * 1.4, cor.b * 1.4)
@@ -92,11 +100,39 @@ func cor_dos_olhos(cor: Color) -> void:
 
 func riscar_olhos(ativo: bool) -> void:
 	for rastro in _rastros:
-		rastro.ativo = ativo
+		rastro.ativo = ativo and not _sombra
+
+## Mudou de lugar num corte de câmera: a fita não pode ligar um ponto ao outro.
+func apagar_riscos() -> void:
+	for rastro in _rastros:
+		rastro.ativo = false
+		rastro._amostras.clear()
 
 func soltar_fumaca(ativa: bool) -> void:
 	for fumaca in _fumacas:
 		fumaca.emitting = ativa
+
+## 0 = desfeito, 1 = inteiro.
+func solidez(valor: float) -> void:
+	for pelo in _pelos:
+		pelo.set_shader_parameter("solidez", valor)
+	for peca in _pecas:
+		peca.transparency = 1.0 - valor
+		if peca.material_override != _olhos:
+			peca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if valor > 0.5 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## O corpo se abre em pontos entre a câmera e este lugar: enorme como é, taparia o jogador.
+func abrir_vista(ponto: Vector3) -> void:
+	for pelo in _pelos:
+		pelo.set_shader_parameter("heroi", ponto)
+
+## Clarão do acerto, de 0 a 1.
+func clarao(forca: float) -> void:
+	for pelo in _pelos:
+		pelo.set_shader_parameter("clarao", forca)
+
+func boca() -> Vector3:
+	return _mandibula.to_global(Vector3(0.8, 0.0, 0.0))
 
 func ponto_dos_olhos() -> Node3D:
 	return _cabeca
@@ -110,25 +146,24 @@ func _process(delta: float) -> void:
 	var t := smoothstep(0.0, 1.0, _tempo_pose / _duracao_pose) if _duracao_pose > 0.0 else 1.0
 	for canal in _atual:
 		_atual[canal] = lerp(_de[canal], _para[canal], t)
-	_andar(delta)
+	_andar(delta / ritmo) # a velocidade já chega com o ritmo
 	_dobrar(delta)
 
 ## Avança o ciclo do passo na medida do chão percorrido.
 func _andar(delta: float) -> void:
-	var plana := Vector3(velocidade.x, 0.0, velocidade.z)
+	var plana := Vector3(velocidade.x, 0.0, velocidade.z) / _escala
 	_rapidez = lerpf(_rapidez, maxf(plana.length(), absf(giro) * 0.9), 1.0 - exp(-14.0 * delta))
-	var galope := smoothstep(VELOCIDADE_GALOPE.x, VELOCIDADE_GALOPE.y, _rapidez)
-	_passada = clampf(0.25 + _rapidez * 0.14, 0.0, 0.92) * smoothstep(0.15, 0.8, _rapidez)
+	var galope := _galope()
+	_passada = clampf(0.25 + _rapidez * sqrt(_escala) * 0.14, 0.0, 0.92) * smoothstep(0.15, 0.8, _rapidez)
 	var apoio := lerpf(0.62, 0.36, galope)
 	if _passada > 0.01:
 		_fase = fposmod(_fase + delta * _rapidez * apoio / (2.0 * maxf(_passada, 0.2)), 1.0)
-	var rumo := plana.normalized() if plana.length() > 0.3 else Vector3.ZERO
 	var alto := lerpf(0.3, 0.55, galope) * smoothstep(0.15, 0.8, _rapidez)
 	for i in PATAS.size():
 		var u := fposmod(_fase + lerpf(PASSO[i], GALOPE[i], galope), 1.0)
-		# Girando no lugar, dianteiras e traseiras pisam para lados opostos.
-		var direcao := rumo if rumo != Vector3.ZERO else Vector3.RIGHT * signf(giro) * (1.0 if i < 2 else -1.0)
 		var pisada := _descanso[i]
+		# O chão passa debaixo de cada pata conforme o corpo anda e gira: longe do meio, o giro pesa mais.
+		var direcao := (plana + Vector3.UP.cross(pisada) * giro) / maxf(_rapidez, 0.3)
 		if u < apoio:
 			pisada += direcao * lerpf(_passada, -_passada, u / apoio)
 		else:
@@ -140,9 +175,13 @@ func _andar(delta: float) -> void:
 		_postura.alcancar[PATAS[i][0]] = [_para_ossos * pisada, Vector3.RIGHT]
 		_postura.mirar[PATAS[i][1]] = Vector3(1.0, 0.0, -0.9 * float(_atual["solto"]))
 
+## Pernas mais longas galopam a uma velocidade maior, mas não na mesma proporção: cresce com a raiz.
+func _galope() -> float:
+	return smoothstep(VELOCIDADE_GALOPE.x, VELOCIDADE_GALOPE.y, _rapidez * sqrt(_escala))
+
 ## Tronco, cabeça e cauda. No esqueleto X é a frente, Y o lado e Z o alto.
 func _dobrar(delta: float) -> void:
-	var galope := smoothstep(VELOCIDADE_GALOPE.x, VELOCIDADE_GALOPE.y, _rapidez)
+	var galope := _galope()
 	var andando := smoothstep(0.15, 1.5, _rapidez)
 	var volta := TAU * _fase
 	var balanco := lerpf(0.05 * sin(volta * 2.0), 0.16 * sin(volta + 0.6), galope) * andando
@@ -153,7 +192,7 @@ func _dobrar(delta: float) -> void:
 	_postura.giros["Bone.001"] = Vector3(2.5 * sin(volta) * andando * (1.0 - galope), _atual["lombo"] + 9.0 * cos(volta - 0.5) * galope, 0.0)
 	var alvo := Vector2.ZERO
 	if olhar != null:
-		var local: Vector3 = _dono.global_transform.affine_inverse() * (olhar as Vector3) - Vector3(0.0, 2.6, 1.2)
+		var local: Vector3 = _dono.global_transform.affine_inverse() * (olhar as Vector3) / _escala - Vector3(0.0, 2.6, 1.2)
 		alvo.x = clampf(rad_to_deg(atan2(local.x, local.z)), -75.0, 75.0)
 		alvo.y = clampf(rad_to_deg(atan2(-local.y, Vector2(local.x, local.z).length())), -20.0, 38.0)
 	_olhar_atual = _olhar_atual.lerp(alvo, 1.0 - exp(-9.0 * delta))
@@ -162,21 +201,25 @@ func _dobrar(delta: float) -> void:
 	for i in CAUDA.size():
 		_postura.giros[CAUDA[i]] = Vector3(0.0, -_atual["cauda"] * 0.4, 5.0 * sin(_tempo * 2.2 - i * 0.7))
 	_mandibula.rotation.z = -deg_to_rad(38.0) * float(_atual["boca"])
-	_luz_olhos.light_energy = 0.4 + 0.08 * sin(_tempo * 3.0)
+	_luz_olhos.light_energy = 0.0 if _sombra else 0.4 + 0.08 * sin(_tempo * 3.0)
 
 # --- Aparência ---
 
 func _montar(visual: Node3D) -> void:
 	var pelo := ShaderMaterial.new()
 	pelo.shader = preload("res://mundo/aparencia/lobo.gdshader")
+	_pelos.append(pelo)
 	for malha: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		malha.material_override = pelo
+	pelo.set_shader_parameter("escala", _escala)
 	var modelo := visual.global_transform.affine_inverse() * _esqueleto.global_transform
 	_cabeca = _suporte("Bone.003", modelo)
 	_montar_cabeca(pelo)
 	_montar_juba(modelo)
 	for lugar in [["Bone.003", Vector3(2.9, 4.6, -0.31)], ["Bone.001", Vector3(0.4, 3.6, -0.31)], ["Bone.006", Vector3(-4.0, 2.2, -0.31)]]:
 		_montar_fumaca(_suporte(lugar[0], modelo), lugar[1])
+	if _sombra:
+		solidez(SOLIDEZ_CLONE)
 
 ## Nó preso ao osso cujas coordenadas são as do modelo em repouso (X é a frente, Y o alto).
 func _suporte(osso: String, modelo: Transform3D) -> Node3D:
@@ -192,6 +235,11 @@ func _peca(pai: Node3D, malha: Mesh, material: Material) -> MeshInstance3D:
 	var no := MeshInstance3D.new()
 	no.mesh = malha
 	no.material_override = material
+	if material is StandardMaterial3D:
+		material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER # some colado na câmera, como o pelo
+		material.distance_fade_min_distance = _escala
+		material.distance_fade_max_distance = 3.0 * _escala
+		_pecas.append(no)
 	pai.add_child(no)
 	return no
 
@@ -221,7 +269,7 @@ func _montar_cabeca(pelo: ShaderMaterial) -> void:
 	_luz_olhos = OmniLight3D.new()
 	_luz_olhos.position = Vector3(4.3, 4.6, -0.31)
 	_luz_olhos.light_color = COR_CACA
-	_luz_olhos.omni_range = 3.5
+	_luz_olhos.omni_range = 3.5 * _escala
 	_cabeca.add_child(_luz_olhos)
 
 ## Juba e crista de sombra: tufos em bico que ondulam como chama, da testa à cauda.
@@ -229,6 +277,8 @@ func _montar_juba(modelo: Transform3D) -> void:
 	var sombra := ShaderMaterial.new()
 	sombra.shader = preload("res://mundo/aparencia/lobo.gdshader")
 	sombra.set_shader_parameter("ondular", 1.0)
+	sombra.set_shader_parameter("escala", _escala)
+	_pelos.append(sombra)
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = 7
 	# [osso, de, até, quantos, comprimento, abertura para os lados]

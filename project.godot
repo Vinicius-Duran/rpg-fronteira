@@ -40,6 +40,13 @@ theme/custom="res://interface/tema.tres"
 
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+perda_de_cor={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

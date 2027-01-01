@@ -566,7 +566,7 @@ func _virar_para_o_golpe() -> void:
 	var direcao := _direcao_movimento_atual()
 	var mirado := alvo if alvo != null and is_instance_valid(alvo) and alvo.estado != "morto" else _inimigo_a_frente(direcao)
 	if mirado != null:
-		direcao = mirado.global_position - global_position
+		direcao = mirado.ponto_perto(global_position) - global_position
 		direcao.y = 0.0
 	if direcao.length() > 0.01:
 		_visual.basis = Basis.looking_at(direcao, Vector3.UP) # ver achado 1 em _mover
@@ -575,7 +575,7 @@ func _virar_para_o_golpe() -> void:
 func _inimigo_a_frente(direcao: Vector3, menor: float = ALCANCE_AJUDA) -> Monstro:
 	var melhor: Monstro = null
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
-		var ate := monstro.global_position - global_position
+		var ate := monstro.ponto_perto(global_position) - global_position
 		ate.y = 0.0
 		if monstro.estado != "morto" and ate.length() < menor and ate.angle_to(direcao) <= ARCO_AJUDA / 2.0:
 			menor = ate.length()
@@ -692,7 +692,7 @@ func aparar(direcao: Vector3) -> bool:
 	_tempo_estado = 0.0
 	_direcao_passo = direcao
 	var ameaca := _inimigo_mais_perto(ALCANCE_AJUDA)
-	var frente := ameaca.global_position - global_position if ameaca else direcao
+	var frente := ameaca.ponto_perto(global_position) - global_position if ameaca else direcao
 	frente.y = 0.0
 	if frente.length() > 0.01:
 		_visual.basis = Basis.looking_at(frente, Vector3.UP)
@@ -704,7 +704,7 @@ func aparar(direcao: Vector3) -> bool:
 func _inimigo_mais_perto(alcance: float) -> Monstro:
 	var melhor: Monstro = null
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
-		var distancia := global_position.distance_to(monstro.global_position)
+		var distancia := global_position.distance_to(monstro.ponto_perto(global_position))
 		if monstro.estado != "morto" and distancia < alcance:
 			alcance = distancia
 			melhor = monstro
@@ -769,12 +769,13 @@ func _tentar_acertar(golpe: Dictionary) -> void:
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto" or monstro in _alvos_acertados:
 			continue
-		var ate := monstro.global_position - global_position
+		var onde := monstro.ponto_perto(global_position)
+		var ate := onde - global_position
 		if _golpe_aereo and absf(ate.y) <= float(COMBATE.ar.ataque.alcance_vertical):
 			ate.y = 0.0 # do alto a lâmina desce até quem está embaixo
 		if ate.length() > alcance:
 			continue
-		if not no_arco_frontal(monstro.global_position, arco):
+		if not no_arco_frontal(onde, arco):
 			continue
 		_alvos_acertados.append(monstro)
 		if golpe == GOLPES.mergulho:
@@ -783,7 +784,7 @@ func _tentar_acertar(golpe: Dictionary) -> void:
 		var critico := pesado and monstro.aproveitar_atordoado()
 		if critico:
 			mult *= float(COMBATE.dano_em_atordoado)
-		var direcao := monstro.global_position - global_position
+		var direcao := onde - global_position
 		direcao.y = 0.0
 		monstro.empurrar(direcao.normalized() * float(golpe.get("empurrao", 0.0)))
 		if _golpe_aereo:
@@ -799,7 +800,7 @@ func _tentar_acertar(golpe: Dictionary) -> void:
 		_tremor = 1.6 if forte else 1.0
 		if critico:
 			_aproximar_camera(8.0, 0.35)
-		var ponto := monstro.global_position + Vector3.UP * minf(1.1, monstro.altura() * 0.6) - direcao.normalized() * 0.3
+		var ponto := onde + Vector3.UP * minf(1.1, monstro.altura() * 0.6) - direcao.normalized() * 0.3
 		EfeitosCombate.clarao(get_tree().root, ponto, 1.7 if forte else 1.0, cor, 0.22)
 		EfeitosCombate.faiscas(get_tree().root, ponto, direcao.normalized() + Vector3.UP * 0.4, 16 if forte else 8, cor)
 	_visual.basis = girado
@@ -818,7 +819,7 @@ func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = C
 	if monstro.estado == "morto":
 		registrar_abate(monstro)
 	monstro.flash()
-	NumeroDano.mostrar(get_tree().root, monstro.global_position, dano, cor, escala_numero)
+	NumeroDano.mostrar(get_tree().root, monstro.ponto_perto(global_position), dano, cor, escala_numero)
 	_contador.somar(dano)
 
 ## Pública para habilidades (ex.: Respiração da Água, com arco próprio de 180°) reaproveitarem o
@@ -895,7 +896,7 @@ func _travar_mira() -> void:
 	for monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto":
 			continue
-		if global_position.distance_to(monstro.global_position) > ALCANCE_MIRA:
+		if global_position.distance_to(monstro.ponto_perto(global_position)) > ALCANCE_MIRA:
 			continue
 		if _camera.is_position_behind(monstro.global_position):
 			continue
@@ -982,6 +983,10 @@ func _criar_habilidade(id: String) -> Habilidade:
 	add_child(nova)
 	_habilidades_criadas[id] = nova
 	return nova
+
+## Pública: uma cena que toma o controle agora cortaria uma habilidade, com a recarga já gasta.
+func habilidade_em_curso() -> bool:
+	return estado == "usando" or _habilidades_criadas.values().any(func(h: Habilidade) -> bool: return h.aberta())
 
 ## Casas 0 a 3; a seguinte é a suprema. Apertada no meio de um golpe, sai assim que ele termina.
 func usar_habilidade(casa: int) -> bool:

@@ -190,7 +190,7 @@ func test_abrir_bau_salva_a_partida() -> bool:
 func test_chefes_estao_no_mundo_com_os_pes_no_chao() -> bool:
 	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
 	var ok := true
-	for caso in [["PontoRei/ClareiraRei", "res://mundo/clareira_rei.tscn", 14.0], ["PontoLycaon/Nevoa", "res://mundo/nevoa.tscn", 25.0]]:
+	for caso in [["PontoRei/ClareiraRei", "res://mundo/clareira_rei.tscn", 14.0], ["PontoLycaon/Nevoa", "res://mundo/nevoa.tscn", NevoaLycaon.RAIO + 5.0]]:
 		var chefe := floresta.get_node_or_null(caso[0]) as Node3D
 		if chefe == null or chefe.scene_file_path != caso[1]:
 			print("  falta ", caso[0])

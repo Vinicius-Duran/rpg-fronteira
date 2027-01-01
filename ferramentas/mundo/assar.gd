@@ -9,6 +9,7 @@ const Obra := preload("res://ferramentas/mundo/obra.gd")
 const Paisagem := preload("res://ferramentas/mundo/paisagem.gd")
 const DESTINO := "res://mundo/terreno/"
 const LADO_PEDACO := Vector2i(25, 32) # em casas da grade
+const RAIO_LIVRE_LYCAON := 43.0 # nem copa de árvore entra nos 38 m que o corpo dele alcança
 
 ## Áreas sem árvore nem moita: x, z, raio.
 const OCUPADO := [
@@ -225,9 +226,11 @@ func _ler(campo: PackedFloat32Array, p: Vector2) -> float:
 	return Mundo.ler_grade(campo, p.x, p.y)
 
 
+## Medida no chão de antes de nivelar a área de Lycaon: com o novo, o sorteio mudaria a floresta inteira.
 func _inclinacao(p: Vector2) -> float:
-	var h := Mundo.altura_em(p.x, p.y)
-	return maxf(absf(Mundo.altura_em(p.x + 1.0, p.y) - h), absf(Mundo.altura_em(p.x, p.y + 1.0) - h))
+	var grade := _relevo.alturas_do_sorteio
+	var h := Mundo.ler_grade(grade, p.x, p.y)
+	return maxf(absf(Mundo.ler_grade(grade, p.x + 1.0, p.y) - h), absf(Mundo.ler_grade(grade, p.x, p.y + 1.0) - h))
 
 
 ## Onde cada monstro nasce não pode haver tronco nem pedra.
@@ -250,7 +253,19 @@ func _ocupado(p: Vector2, folga := 0.0) -> bool:
 	return false
 
 
+## Lycaon é grande demais para a mata encostar na área dele. O corte vem depois do sorteio: recusar o
+## ponto antes mudaria de lugar todas as árvores sorteadas em seguida.
+func _tapa_lycaon(especie: String, origem: Vector3) -> bool:
+	var p := Vector2(origem.x, origem.z)
+	# A folga é maior para as pedras, que são largas, e no paredão que recuou: ali ficariam penduradas na rampa.
+	if p.distance_to(Relevo.LYCAON) > RAIO_LIVRE_LYCAON + 4.0 * float("Rock_" in especie or _ler(_relevo.d_limite, p) > 0.0):
+		return false
+	return ["Tree", "Pine", "Rock_", "Bush", "Laetiporus"].any(func(parte): return parte in especie)
+
+
 func _plantar(especie: String, transformacao: Transform3D, lado: float) -> void:
+	if _tapa_lycaon(especie, transformacao.origin):
+		return
 	var chave := "%s/%d/%d" % [especie, floori(transformacao.origin.x / lado), floori(transformacao.origin.z / lado)]
 	if not _lotes.has(chave):
 		_lotes[chave] = []
@@ -307,6 +322,8 @@ func _medir(especie: String) -> Vector3:
 
 
 func _colidir_tronco(especie: String, trans: Transform3D) -> void:
+	if _tapa_lycaon(especie, trans.origin):
+		return
 	var m := _medir(especie)
 	var raio := snappedf(m.z * trans.basis.x.length() * 1.05, 0.1)
 	if not _formas_tronco.has(raio):
@@ -320,6 +337,8 @@ func _colidir_tronco(especie: String, trans: Transform3D) -> void:
 
 
 func _colidir_pedra(especie: String, trans: Transform3D) -> void:
+	if _tapa_lycaon(especie, trans.origin):
+		return
 	if not _cascas.has(especie):
 		# Só os vértices mais salientes em 42 direções: o casco da malha inteira falha e pesa.
 		var vertices := _malha_de(especie).get_faces()
@@ -536,12 +555,13 @@ func _troncos_caidos() -> void:
 		var b := Basis(eixo.cross(Vector3.UP).normalized(), eixo, Vector3.ZERO)
 		b.z = b.x.cross(b.y)
 		_plantar(especie, Transform3D(b.scaled(Vector3.ONE * 0.95), chao), 40.0)
-		var forma := CollisionShape3D.new()
-		forma.shape = CylinderShape3D.new()
-		forma.shape.radius = 0.4
-		forma.shape.height = 7.0
-		forma.transform = Transform3D(b, chao + eixo * 3.5)
-		_troncos.add_child(forma, true)
+		if not _tapa_lycaon(especie, chao):
+			var forma := CollisionShape3D.new()
+			forma.shape = CylinderShape3D.new()
+			forma.shape.radius = 0.4
+			forma.shape.height = 7.0
+			forma.transform = Transform3D(b, chao + eixo * 3.5)
+			_troncos.add_child(forma, true)
 		for i in 5:
 			var q := p + Vector2(giro.x.x, giro.x.z) * _rng.randf_range(0.5, 6.0) + Vector2(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1))
 			_plantar("Mushroom_Common", _em_pe(q, _rng.randf_range(0.6, 1.4)), 30.0)

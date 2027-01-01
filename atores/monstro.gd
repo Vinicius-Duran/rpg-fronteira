@@ -121,10 +121,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= _gravidade * delta
 
-	if _tempo_desaceleracao > 0.0:
-		_tempo_desaceleracao = maxf(_tempo_desaceleracao - delta, 0.0)
-		if _tempo_desaceleracao == 0.0:
-			fator_velocidade = 1.0
+	_passar_lentidao(delta)
 
 	if _empurrao != Vector3.ZERO:
 		move_and_collide(_empurrao * delta)
@@ -158,6 +155,12 @@ func _physics_process(delta: float) -> void:
 		_:
 			_processar_outro(delta)
 	move_and_slide()
+
+func _passar_lentidao(delta: float) -> void:
+	if _tempo_desaceleracao > 0.0:
+		_tempo_desaceleracao = maxf(_tempo_desaceleracao - delta, 0.0)
+		if _tempo_desaceleracao == 0.0:
+			fator_velocidade = 1.0
 
 ## Estados que só um chefe tem (trono, rugido, investida...).
 func _processar_outro(_delta: float) -> void:
@@ -261,6 +264,10 @@ func altura() -> float:
 
 func raio() -> float:
 	return (_colisao.shape as CapsuleShape3D).radius
+
+## Onde a espada de quem está em "de" encontra o corpo. Só um corpo enorme difere do próprio centro.
+func ponto_perto(_de: Vector3) -> Vector3:
+	return global_position
 
 ## Interrompe o golpe em curso e devolve a vaga de ataque aos outros.
 func _largar_ataque() -> void:

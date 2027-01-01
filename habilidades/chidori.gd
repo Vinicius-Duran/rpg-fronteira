@@ -108,8 +108,8 @@ func _avancar(delta: float) -> void:
 
 func _alvo_na_mao() -> Monstro:
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
-		var ate := monstro.global_position - _jogador.global_position
-		if monstro.estado != "morto" and ate.length() <= float(_definicao["raio"]) and ate.dot(_direcao) > 0.0:
+		var ate := monstro.ponto_perto(_jogador.global_position) - _jogador.global_position
+		if monstro.estado != "morto" and ate.length() <= float(_definicao["raio"]) and (ate.dot(_direcao) > 0.0 or ate.length() <= monstro.raio()): # dentro de um corpo enorme, não há frente
 			return monstro
 	return null
 
@@ -117,7 +117,7 @@ func _cravar(alvo: Monstro) -> void:
 	_etapa = TERMINANDO
 	_tempo = 0.0
 	var raiz := get_tree().root
-	var ponto := alvo.global_position + Vector3.UP * minf(1.1, alvo.altura() * 0.6) - _direcao * 0.3
+	var ponto := alvo.ponto_perto(_jogador.global_position) + Vector3.UP * minf(1.1, alvo.altura() * 0.6) - _direcao * 0.3
 	alvo.empurrar(_direcao * float(_definicao["empurrao"]))
 	_jogador.ferir(alvo, _jogador.calcular_dano(float(_definicao["multiplicador"])), true, COR, 1.6)
 	alvo.congelar(PAUSA_NO_IMPACTO)
