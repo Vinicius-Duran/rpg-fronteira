@@ -1,6 +1,6 @@
 class_name TelaInventario
 extends Tela
-## Inventário: o herói com a espada que está usando, os números dele e o que ele carrega.
+## Inventário: o herói com a arma que está usando, os números dele e o que ele carrega.
 
 const LADO := 196.0
 const COLUNAS := 5
@@ -46,7 +46,7 @@ func _montar_heroi(pai: Control) -> void:
 	var falta := Progressao.xp_para_subir(p.nivel)
 	var numeros := linha_em(lado, 40)
 	numeros.alignment = BoxContainer.ALIGNMENT_CENTER
-	for par: Array in [[_textos.nivel, p.nivel], [_textos.vida, Progressao.vida_max(p.nivel)], [_textos.dano, _partida.inventario.dano_da_espada(Loja.ITENS)]]:
+	for par: Array in [[_textos.nivel, p.nivel], [_textos.vida, Jogador.vida_maxima_de(_partida)], [_textos.dano, _partida.inventario.dano_da_espada(Loja.ITENS)]]:
 		var c := coluna_em(numeros, 0)
 		rotulo(c, par[0], "Rotulo").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rotulo(c, str(par[1]), "Titulo").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -75,12 +75,13 @@ func _palco() -> SubViewport:
 	var anim := AnimationPlayer.new()
 	heroi.add_child(anim)
 	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
-	anim.play("Sword_Idle")
-	Jogador.montar_espada(heroi).vestir(Loja.ITENS.espadas[_partida.inventario.espada - 1])
-	heroi.rotation_degrees.y = 180.0 + 50.0 # o modelo olha para -Z
+	var arma := Personagem.arma(_partida.personagem)
+	anim.play(Jogador.espera_de(arma))
+	Jogador.montar_arma(heroi, arma, _partida.inventario.espada)
+	heroi.rotation_degrees.y = 180.0 + (-15.0 if arma == "espada_longa" else 50.0) # o modelo olha para -Z
 	var camera := Camera3D.new()
-	camera.fov = 26.0
-	camera.position = Vector3(-0.2, 0.92, 4.6)
+	camera.fov = 33.0 if arma in ["cajado", "espada_longa"] else 26.0 # os dois mais compridos
+	camera.position = Vector3(0.1 if arma == "espada_longa" else -0.2, 1.06 if arma == "cajado" else 0.92, 4.6)
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)
@@ -102,7 +103,7 @@ func _montar_itens(pai: Control) -> void:
 	_grade.add_theme_constant_override("v_separation", 18)
 	lado.add_child(_grade)
 	var inv := _partida.inventario
-	_item("espada_%d" % inv.espada, -1)
+	_item(Loja.icone_da_arma(inv.espada), -1)
 	for id: String in Loja.ITENS.nomes:
 		if inv.itens.get(id, 0) > 0:
 			_item(id, inv.itens[id])
@@ -138,9 +139,9 @@ func _mostrar(id: String) -> void:
 	var inv := _partida.inventario
 	_icone.texture = Casa.icone_de(id)
 	var numeros: Array[String] = []
-	if id.begins_with("espada"):
-		_nome.text = Loja.ITENS.nomes_espadas[inv.espada - 1]
-		_descricao.text = _textos.itens.espada
+	if id == Loja.icone_da_arma(inv.espada):
+		_nome.text = Loja.nome_da_arma(inv.espada)
+		_descricao.text = Conversa.TEXTOS.armas[Personagem.arma(_partida.personagem)]
 		numeros.append(_textos.equipada)
 		numeros.append(_textos.dano_espada % inv.dano_da_espada(Loja.ITENS))
 		if inv.reforco() > 0:

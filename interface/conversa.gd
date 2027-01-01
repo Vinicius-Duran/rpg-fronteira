@@ -248,7 +248,7 @@ func _ofertas_espadas() -> Array:
 	var lista: Array = []
 	for i in range(1, Loja.ITENS.espadas.size()):
 		var id := "espada_%d" % (i + 1)
-		var nome: String = Loja.ITENS.nomes_espadas[i]
+		var nome: String = Loja.nome_da_arma(i + 1)
 		var texto: String = TEXTOS.ofertas.dano % [nome, Loja.ITENS.espadas[i].dano]
 		lista.append([texto, _comprar.bind(id, nome), Loja.preco(id)])
 	return lista
@@ -276,7 +276,7 @@ func _ofertas_forja() -> Array:
 	for id: String in pede.itens:
 		materiais.append("%s %d/%d" % [Loja.ITENS.nomes[id], inv.itens.get(id, 0), pede.itens[id]])
 	var dano := inv.dano_da_espada(Loja.ITENS)
-	var texto: String = TEXTOS.ofertas.reforco % [Loja.ITENS.nomes_espadas[inv.espada - 1], inv.reforco() + 1, dano, dano + int(pede.dano), ", ".join(materiais)]
+	var texto: String = TEXTOS.ofertas.reforco % [Loja.nome_da_arma(inv.espada), inv.reforco() + 1, dano, dano + int(pede.dano), ", ".join(materiais)]
 	return [[texto, func() -> void:
 		var recusa := Loja.motivo_reforco()
 		Loja.reforcar()

@@ -13,6 +13,13 @@
 	},
 	"venda": {"presa_vorpal": 2, "ferro_torto": 4, "couro_bruto": 10},
 	"nomes_espadas": ["Espada de bronze", "Espada de aço", "Espada larga"],
+	"nomes_armas": {
+		"laminas": ["Sabres gêmeos", "Sabres serrilhados", "Presas de sombra"],
+		"espada_longa": ["Montante de ferro", "Montante de aço", "Quebra-muralha"],
+		"arco": ["Arco de caça", "Arco de guerra", "Arco da vigília"],
+		"cajado": ["Cajado de raiz", "Cajado de cristal", "Cajado da aurora"],
+		"punhos": ["Faixas de luta", "Manoplas de aço", "Manoplas de fera"]
+	},
 	"reforcos": [
 		{"dano": 2, "ouro": 20, "itens": {"presa_vorpal": 3}},
 		{"dano": 2, "ouro": 45, "itens": {"ferro_torto": 4}},

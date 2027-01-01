@@ -11,7 +11,16 @@ static func preco(id: String) -> int:
 	return int(ITENS.pocao.preco) if id == "pocao" else int(ITENS.espadas[_numero(id) - 1].preco)
 
 
-## `id` é "pocao" ou "espada_<número>".
+## As três armas à venda são sempre do tipo que o herói usa: mesmo preço e mesmo dano, outro modelo.
+static func nome_da_arma(nivel: int) -> String:
+	return ITENS.nomes_armas.get(Personagem.arma(Jogo.partida.personagem), ITENS.nomes_espadas)[nivel - 1]
+
+
+static func icone_da_arma(nivel: int) -> String:
+	return "%s_%d" % [Personagem.arma(Jogo.partida.personagem), nivel]
+
+
+## `id` é "pocao" ou "espada_<número>": o número é o nível da arma do herói, seja ela qual for.
 static func motivo_compra(id: String) -> String:
 	var inv := Jogo.partida.inventario
 	if id == "pocao":

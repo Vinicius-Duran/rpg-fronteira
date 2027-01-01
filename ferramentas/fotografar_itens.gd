@@ -11,6 +11,25 @@ func _initialize() -> void:
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/itens.json"))
 	for i in itens.espadas.size():
 		await _fotografar("espada_%d" % (i + 1), load(itens.espadas[i].modelo).instantiate(), Vector3(0, 0, -45))
+	for nivel: int in [1, 2, 3]:
+		var par := Node3D.new()
+		for lado: float in [1.0, -1.0]:
+			var sabre := Forja.sabre(nivel)
+			sabre.transform = Transform3D(Basis(Vector3.BACK, 0.62 * lado) * Basis.from_scale(Vector3(lado, 1.0, 1.0)), Vector3(0.22 * lado, 0.0, 0.05 * lado))
+			par.add_child(sabre)
+		await _fotografar("laminas_%d" % nivel, par, Vector3.ZERO)
+		await _fotografar("espada_longa_%d" % nivel, Forja.montante(nivel), Vector3(0, 0, -45))
+		var cajado := Forja.cajado(nivel)
+		cajado.scale = Vector3(1.9, 1.0, 1.9) # na casa pequena, a grossura de verdade some
+		await _fotografar("cajado_%d" % nivel, cajado, Vector3(0, 0, -45))
+		await _fotografar("punhos_%d" % nivel, Forja.manopla(nivel, 1.0), Vector3(50, 25, 45))
+		var arco := Arco.new()
+		arco.montar(nivel)
+		var modelo: Node3D = arco.get_child(arco.get_child_count() - 1)
+		arco.remove_child(modelo)
+		modelo.transform = Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(1.8, 1.0, 1.8)), Vector3.ZERO)
+		await _fotografar("arco_%d" % nivel, modelo, Vector3(0, 0, -45))
+		arco.free()
 	await _fotografar("pocao", load("res://modelos/objetos/Potion_4.gltf").instantiate(), Vector3(12, 25, 0))
 	await _fotografar("ouro", load("res://modelos/objetos/Coin_Pile_2.gltf").instantiate(), Vector3(58, 20, 0))
 	await _fotografar("presa_vorpal", _tubo(_arco(1.9, 1.0), func(t: float) -> float: return 0.24 * (1.0 - t) + 0.004, 14, Color(0.72, 0.66, 0.54)), Vector3(0, 0, 20))

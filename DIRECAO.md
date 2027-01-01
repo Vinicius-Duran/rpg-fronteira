@@ -70,7 +70,10 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
 - **Árvore:** a regra do jogo libera a habilidade pelo total de pontos já gastos, não por uma ligação entre
   duas delas. Então a tela mostra faixas separadas por portões ("1 ponto gasto", "3 pontos gastos") que
   acendem, em vez de fingir linhas que não existem. As supremas ficam à parte, seladas, com "???" e a pista.
-- **Inventário:** o herói de corpo inteiro com a espada que está usando, e os itens ao lado.
+- **Inventário:** o herói de corpo inteiro com a arma que está usando, e os itens ao lado. As seis armas usam o
+  mesmo desenho de tela: mudam o ícone, tirado do próprio modelo 3D, o nome e a descrição. A câmera do herói
+  recua só para o cajado e a espada longa, que não cabiam. A busca no 21st.dev (Filter Grid 23525, Inventory
+  Table 29962, The Item one 13273) não trouxe nada melhor que a lista com detalhe já adotada.
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
 
 ## Movimento
