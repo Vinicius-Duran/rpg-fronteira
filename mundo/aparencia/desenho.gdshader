@@ -25,6 +25,18 @@ uniform bool cor_do_vertice = false;
 uniform vec4 tom = vec4(1.0); // tingimento passageiro (fúria do rei)
 // 1 = inteiro, 0 = sumido. Por malha, não por material: o herói some quando a câmera encosta nele.
 instance uniform float presenca : hint_range(0.0, 1.0) = 1.0;
+// Herói criado pelo jogador. 1 = folha do rosto, que traz pele, íris, cílios e sobrancelha em zonas do
+// mesmo mapa; 2 = pele do corpo. `cor_albedo` é a cor da pele nos dois.
+uniform int zona = 0;
+uniform vec4 cor_olhos : source_color = vec4(1.0);
+uniform vec4 cor_pelo : source_color = vec4(1.0);
+uniform vec4 cor_pintura : source_color = vec4(1.0);
+uniform vec4 cor_escamas : source_color = vec4(1.0);
+uniform sampler2D sobrancelhas : filter_linear, hint_default_black;
+uniform float sobrancelha = 0.0; // qual das seis faixas
+uniform sampler2D pintura : filter_linear, hint_default_black;
+uniform sampler2D cicatriz : filter_linear, hint_default_black;
+uniform sampler2D escamas : source_color, filter_linear, hint_default_transparent;
 uniform int faixas : hint_range(2, 6) = 3;
 
 void vertex() {
@@ -33,12 +45,42 @@ void vertex() {
 	}
 }
 
+vec4 pele_marcada(vec4 pele, vec2 uv) {
+	vec4 telha = texture(escamas, uv);
+	pele.rgb = mix(pele.rgb, telha.rgb * cor_escamas.rgb, telha.a * 0.9);
+	pele.rgb = mix(pele.rgb, pele.rgb * vec3(0.72, 0.42, 0.38), texture(cicatriz, uv).r);
+	pele.rgb = mix(pele.rgb, cor_pintura.rgb, texture(pintura, uv).r * 0.92);
+	return pele;
+}
+
+vec4 rosto_pintado(vec2 uv) {
+	vec4 cor = texture(textura_albedo, uv);
+	float claro = dot(cor.rgb, vec3(0.3, 0.59, 0.11));
+	if (uv.y < 0.5) {
+		return pele_marcada(cor * cor_albedo, uv * vec2(1.0, 2.0));
+	}
+	if (uv.y < 0.625 && uv.x >= 0.5) {
+		cor.rgb = cor_olhos.rgb * (0.12 + claro * 3.2);
+	} else if (uv.y >= 0.875) {
+		vec2 faixa = vec2(uv.x, (sobrancelha + clamp((uv.y - 0.875) * 16.0, 0.02, 0.98)) / 6.0);
+		cor = vec4(cor_pelo.rgb * 0.55, texture(sobrancelhas, faixa).r);
+	} else if (uv.y >= 0.75) {
+		cor.rgb = vec3(0.06, 0.04, 0.05);
+	}
+	return cor;
+}
+
 void fragment() {
 	// Pontilhado em vez de transparência: o corpo não mostra o contorno e as camadas de dentro. A sombra fica.
 	if (!IN_SHADOW_PASS && presenca < 1.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) >= presenca) {
 		discard;
 	}
 	vec4 amostra = texture(textura_albedo, UV) * cor_albedo;
+	if (zona == 1) {
+		amostra = rosto_pintado(UV);
+	} else if (zona == 2) {
+		amostra = pele_marcada(amostra, UV);
+	}
 	if (cor_do_vertice) {
 		amostra.rgb *= COLOR.rgb;
 	}
