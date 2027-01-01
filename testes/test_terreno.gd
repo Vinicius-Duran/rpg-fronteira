@@ -87,7 +87,8 @@ func test_heroi_vai_a_pe_do_portao_a_clareira() -> bool:
 	var cena := await _preparar_mundo()
 	var jogador: Jogador = cena["jogador"]
 	var inicio := _no_chao(0.0, 43.0)
-	var caminho := _caminho(cena["mapa"], inicio, Mundo.PONTO_CLAREIRA)
+	var posto := _no_chao(0.0, 158.6) # pelo meio dos dois guardas, que a rota não conhece
+	var caminho := _caminho(cena["mapa"], inicio, posto) + _caminho(cena["mapa"], posto, Mundo.PONTO_CLAREIRA)
 	var chega := caminho.size() > 2 and caminho[-1].distance_to(Mundo.PONTO_CLAREIRA) < 2.0
 	jogador.global_position = inicio
 	jogador.velocity = Vector3.ZERO

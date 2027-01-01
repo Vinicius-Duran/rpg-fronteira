@@ -1,0 +1,278 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://interface/fontes/Barlow-Medium.ttf" id="texto"]
+[ext_resource type="FontFile" path="res://interface/fontes/Barlow-SemiBold.ttf" id="texto_forte"]
+[ext_resource type="FontFile" path="res://interface/fontes/ChakraPetch-SemiBold.ttf" id="titulo"]
+[ext_resource type="FontFile" path="res://interface/fontes/ChakraPetch-Bold.ttf" id="titulo_forte"]
+[ext_resource type="Texture2D" path="res://interface/icones/cursor.svg" id="cursor"]
+
+[sub_resource type="StyleBoxFlat" id="janela"]
+content_margin_left = 32.0
+content_margin_top = 26.0
+content_margin_right = 32.0
+content_margin_bottom = 26.0
+bg_color = Color(0.039, 0.078, 0.09, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.663, 0.941, 0.902, 0.55)
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="faixa"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.086, 0.157, 0.176, 0.85)
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="dica"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.039, 0.078, 0.09, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.663, 0.941, 0.902, 0.55)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="tecla"]
+content_margin_left = 9.0
+content_margin_top = 1.0
+content_margin_right = 9.0
+content_margin_bottom = 1.0
+bg_color = Color(0.086, 0.157, 0.176, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.663, 0.941, 0.902, 0.45)
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="botao"]
+content_margin_left = 20.0
+content_margin_top = 11.0
+content_margin_right = 20.0
+content_margin_bottom = 11.0
+bg_color = Color(0.086, 0.157, 0.176, 0.85)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="botao_aceso"]
+content_margin_left = 20.0
+content_margin_top = 11.0
+content_margin_right = 20.0
+content_margin_bottom = 11.0
+bg_color = Color(0.663, 0.941, 0.902, 1)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="botao_apertado"]
+content_margin_left = 20.0
+content_margin_top = 11.0
+content_margin_right = 20.0
+content_margin_bottom = 11.0
+bg_color = Color(0.494, 0.773, 0.733, 1)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="botao_apagado"]
+content_margin_left = 20.0
+content_margin_top = 11.0
+content_margin_right = 20.0
+content_margin_bottom = 11.0
+bg_color = Color(0.086, 0.157, 0.176, 0.4)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="casa"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.039, 0.078, 0.09, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.663, 0.941, 0.902, 0.38)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="casa_acesa"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.663, 0.941, 0.902, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.918, 0.957, 0.945, 1)
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="trilho"]
+content_margin_left = 0.0
+content_margin_top = 7.0
+content_margin_right = 0.0
+content_margin_bottom = 7.0
+bg_color = Color(0.086, 0.157, 0.176, 1)
+
+[sub_resource type="StyleBoxFlat" id="trilho_cheio"]
+content_margin_left = 0.0
+content_margin_top = 7.0
+content_margin_right = 0.0
+content_margin_bottom = 7.0
+bg_color = Color(0.663, 0.941, 0.902, 0.8)
+
+[sub_resource type="StyleBoxFlat" id="trilho_aceso"]
+content_margin_left = 0.0
+content_margin_top = 7.0
+content_margin_right = 0.0
+content_margin_bottom = 7.0
+bg_color = Color(0.663, 0.941, 0.902, 1)
+
+[sub_resource type="StyleBoxFlat" id="rolagem"]
+content_margin_left = 4.0
+content_margin_top = 0.0
+content_margin_right = 4.0
+content_margin_bottom = 0.0
+bg_color = Color(0.086, 0.157, 0.176, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="rolagem_cheia"]
+content_margin_left = 4.0
+content_margin_top = 0.0
+content_margin_right = 4.0
+content_margin_bottom = 0.0
+bg_color = Color(0.663, 0.941, 0.902, 0.6)
+
+[sub_resource type="StyleBoxEmpty" id="nada"]
+
+[resource]
+default_font = ExtResource("texto")
+default_font_size = 22
+Label/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+Label/constants/line_spacing = 4
+Button/colors/font_focus_color = Color(0.039, 0.078, 0.09, 1)
+Button/colors/font_hover_color = Color(0.918, 0.957, 0.945, 1)
+Button/colors/font_pressed_color = Color(0.039, 0.078, 0.09, 1)
+Button/colors/font_hover_pressed_color = Color(0.039, 0.078, 0.09, 1)
+Button/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+Button/colors/font_disabled_color = Color(0.616, 0.71, 0.702, 0.7)
+Button/fonts/font = ExtResource("titulo")
+Button/font_sizes/font_size = 22
+Button/styles/normal = SubResource("botao")
+Button/styles/hover = SubResource("botao")
+Button/styles/focus = SubResource("botao_aceso")
+Button/styles/pressed = SubResource("botao_apertado")
+Button/styles/hover_pressed = SubResource("botao_apertado")
+Button/styles/disabled = SubResource("botao_apagado")
+Casa/base_type = &"Button"
+Casa/styles/normal = SubResource("casa")
+Casa/styles/hover = SubResource("casa")
+Casa/styles/focus = SubResource("casa_acesa")
+Casa/styles/pressed = SubResource("casa_acesa")
+Casa/styles/hover_pressed = SubResource("casa_acesa")
+Casa/styles/disabled = SubResource("casa")
+PanelContainer/styles/panel = SubResource("janela")
+Faixa/base_type = &"PanelContainer"
+Faixa/styles/panel = SubResource("faixa")
+Dica/base_type = &"PanelContainer"
+Dica/styles/panel = SubResource("dica")
+Tecla/base_type = &"PanelContainer"
+Tecla/styles/panel = SubResource("tecla")
+HSlider/styles/slider = SubResource("trilho")
+HSlider/styles/grabber_area = SubResource("trilho_cheio")
+HSlider/styles/grabber_area_highlight = SubResource("trilho_aceso")
+HSlider/icons/grabber = ExtResource("cursor")
+HSlider/icons/grabber_highlight = ExtResource("cursor")
+HSlider/icons/grabber_disabled = ExtResource("cursor")
+VScrollBar/styles/scroll = SubResource("rolagem")
+VScrollBar/styles/grabber = SubResource("rolagem_cheia")
+VScrollBar/styles/grabber_highlight = SubResource("rolagem_cheia")
+VScrollBar/styles/grabber_pressed = SubResource("rolagem_cheia")
+ProgressBar/styles/background = SubResource("nada")
+ProgressBar/styles/fill = SubResource("nada")
+Marca/base_type = &"Label"
+Marca/fonts/font = ExtResource("titulo_forte")
+Marca/font_sizes/font_size = 104
+Marca/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+Marca/constants/outline_size = 14
+Marca/colors/font_outline_color = Color(0.039, 0.078, 0.09, 0.85)
+Titulo/base_type = &"Label"
+Titulo/fonts/font = ExtResource("titulo_forte")
+Titulo/font_sizes/font_size = 44
+Titulo/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+Subtitulo/base_type = &"Label"
+Subtitulo/fonts/font = ExtResource("titulo")
+Subtitulo/font_sizes/font_size = 28
+Subtitulo/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+Rotulo/base_type = &"Label"
+Rotulo/fonts/font = ExtResource("titulo")
+Rotulo/font_sizes/font_size = 18
+Rotulo/colors/font_color = Color(0.616, 0.71, 0.702, 1)
+Fraco/base_type = &"Label"
+Fraco/fonts/font = ExtResource("texto")
+Fraco/font_sizes/font_size = 20
+Fraco/colors/font_color = Color(0.616, 0.71, 0.702, 1)
+Numero/base_type = &"Label"
+Numero/fonts/font = ExtResource("titulo")
+Numero/font_sizes/font_size = 22
+Numero/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+Ouro/base_type = &"Label"
+Ouro/fonts/font = ExtResource("titulo")
+Ouro/font_sizes/font_size = 22
+Ouro/colors/font_color = Color(0.961, 0.753, 0.306, 1)
+SoltoTitulo/base_type = &"Label"
+SoltoTitulo/fonts/font = ExtResource("titulo_forte")
+SoltoTitulo/font_sizes/font_size = 44
+SoltoTitulo/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+SoltoTitulo/constants/outline_size = 10
+SoltoTitulo/colors/font_outline_color = Color(0.039, 0.078, 0.09, 0.85)
+SoltoNumero/base_type = &"Label"
+SoltoNumero/fonts/font = ExtResource("titulo")
+SoltoNumero/font_sizes/font_size = 22
+SoltoNumero/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+SoltoNumero/constants/outline_size = 7
+SoltoNumero/colors/font_outline_color = Color(0.039, 0.078, 0.09, 0.85)
+SoltoTexto/base_type = &"Label"
+SoltoTexto/fonts/font = ExtResource("texto_forte")
+SoltoTexto/font_sizes/font_size = 20
+SoltoTexto/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+SoltoTexto/constants/outline_size = 5
+SoltoTexto/colors/font_outline_color = Color(0.039, 0.078, 0.09, 0.85)
+SoltoRotulo/base_type = &"Label"
+SoltoRotulo/fonts/font = ExtResource("titulo")
+SoltoRotulo/font_sizes/font_size = 18
+SoltoRotulo/colors/font_color = Color(0.918, 0.957, 0.945, 1)
+SoltoRotulo/constants/outline_size = 7
+SoltoRotulo/colors/font_outline_color = Color(0.039, 0.078, 0.09, 0.85)
+Cores/colors/tinta = Color(0.039, 0.078, 0.09, 1)
+Cores/colors/clara = Color(0.086, 0.157, 0.176, 1)
+Cores/colors/holo = Color(0.663, 0.941, 0.902, 1)
+Cores/colors/texto = Color(0.918, 0.957, 0.945, 1)
+Cores/colors/fraco = Color(0.616, 0.71, 0.702, 1)
+Cores/colors/vida = Color(0.898, 0.282, 0.302, 1)
+Cores/colors/folego = Color(0.424, 0.796, 0.373, 1)
+Cores/colors/energia = Color(0.29, 0.639, 0.941, 1)
+Cores/colors/ouro = Color(0.961, 0.753, 0.306, 1)
