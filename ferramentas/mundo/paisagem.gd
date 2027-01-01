@@ -533,16 +533,17 @@ func _ruina() -> Node3D:
 ## Pilares antigos soltos na mata: marcam as trilhas e contam que ali já houve gente.
 func _marcos() -> Node3D:
 	var o := Obra.new()
-	for m in [[Vector2(9.5, 199), 2.6, 0.12], [Vector2(-1.5, 204.5), 1.3, 0.0], [Vector2(12, 334), 3.4, -0.08], [Vector2(5, 336.5), 1.5, 0.05], [Vector2(-42, 268), 2.4, 0.15], [Vector2(15.5, 292), 2.0, -0.1]]:
+	for m in [[Vector2(9.5, 199), 2.6, 0.12], [Vector2(-1.5, 204.5), 1.3, 0.0], [Vector2(12, 334), 3.4, -0.08], [Vector2(11, 341), 1.5, 0.05], [Vector2(-42, 268), 2.4, 0.15], [Vector2(15.5, 292), 2.0, -0.1]]:
 		_coluna(o, chao(m[0].x, m[0].y), m[1], m[2])
-	# Círculo de pedras em pé em volta da área de Lycaon, longe o bastante para ele virar o corpo na
-	# beira, e girado para a trilha que entra passar entre duas.
+	# Círculo de pedras em pé em volta da área de Lycaon, fora do alcance do corpo dele. A casa que
+	# falta é a da trilha que entra.
 	for i in 9:
-		var a := TAU * i / 9.0 + 0.12
-		var p := Relevo.LYCAON + Vector2(cos(a), sin(a)) * 37.5
+		var a := TAU * i / 9.0
+		var p := Relevo.LYCAON + Vector2(cos(a), sin(a)) * 39.0
 		var alto := _rng.randf_range(2.2, 4.2)
 		var base := Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, _rng.randf_range(-0.14, 0.14)), chao(p.x, p.y) + Vector3.UP * (alto / 2.0 - 0.4))
-		o.caixa(base, Vector3(0.8, alto, 1.5), "pedra", true)
+		if i != 8:
+			o.caixa(base, Vector3(0.8, alto, 1.5), "pedra", true)
 	# Tronco sobre o riacho, ao lado do vau da trilha principal.
 	var a := chao(14.5, 247)
 	var b := chao(12.0, 259)

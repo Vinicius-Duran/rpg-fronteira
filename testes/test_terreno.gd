@@ -224,7 +224,7 @@ func test_chao_plano_onde_ha_chefe() -> bool:
 	var ok := Mundo.altura_em(0.0, 0.0) == 0.0 and Mundo.altura_em(40.0, -50.0) == 0.0
 	for a in 24:
 		var d := Vector2.from_angle(TAU * a / 24.0)
-		ok = ok and absf(Mundo.altura_em(-27.0 + d.x * 25.0, 350.0 + d.y * 25.0)) < 0.05
+		ok = ok and absf(Mundo.altura_em(-27.0 + d.x * 37.0, 350.0 + d.y * 37.0)) < 0.05
 		ok = ok and absf(Mundo.altura_em(d.x * 25.0, 437.0 + d.y * 25.0)) < 0.05
 	return ok
 
@@ -235,8 +235,11 @@ func test_area_de_lycaon_sem_obstaculo() -> bool:
 	var ok := true
 	for a in 48:
 		var d := Vector3(cos(TAU * a / 48.0), 0.0, sin(TAU * a / 48.0))
-		var raio := PhysicsRayQueryParameters3D.create(centro + Vector3.UP, centro + d * 32.0 + Vector3.UP)
-		ok = ok and espaco.intersect_ray(raio).is_empty()
+		var raio := PhysicsRayQueryParameters3D.create(centro + Vector3.UP, centro + d * 38.0 + Vector3.UP)
+		var bateu := espaco.intersect_ray(raio)
+		if not bateu.is_empty() and bateu.collider is not Monstro:
+			print("  ", bateu.collider.get_path(), " a ", bateu.position.distance_to(centro), " m")
+			ok = false
 	await _destruir(cena["mundo"])
 	return ok
 

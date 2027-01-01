@@ -9,7 +9,7 @@ const Obra := preload("res://ferramentas/mundo/obra.gd")
 const Paisagem := preload("res://ferramentas/mundo/paisagem.gd")
 const DESTINO := "res://mundo/terreno/"
 const LADO_PEDACO := Vector2i(25, 32) # em casas da grade
-const RAIO_LIVRE_LYCAON := 40.0 # nem copa de árvore entra nos 32 m onde ele luta
+const RAIO_LIVRE_LYCAON := 43.0 # nem copa de árvore entra nos 38 m que o corpo dele alcança
 
 ## Áreas sem árvore nem moita: x, z, raio.
 const OCUPADO := [
@@ -226,9 +226,11 @@ func _ler(campo: PackedFloat32Array, p: Vector2) -> float:
 	return Mundo.ler_grade(campo, p.x, p.y)
 
 
+## Medida no chão de antes de nivelar a área de Lycaon: com o novo, o sorteio mudaria a floresta inteira.
 func _inclinacao(p: Vector2) -> float:
-	var h := Mundo.altura_em(p.x, p.y)
-	return maxf(absf(Mundo.altura_em(p.x + 1.0, p.y) - h), absf(Mundo.altura_em(p.x, p.y + 1.0) - h))
+	var grade := _relevo.alturas_do_sorteio
+	var h := Mundo.ler_grade(grade, p.x, p.y)
+	return maxf(absf(Mundo.ler_grade(grade, p.x + 1.0, p.y) - h), absf(Mundo.ler_grade(grade, p.x, p.y + 1.0) - h))
 
 
 ## Onde cada monstro nasce não pode haver tronco nem pedra.
