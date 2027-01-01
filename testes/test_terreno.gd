@@ -86,6 +86,7 @@ func _caminho(mapa: RID, de: Vector3, ate: Vector3) -> PackedVector3Array:
 func test_heroi_vai_a_pe_do_portao_a_clareira() -> bool:
 	var cena := await _preparar_mundo()
 	var jogador: Jogador = cena["jogador"]
+	cena["mundo"].get_node("Floresta/PontoRei/ClareiraRei").queue_free() # acordado, o rei barra o herói com o corpo
 	var inicio := _no_chao(0.0, 43.0)
 	var posto := _no_chao(0.0, 158.6) # pelo meio dos dois guardas, que a rota não conhece
 	var caminho := _caminho(cena["mapa"], inicio, posto) + _caminho(cena["mapa"], posto, Mundo.PONTO_CLAREIRA)
