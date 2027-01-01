@@ -29,6 +29,7 @@ var _nome: Label
 var _descricao: Label
 var _efeito: Label
 var _radar: Radar
+var _titulos: Array[Label] = [] # "Novo" e "Muda", que só aparecem quando há o que comparar
 var _valores: Dictionary = {} # chave -> [nome, agora, novo, diferença]
 
 
@@ -151,6 +152,7 @@ func _montar_linhas() -> void:
 	faixa.theme_type_variation = "Faixa"
 	coluna.add_spacer(false).custom_minimum_size.y = 4.0
 	coluna.get_child(-1).size_flags_vertical = Control.SIZE_FILL
+	faixa.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	coluna.add_child(faixa)
 	var texto := Tela.coluna_em(faixa, 2)
 	var cabeca := Tela.linha_em(texto, 16)
@@ -202,6 +204,7 @@ func _montar_valores() -> void:
 	coluna.add_child(grade)
 	for titulo: String in ["", _textos.agora, _textos.novo, _textos.diferenca]:
 		_coluna_de_valor(Tela.rotulo(grade, titulo, "Rotulo"), titulo == "")
+	_titulos.assign(grade.get_children().slice(2))
 	for chave: String in _textos.valores:
 		var linha: Array[Label] = [Tela.rotulo(grade, _textos.valores[chave], "Fraco")]
 		for tipo: String in ["Numero", "Subtitulo", "Ouro"]:
@@ -230,6 +233,8 @@ func _atualizar() -> void:
 		_linhas[id].mostrar(int(_partida.pontos.get(id, 0)), _gastos(id), _piso(id), _teto(id), int(_regra.maximo))
 	if not mostra_valores:
 		return
+	for titulo in _titulos:
+		titulo.modulate.a = 1.0 if tem_mudanca() else 0.0
 	var agora := valores(_partida, _partida.pontos)
 	var novo := valores(_partida, _pontos)
 	for chave: String in _valores:

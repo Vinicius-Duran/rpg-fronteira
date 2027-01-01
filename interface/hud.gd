@@ -15,6 +15,7 @@ const VIDA_POR_SEGMENTO := 25.0
 const TELAS := {
 	"arvore": "res://interface/arvore.tscn",
 	"inventario": "res://interface/inventario.tscn",
+	"ficha": "res://interface/ficha.tscn",
 	"pausa": "res://interface/pausa.tscn",
 }
 const COR_DANO := Color(0.85, 0.03, 0.05, 1.0)
@@ -37,6 +38,7 @@ var _barra_xp: Barra
 var _numero_vida: Label
 var _numero_nivel: Label
 var _nivel: int = 0
+var _pontos_livres: HBoxContainer
 var _aviso_dano: ShaderMaterial
 var _tween_dano: Tween
 var _interacao := Interacao.new()
@@ -144,6 +146,7 @@ func _criar_recursos() -> void:
 	_barra_folego = _barra_fina(barras, "folego", 10.0)
 	_barra_energia = _barra_fina(barras, "energia", 10.0)
 	_barra_xp = _barra_fina(barras, "ouro", 4.0)
+	_pontos_livres = Tela.teclas(barras, [[Conversa.TEXTOS.hud.ficha, ""]], "SoltoRotulo")
 
 
 func _barra_fina(pai: Control, cor: String, altura: float) -> Barra:
@@ -415,6 +418,9 @@ func _atualizar_nivel() -> void:
 	_numero_nivel.text = str(p.nivel)
 	_barra_xp.max_value = maxf(falta, 1.0)
 	_barra_xp.value = p.xp if falta > 0 else 1
+	var livres := Jogo.partida.pontos_atributo_livres()
+	_pontos_livres.visible = livres > 0
+	(_pontos_livres.get_child(0).get_child(1) as Label).text = Conversa.TEXTOS.hud.ponto_livre if livres == 1 else Conversa.TEXTOS.hud.pontos_livres % livres
 	if p.nivel > _nivel:
-		avisar(Conversa.TEXTOS.avisos.nivel % p.nivel, Conversa.TEXTOS.avisos.nivel_texto)
+		avisar(Conversa.TEXTOS.avisos.nivel % p.nivel, Conversa.TEXTOS.avisos.nivel_texto % int(Personagem.DADOS.pontos.por_nivel))
 	_nivel = p.nivel
