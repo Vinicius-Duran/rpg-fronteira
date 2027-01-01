@@ -205,3 +205,38 @@ func test_chefes_estao_no_mundo_com_os_pes_no_chao() -> bool:
 				break
 	floresta.free()
 	return ok
+
+func test_sombra_das_arvores_usa_malha_leve() -> bool:
+	# A sombra redesenha cada árvore em cada faixa do mapa: com a malha inteira, era o maior peso da placa.
+	var cena := await _preparar_mundo()
+	var triangulos := func(malha: Mesh) -> int: # 0 se alguma superfície ficou vazia
+		var total := 0
+		for i in malha.get_surface_count():
+			var da_superficie: int = malha.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size() / 3
+			if da_superficie == 0:
+				return 0
+			total += da_superficie
+		return total
+	var ok := true
+	var arvores := {}
+	for lote: MultiMeshInstance3D in cena["mundo"].find_child("Vegetacao", true, false).get_children():
+		var especie: String = lote.get_meta("especie")
+		ok = ok and lote.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not Floresta._ficha(especie)["sombra"]:
+			continue
+		var sombra := lote.get_child(0) as MultiMeshInstance3D
+		ok = ok and sombra.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+			and sombra.multimesh.instance_count == lote.multimesh.instance_count \
+			and sombra.transform == Transform3D.IDENTITY \
+			and not lote.multimesh.buffer.is_empty() and sombra.multimesh.buffer == lote.multimesh.buffer
+		if not arvores.has(especie):
+			arvores[especie] = [triangulos.call(lote.multimesh.mesh), triangulos.call(sombra.multimesh.mesh)]
+			ok = ok and arvores[especie][1] > 0 and arvores[especie][1] <= arvores[especie][0] \
+				and sombra.multimesh.mesh.get_surface_count() == lote.multimesh.mesh.get_surface_count()
+	var inteiras := 0
+	var leves := 0
+	for par: Array in arvores.values():
+		inteiras += par[0]
+		leves += par[1]
+	await _destruir(cena["mundo"])
+	return ok and leves > 0 and leves < inteiras * 0.9

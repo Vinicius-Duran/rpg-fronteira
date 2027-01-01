@@ -162,6 +162,8 @@ func _process(delta: float) -> void:
 		_olhar.target_node = _olhar.get_path_to(_jogador.get_node("%CameraPivot"))
 	var distancia := global_position.distance_to(_jogador.global_position)
 	_anim.active = distancia < DISTANCIA_SONO
+	# Só parar o AnimationPlayer não basta: o Skeleton3D continuaria refazendo a pose inteira a cada quadro.
+	_anim.get_parent().process_mode = Node.PROCESS_MODE_INHERIT if _anim.active else Node.PROCESS_MODE_DISABLED
 	if not _anim.active:
 		return
 	var quer_olhar: bool = conversando or (distancia < DISTANCIA_OLHAR and not dados.get("distraido", false))

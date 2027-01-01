@@ -193,6 +193,22 @@ func test_conversa_fecha_se_quem_fala_some() -> bool:
 	await _destruir(jogador)
 	return not Jogo.tela_aberta
 
+func test_morador_dorme_longe_e_acorda_perto() -> bool:
+	var jogador := await _jogador()
+	jogador.set_physics_process(false)
+	var nina := Morador.criar("camponesa")
+	_arvore().root.add_child(nina)
+	var esqueleto: Skeleton3D = nina.find_children("*", "Skeleton3D", true, false)[0]
+	var estados := []
+	for distancia: float in [5.0, Morador.DISTANCIA_SONO + 5.0, 5.0]:
+		jogador.global_position = nina.global_position + Vector3(distancia, 0.0, 0.0)
+		for i in 3:
+			await _arvore().process_frame
+		estados.append([nina._anim.active, esqueleto.can_process()])
+	nina.free()
+	await _destruir(jogador)
+	return estados == [[true, true], [false, false], [true, true]]
+
 func test_aviso_escolhe_o_mais_perto() -> bool:
 	var jogador := await _jogador()
 	var perto := Morador.criar("ferreiro")

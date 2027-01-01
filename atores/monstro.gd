@@ -11,6 +11,7 @@ const DESISTENCIA := 20.0
 # de distância em si já é barata, o caro é a pose do esqueleto sendo recalculada quadro a quadro
 # para um monstro parado que ninguém está olhando.
 const DISTANCIA_SONO := 25.0
+const TEMPO_ATE_DORMIR := 0.3 # de Idle já tocado: congelar antes deixaria o corpo no meio da passada, ou sem pose
 const ARCO_ATAQUE := deg_to_rad(90.0)
 const DURACAO_FERIDO := 0.3
 const DURACAO_FLASH := 0.1
@@ -330,16 +331,24 @@ func _dormindo() -> bool:
 		and _empurrao == Vector3.ZERO and _tempo_paralisia <= 0.0 and _tempo_desaceleracao <= 0.0 \
 		and _jogador and global_position.distance_to(_jogador.global_position) > DISTANCIA_SONO
 
+## Só parar o AnimationPlayer não basta: o Skeleton3D continuaria refazendo a pose inteira a cada quadro.
+func _animar(ligado: bool) -> void:
+	_anim.active = ligado
+	_visual.process_mode = Node.PROCESS_MODE_INHERIT if ligado else Node.PROCESS_MODE_DISABLED
+
 func _processar_parado() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	var distancia := global_position.distance_to(_jogador.global_position) if _jogador else -1.0
 	if _jogador and distancia > DISTANCIA_SONO:
-		if _anim:
-			_anim.active = false
+		if _anim and _anim.active:
+			_tocar_animacao("Idle", true)
+			# O coelho não tem Idle: o corpo dele não depende do AnimationPlayer.
+			if _anim.current_animation != "Idle" or _anim.current_animation_position >= TEMPO_ATE_DORMIR:
+				_animar(false)
 		return
 	if _anim:
-		_anim.active = true
+		_animar(true)
 	_tocar_animacao("Idle", true)
 	if _jogador and distancia <= PERCEPCAO:
 		estado = "perseguindo"
@@ -562,6 +571,8 @@ func _olhar_para(alvo_global: Vector3) -> void:
 func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 	if _anim == null or not _anim.has_animation(nome):
 		return
+	if not _anim.active: # golpeado de longe enquanto dormia
+		_animar(true)
 	if _anim.current_animation == nome and _anim.is_playing():
 		return
 	_anim.play(nome)

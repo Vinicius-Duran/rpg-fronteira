@@ -43,7 +43,12 @@ const PLANTAS := {
 	"Grass": {"cores": VERDE_CAPIM, "altura": 1.3, "vento": 0.10, "some": 46.0, "sombra": false},
 }
 
+# Erro que o importador declara para cada redução, em unidades do modelo: a escala da planta (até 2,4 nas
+# árvores e 4,2 nas pedras) o multiplica. Acima de 0,1 a redução sai da casca e a mancha de sombra.
+const ERRO_DO_TRONCO_NA_SOMBRA := 0.07
+
 static var _malhas := {} # espécie -> malha já com os materiais, para não refazer a cada mundo
+static var _malhas_da_sombra := {}
 
 var _pas: Node3D
 
@@ -124,11 +129,43 @@ static func _malha_vestida(especie: String) -> Mesh:
 	return malha
 
 
+## Cada árvore é desenhada de novo em cada faixa do mapa de sombra, e o tronco tem até 7 mil triângulos.
+## Lá ele usa a redução que o importador já fez; a folhagem, que dá o desenho da sombra, fica igual.
+static func _malha_da_sombra(especie: String) -> Mesh:
+	if _malhas_da_sombra.has(especie):
+		return _malhas_da_sombra[especie]
+	var inteira := _malha_vestida(especie)
+	var leve := ArrayMesh.new()
+	for i in inteira.get_surface_count():
+		var partes := inteira.surface_get_arrays(i)
+		if not inteira.surface_get_material(i) is ShaderMaterial:
+			var dados := RenderingServer.mesh_get_surface(inteira.get_rid(), i)
+			for reducao: Dictionary in dados.get("lods", []):
+				if reducao["edge_length"] > ERRO_DO_TRONCO_NA_SOMBRA:
+					break
+				var bytes: PackedByteArray = reducao["index_data"]
+				var curto: bool = dados["vertex_count"] <= 65536
+				var indices := PackedInt32Array()
+				for b in range(0, bytes.size(), 2 if curto else 4):
+					indices.append(bytes.decode_u16(b) if curto else bytes.decode_u32(b))
+				partes[Mesh.ARRAY_INDEX] = indices
+		leve.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, partes)
+		leve.surface_set_material(i, inteira.surface_get_material(i))
+	_malhas_da_sombra[especie] = leve
+	return leve
+
+
 func _vestir(lote: MultiMeshInstance3D) -> void:
 	var especie: String = lote.get_meta("especie")
 	var ficha := _ficha(especie)
 	lote.multimesh.mesh = _malha_vestida(especie)
 	# A planta encolhe sozinha no shader; o lote some um pouco depois, já invisível.
 	lote.visibility_range_end = ficha["some"] + 30.0 if ficha["some"] > 0.0 else 270.0
+	lote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not ficha["sombra"]:
-		lote.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return
+	var sombra := MultiMeshInstance3D.new()
+	sombra.multimesh = lote.multimesh.duplicate()
+	sombra.multimesh.mesh = _malha_da_sombra(especie)
+	sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	lote.add_child(sombra)
