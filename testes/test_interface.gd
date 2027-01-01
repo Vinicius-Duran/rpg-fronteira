@@ -222,25 +222,6 @@ func test_falha_ao_gravar_na_arena_mantem_o_treino() -> bool:
 	return ok
 
 
-## Da arena, a partida de verdade volta a ser a que vale; o espaço 9 não existe e nada vai a disco.
-func test_fechar_a_janela_guarda_a_partida() -> bool:
-	Jogo.nova(0)
-	await (Engine.get_main_loop() as SceneTree).process_frame
-	var hud: HUD = load("res://interface/hud.tscn").instantiate()
-	_raiz().add_child(hud)
-	var antes := [Mundo._partida_guardada, Mundo._espaco_guardado]
-	var de_verdade := Partida.new({"comuns": {}, "supremas": {}}, [])
-	Mundo._partida_guardada = de_verdade
-	Mundo._espaco_guardado = 9
-	hud.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	var ok: bool = Jogo.partida == de_verdade and Jogo.espaco == 9 and Mundo._partida_guardada == null
-	Mundo._partida_guardada = antes[0]
-	Mundo._espaco_guardado = antes[1]
-	hud.free()
-	Jogo.nova(0)
-	return ok
-
-
 func test_menus_nao_abrem_na_cena_de_chefe() -> bool:
 	Jogo.nova(0)
 	await (Engine.get_main_loop() as SceneTree).process_frame

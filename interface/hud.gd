@@ -64,12 +64,6 @@ var _tween_regiao: Tween
 var _teclas: Control
 
 
-## Fechar a janela no meio da mata também guarda a partida; vale no mundo e na arena, onde há HUD.
-func _notification(o_que: int) -> void:
-	if o_que == NOTIFICATION_WM_CLOSE_REQUEST:
-		Mundo.guardar_e_sair(true)
-
-
 func _ready() -> void:
 	add_to_group("hud")
 	_raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
