@@ -65,6 +65,9 @@ func _clima(hora: float = MEIA_NOITE) -> Array:
 	_jogador.global_position = Vector3(0.0, 0.0, -40.0)
 	await _avancar(0.3)
 	Jogo.partida.relogio.segundos = hora
+	return _valores(hora)
+
+func _valores(hora: float) -> Array:
 	_ceu._atualizar(hora)
 	var a := _ceu._ambiente.environment
 	var lista := [_ceu.escuridao, _ceu._sol.light_color, _ceu._sol.light_energy, a.ambient_light_color, a.ambient_light_energy,
@@ -73,6 +76,16 @@ func _clima(hora: float = MEIA_NOITE) -> Array:
 	for nome in ["topo", "horizonte", "nuvem_clara", "nuvem_escura", "noite", "escuridao"]:
 		lista.append(_ceu._material.get_shader_parameter(nome))
 	return lista
+
+func _quase_igual(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if a[i] is Color and not (a[i] as Color).is_equal_approx(b[i]):
+			return false
+		if a[i] is float and not is_equal_approx(a[i], b[i]):
+			return false
+		if a[i] is bool and a[i] != b[i]:
+			return false
+	return true
 
 func test_fecha_aos_poucos_e_so_afunda() -> bool:
 	await _preparar()
@@ -159,6 +172,30 @@ func test_mundo_novo_nasce_sem_treva() -> bool:
 	await _destruir()
 	await _preparar()
 	var ok := escuro and await _clima() == normal
+	await _destruir()
+	return ok
+
+func test_dia_nao_vaza_para_dentro_da_treva() -> bool:
+	await _preparar()
+	var ok := true
+	for escuro: float in [EscuridaoLycaon.NO_COMECO, 0.75, 1.0]:
+		_ceu.escuridao = escuro
+		var noite := _valores(MEIA_NOITE)
+		for hora: float in [Relogio.DURACAO_DIA - 30.0, Relogio.DURACAO_DIA - 1.0, 0.0, 45.0, 300.0]:
+			if not _quase_igual(_valores(hora), noite):
+				print("  a hora ", hora, " aparece na treva ", escuro)
+				ok = false
+	await _destruir()
+	return ok
+
+## Na queda ele acorda na pousada no mesmo instante: a cidade não pode aparecer cinza.
+func test_longe_da_area_a_treva_acaba_na_hora() -> bool:
+	await _preparar()
+	await _cacar()
+	var escuro := _ceu.escuridao > 0.5
+	_jogador.global_position = Vector3(0.0, 0.0, -300.0)
+	await _avancar(0.05)
+	var ok := escuro and _ceu.escuridao == 0.0 and not _nevoa._escuridao._halo.visible
 	await _destruir()
 	return ok
 

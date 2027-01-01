@@ -4,6 +4,9 @@ extends RefCounted
 
 const ACELERACAO := 8
 
+const ALCANCE_LYCAON := 38.0 # até onde o corpo dele chega, de (-27, 350)
+const LIMITE_MATA := 40.0
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
@@ -222,9 +225,13 @@ func test_carroca_bloqueia_o_heroi() -> bool:
 
 func test_chao_plano_onde_ha_chefe() -> bool:
 	var ok := Mundo.altura_em(0.0, 0.0) == 0.0 and Mundo.altura_em(40.0, -50.0) == 0.0
+	# A marca de golpe é uma chapa rente ao chão: qualquer relevo na área de Lycaon a esconde.
+	for a in 120:
+		for raio: float in [NevoaLycaon.RAIO - 1.0, NevoaLycaon.RAIO, ALCANCE_LYCAON - 1.0]:
+			var d := Vector2.from_angle(TAU * a / 120.0) * raio
+			ok = ok and absf(Mundo.altura_em(-27.0 + d.x, 350.0 + d.y)) < Efeitos.ALTURA_CHAO / 2.0
 	for a in 24:
 		var d := Vector2.from_angle(TAU * a / 24.0)
-		ok = ok and absf(Mundo.altura_em(-27.0 + d.x * 37.0, 350.0 + d.y * 37.0)) < 0.05
 		ok = ok and absf(Mundo.altura_em(d.x * 25.0, 437.0 + d.y * 25.0)) < 0.05
 	return ok
 
@@ -233,13 +240,19 @@ func test_area_de_lycaon_sem_obstaculo() -> bool:
 	var centro: Vector3 = cena["mundo"].get_node("Floresta/PontoLycaon").global_position
 	var espaco: PhysicsDirectSpaceState3D = cena["jogador"].get_world_3d().direct_space_state
 	var ok := true
-	for a in 48:
-		var d := Vector3(cos(TAU * a / 48.0), 0.0, sin(TAU * a / 48.0))
-		var raio := PhysicsRayQueryParameters3D.create(centro + Vector3.UP, centro + d * 38.0 + Vector3.UP)
-		var bateu := espaco.intersect_ray(raio)
-		if not bateu.is_empty() and bateu.collider is not Monstro:
-			print("  ", bateu.collider.get_path(), " a ", bateu.position.distance_to(centro), " m")
-			ok = false
+	# O volume inteiro do corpo, e mais longe só árvore e pedra: a copa passa do tronco.
+	for caso: Array in [[ALCANCE_LYCAON, ""], [LIMITE_MATA, "Troncos"]]:
+		var volume := CylinderShape3D.new()
+		volume.radius = caso[0]
+		volume.height = 12.0
+		var busca := PhysicsShapeQueryParameters3D.new()
+		busca.shape = volume
+		busca.transform.origin = centro + Vector3.UP * 6.5
+		for achado in espaco.intersect_shape(busca, 64):
+			var quem := str(achado.collider.get_path())
+			if achado.collider is not CharacterBody3D and quem.contains(caso[1]):
+				print("  ", quem, " a menos de ", caso[0], " m")
+				ok = false
 	await _destruir(cena["mundo"])
 	return ok
 
