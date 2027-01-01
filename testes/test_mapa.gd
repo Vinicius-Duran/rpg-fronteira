@@ -37,7 +37,7 @@ func _texto(no: Node) -> String:
 
 func _tudo() -> Array:
 	var ids: Array = Partida.LOCAIS.duplicate()
-	for lugar: Dictionary in TelaMapa.DADOS.cidades + TelaMapa.DADOS.regioes + TelaMapa.DADOS.recantos:
+	for lugar: Dictionary in TelaMapa.DADOS.cidades + TelaMapa.DADOS.regioes:
 		ids.append(lugar.id)
 	return ids
 
@@ -64,17 +64,16 @@ func test_tecla_m_abre_e_fecha() -> bool:
 
 func test_lugares_da_lista_do_autor() -> bool:
 	var cidades: Array = TelaMapa.DADOS.cidades.map(func(c: Dictionary) -> String: return c.nome)
-	for nome in ["Firstia", "Secondil", "Thirdrema", "Fourfolkshire", "Sixenveldt", "Eighthold", "Eleventar", "Fifticia"]:
-		if not nome in cidades:
-			return false
-	var sem_nome: Array = TelaMapa.DADOS.cidades.filter(func(c: Dictionary) -> bool: return c.nome == "").map(func(c: Dictionary) -> int: return int(c.numero))
-	return sem_nome == [5, 7, 9, 10, 12, 13, 14] and TelaMapa.DADOS.regioes.size() == 9
+	var ligam: Array = TelaMapa.DADOS.regioes.filter(func(r: Dictionary) -> bool: return r.liga.size() > 1)
+	var secretas: Array = TelaMapa.DADOS.regioes.filter(func(r: Dictionary) -> bool: return r.get("secreta", false))
+	return cidades == ["Firstia", "Secondil", "Thirdrema", "Fourfolkshire", "Fivelle", "Sixenveldt", "Sevanseble", "Eighthold", "Neenesshill", "Tenverdt", "Eleventar", "Twelvemuth", "Thirteed", "Fourtean", "Fifticia"] \
+		and ligam.size() == 16 and secretas.size() == 4 and TelaMapa.DADOS.regioes.size() == 23
 
 
 ## De Thirdrema saem três rotas, e as três acabam em Fifticia, no extremo oeste.
 func test_caminhos_ligam_tudo() -> bool:
 	for c: Dictionary in TelaMapa.DADOS.caminhos:
-		if TelaMapa._lugar(c.liga[0]).is_empty() or TelaMapa._lugar(c.liga[1]).is_empty() or (c.por != "" and TelaMapa._lugar(c.por).is_empty()):
+		if TelaMapa._lugar(c.liga[0]).is_empty() or TelaMapa._lugar(c.liga[1]).is_empty() or not c.liga.all(func(id: String) -> bool: return id in TelaMapa._lugar(c.por).liga):
 			return false
 	var oeste: Dictionary = TelaMapa.DADOS.cidades[0]
 	for c: Dictionary in TelaMapa.DADOS.cidades:
@@ -96,7 +95,7 @@ func test_caminhos_ligam_tudo() -> bool:
 
 
 func test_segredo_so_aparece_descoberto() -> bool:
-	var segredos := ["Jardim Oculto", "Penhasco do Ninho de Cristal", "Tearlight Lake"]
+	var segredos := ["Jardim Oculto", "Penhasco do Ninho de Cristal", "Tearlight Lake", "Destroços Gloriosos do Glory Ellis"]
 	_partida(["firstia"])
 	var tela := await _abrir(false)
 	var antes := segredos.filter(func(n: String) -> bool: return n in _nomes(tela))
@@ -105,7 +104,7 @@ func test_segredo_so_aparece_descoberto() -> bool:
 	tela = await _abrir(false)
 	var depois := segredos.filter(func(n: String) -> bool: return n in _nomes(tela))
 	tela.fechar()
-	return antes.is_empty() and depois.size() == 3
+	return antes.is_empty() and depois.size() == 4
 
 
 func test_lugar_encoberto_nao_conta_o_que_tem() -> bool:
@@ -152,11 +151,19 @@ func test_nomes_nao_se_atropelam() -> bool:
 			for j in i:
 				var a: MarcaMapa = marcas[i]
 				var b: MarcaMapa = marcas[j]
-				if MarcaMapa.Tipo.DESTINO in [a.tipo, b.tipo]:
+				# Um ponto pode encostar no nome de outro lugar; nome em cima de nome, não.
+				if a.resumida or b.resumida or MarcaMapa.Tipo.DESTINO in [a.tipo, b.tipo]:
+					continue
+				if (a.has_focus() or b.has_focus()) and MarcaMapa.Tipo.CIDADE in [a.tipo, b.tipo]:
 					continue
 				if a.get_rect().grow(-2.0).intersects(b.get_rect().grow(-2.0)):
 					print("  em cima um do outro: ", a.nome, a.numero, " e ", b.nome, b.numero)
 					ok = false
+		# Com tudo aberto, a maioria dos nomes cabe de primeira; aproximando, cabem quase todos.
+		var resumidas := marcas.filter(func(m: MarcaMapa) -> bool: return m.resumida).map(func(m: MarcaMapa) -> String: return m.nome)
+		if resumidas.size() > 5:
+			print("  sem espaço: ", resumidas)
+			ok = false
 		tela.fechar()
 	return ok
 

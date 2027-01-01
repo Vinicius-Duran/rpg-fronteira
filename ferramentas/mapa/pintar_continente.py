@@ -24,31 +24,37 @@ CIDADE = {c["id"]: c for c in DADOS["cidades"]}
 VISIVEIS = [r for r in DADOS["regioes"] if not r.get("secreta")]
 
 # Massa de terra: x, y e raio, em frações da largura (x) e da altura (y); o raio é fração da largura.
+# O autor pediu o continente em forma de tartaruga. Ela nada para oeste: a cabeça é Fifticia e o rabo, Firstia.
 TERRA = [
-    (.9, .58, .065), (.86, .47, .07), (.84, .7, .075), (.77, .57, .1), (.74, .36, .075), (.69, .68, .09), (.66, .46, .11),
-    (.6, .28, .075), (.58, .66, .1), (.52, .23, .085), (.5, .48, .13), (.5, .79, .075), (.43, .2, .09), (.4, .78, .075),
-    (.38, .5, .13), (.34, .25, .095), (.29, .73, .085), (.27, .5, .11), (.23, .31, .09), (.19, .66, .07), (.16, .42, .08),
-    (.11, .5, .05), (.43, .105, .05), (.14, .6, .04),
+    (.5, .5, .268), (.385, .5, .25), (.615, .5, .245), (.3, .5, .16), (.7, .5, .165), (.24, .5, .105), (.76, .5, .1),  # casco
+    (.17, .5, .06), (.2, .385, .05), (.155, .43, .045), (.1, .5, .062),  # pescoço e cabeça
+    (.83, .53, .075), (.875, .53, .055), (.91, .535, .04),  # rabo
+    (.26, .24, .07), (.215, .17, .062), (.18, .11, .045),  # nadadeiras: noroeste
+    (.26, .77, .07), (.22, .84, .06), (.18, .9, .045),  # sudoeste
+    (.74, .25, .066), (.78, .17, .052), (.81, .115, .036),  # nordeste
+    (.74, .76, .066), (.78, .84, .052), (.81, .895, .036),  # sudeste
 ]
-MORDIDAS = [(.69, .17, .05), (.625, .9, .07), (.335, .93, .05), (.07, .36, .035), (.072, .6, .04), (.93, .4, .04), (.78, .86, .05)]
-ILHAS = [(.045, .3, .014), (.06, .71, .02), (.095, .76, .012), (.7, .9, .022), (.735, .93, .012), (.945, .76, .018), (.635, .1, .016), (.25, .93, .018), (.925, .27, .016), (.03, .56, .009)]
+MORDIDAS = [(.09, .29, .05), (.08, .73, .045), (.9, .33, .05), (.9, .74, .05)]
+ILHAS = [(.045, .33, .013), (.03, .66, .012), (.07, .8, .015), (.09, .865, .01), (.055, .17, .014), (.885, .2, .018), (.93, .26, .01), (.955, .68, .014), (.66, .955, .013), (.34, .035, .012), (.62, .045, .012), (.03, .56, .008)]
+# Lagos: centro e raios, nas mesmas frações.
+LAGOS = [(.567, .435, .021, .017), (.45, .55, .036, .021)]
 
 # Serras: pontos da crista, tamanho dos picos e neve.
 SERRAS = [
-    ([(.345, .125), (.39, .1), (.44, .065), (.5, .12), (.55, .16)], 1.0, .42),
-    ([(.49, .365), (.44, .345), (.38, .345), (.32, .37), (.275, .385)], 1.15, .45),
-    ([(.63, .31), (.67, .345), (.72, .39), (.785, .42), (.84, .43)], .95, .36),
-    ([(.45, .615), (.39, .63), (.33, .625), (.27, .635)], .95, .3),
-    ([(.62, .8), (.67, .77), (.72, .74), (.77, .75)], .8, .2),
-    ([(.24, .415), (.215, .46)], .7, .25),
+    ([(.64, .165), (.59, .13), (.545, .15), (.53, .17)], .95, .4),
+    ([(.545, .345), (.5, .335), (.44, .33), (.385, .345), (.345, .335)], 1.05, .45),
+    ([(.7, .245), (.71, .31), (.725, .385)], .85, .34),
+    ([(.395, .55), (.35, .535), (.3, .545)], .8, .3),
+    ([(.655, .86), (.69, .8), (.735, .745), (.77, .66)], .9, .32),
+    ([(.49, .75), (.44, .745), (.39, .755), (.33, .75)], .9, .34),
+    ([(.265, .68), (.27, .73)], .6, .2),
 ]
 # Da nascente ao mar.
 RIOS = [
-    [(.68, .36), (.7, .43), (.725, .475), (.765, .5), (.775, .63), (.75, .69), (.79, .79), (.77, .87)],
-    [(.47, .36), (.455, .42), (.44, .53), (.46, .58), (.455, .69), (.45, .8), (.46, .9)],
-    [(.36, .355), (.345, .42), (.345, .47), (.325, .58), (.235, .6), (.225, .66), (.235, .77), (.22, .86)],
-    [(.5, .13), (.53, .18), (.565, .21), (.6, .23), (.65, .2), (.69, .2)],
-    [(.34, .645), (.345, .71), (.34, .79), (.33, .88)],
+    [(.735, .39), (.742, .46), (.738, .56), (.72, .65), (.69, .72), (.68, .82), (.69, .9), (.7, .99)],
+    [(.5, .345), (.515, .3), (.56, .2), (.55, .1), (.56, .0)],
+    [(.5, .76), (.508, .82), (.505, .9), (.51, 1.0)],
+    [(.34, .76), (.33, .81), (.335, .9), (.345, 1.0)],
 ]
 
 
@@ -76,11 +82,14 @@ def area_de(regiao, borda=.016, semente=1):
 
 # --- Terra, mar e relevo ---
 
-costa = bolhas(TERRA) + (ruido(LARGURA, ALTURA, 300, 7, 11, .56) - .5) * .085
+costa = bolhas(TERRA, .03) + (ruido(LARGURA, ALTURA, 300, 7, 11, .58) - .5) * .062
 for x, y, r in MORDIDAS:
     costa = np.minimum(costa, np.hypot(xx - x * LARGURA, yy - y * ALTURA) / LARGURA - r + (ruido(LARGURA, ALTURA, 120, 5, 12) - .5) * .05)
 ilhas = bolhas(ILHAS, .01) + (ruido(LARGURA, ALTURA, 60, 5, 13) - .5) * .022
 costa = np.maximum(costa, ilhas)
+for x, y, rx, ry in LAGOS:
+    lago = (np.hypot((xx / LARGURA - x) / rx, (yy / ALTURA - y) / ry / 1.6) - 1) * ry
+    costa = np.minimum(costa, lago + (ruido(LARGURA, ALTURA, 60, 5, 14) - .5) * .014)
 for c in DADOS["cidades"]:  # nenhuma cidade na água
     costa = np.maximum(costa, .02 - np.hypot(xx - c["pos"][0] * LARGURA, yy - c["pos"][1] * ALTURA) / LARGURA)
 terra = suave(-.0006, .0006, costa)
@@ -106,6 +115,9 @@ chao = misturar(chao, (150, 146, 122), alto * .75)
 BIOMAS = {
     "floresta": (58, 110, 62), "pantano": (150, 132, 88), "gruta": (62, 124, 110), "ferro": (142, 112, 88),
     "desfiladeiro": (186, 164, 134), "ruinas": (206, 184, 116), "sombria": (62, 58, 62),
+    "magma": (74, 64, 64), "cratera": (134, 142, 134), "areia": (206, 126, 84), "tundra": (222, 232, 236), "dourado": (224, 196, 112),
+    "selva": (34, 104, 66), "cordilheira": (150, 152, 128), "herois": (164, 142, 96), "abismo": (62, 54, 82), "costa": (200, 188, 140),
+    "planicie": (164, 182, 92), "estrelas": (116, 146, 158),
 }
 area = {}
 for i, r in enumerate(VISIVEIS):
@@ -119,15 +131,24 @@ poca = suave(.6, .64, ruido(LARGURA, ALTURA, 46, 3, 71)) * suave(.55, .95, panta
 chao = misturar(chao, (92, 84, 58), suave(.54, .62, ruido(LARGURA, ALTURA, 46, 3, 71)) * pantano * .7)
 chao = misturar(chao, (52, 74, 66), poca)
 chao = misturar(chao, (110, 138, 118), poca * suave(.68, .74, ruido(LARGURA, ALTURA, 46, 3, 71)) * .6)
-sombria = area["ruina_sombria_esteril"]
+sombria = np.maximum(area["ruina_sombria_esteril"], area["terras_cinza_magma"])
 veio = np.abs(ruido(LARGURA, ALTURA, 90, 5, 72) - .5)
 chao = misturar(chao, (150, 52, 26), suave(.035, .008, veio) * suave(.5, .95, sombria) * .85)
 chao = misturar(chao, (255, 176, 74), suave(.012, .002, veio) * suave(.6, 1., sombria))
-fundo = np.minimum.reduce([np.hypot(xx - a[0] * LARGURA, yy - a[1] * ALTURA) for a in curva([(.487, .215), (.462, .225), (.44, .19), (.415, .215), (.385, .19), (.37, .165)], 24)])
+fundo = np.minimum.reduce([np.hypot(xx - a[0] * LARGURA, yy - a[1] * ALTURA) for a in curva([(.545, .205), (.52, .2), (.5, .245), (.47, .18), (.445, .245), (.43, .25)], 24)])
 fundo += (ruido(LARGURA, ALTURA, 30, 4, 73) - .5) * 26
 garganta = area["desfiladeiro_almas_antigas"]
 for raio, cor in ((46, (164, 132, 100)), (36, (138, 104, 78)), (26, (106, 78, 62)), (17, (64, 52, 50))):
     chao = misturar(chao, cor, suave(raio + 2, raio - 2, fundo) * suave(.1, .5, garganta))
+
+# Ondulação da areia, e a rachadura do abismo, com uma luz roxa no fundo.
+areia = area["deserto_areia_vermelha"]
+chao = misturar(chao, (168, 88, 62), suave(.55, .9, .5 + .5 * np.sin(yy * .42 + ruido(LARGURA, ALTURA, 120, 3, 75) * 26)) * areia * .45)
+abismo = area["abismo_sombras"]
+racha = np.minimum.reduce([np.hypot(xx - a[0] * LARGURA, yy - a[1] * ALTURA) for a in curva([(.425, .6), (.4, .615), (.38, .6), (.355, .625), (.335, .605)], 24)])
+racha += (ruido(LARGURA, ALTURA, 26, 4, 76) - .5) * 24
+for raio, cor in ((30, (44, 38, 60)), (21, (28, 24, 42)), (11, (112, 72, 168)), (5, (186, 142, 232))):
+    chao = misturar(chao, cor, suave(raio + 2, raio - 2, racha) * suave(.1, .5, abismo))
 
 chao *= luz[..., None] * (.93 + .14 * grao)[..., None]
 
@@ -258,7 +279,7 @@ def boca_da_gruta(x, y, s):
         T.poligono([(x - s * k, y), (x - s * k * .95, y - s * k * .9), (x - s * k * .4, y - s * k * 1.55), (x + s * k * .4, y - s * k * 1.5), (x + s * k * .95, y - s * k * .85), (x + s * k, y)], cor)
 
 
-por(.415 * ALTURA * E, boca_da_gruta, .607 * LARGURA * E, .43 * ALTURA * E, 92)
+por(.4 * ALTURA * E, boca_da_gruta, .662 * LARGURA * E, .41 * ALTURA * E, 84)
 
 
 # Pântano: juncos, troncos mortos e dunas.
@@ -423,8 +444,103 @@ for x, y in espalhar(2600, sombria, .5, 58, da_estrada=42, da_cidade=140):
         por(y, T.montanha, x, y, h * r.uniform(.55, .8), h, (84, 76, 82), 0, (56, 52, 56), (22, 18, 24))
     else:
         por(y, tronco_morto, x, y, r.uniform(34, 52))
-for x, y, s in ((.15, .385, 130), (.178, .44, 96)):
+for x, y, s in ((.187, .372, 112), (.208, .425, 84), (.345, .155, 104), (.374, .135, 80)):
     por(y * ALTURA * E, vulcao, x * LARGURA * E, y * ALTURA * E, s)
+
+# Biomas da lista C do autor.
+NEVE = (226, 236, 240)
+
+
+def pinheiro_nevado(x, y, s):
+    T.pinheiro(x, y, s, (54, 96, 96))
+    for base, alto, meia in ((.22, .7, .5), (.62, .66, .4), (1.0, .66, .28)):
+        topo, pe, m = y - (base + alto) * s, y - base * s, meia * s * .82
+        T.poligono([(x, topo), (x + m * .1, pe - s * .2), (x - m * .2, pe - s * .12), (x - m * .9, pe - s * .03)], NEVE)
+
+
+def cacto(x, y, s):
+    verde, tinta = (86, 130, 74), (36, 52, 36)
+    T.sombra(x + s * .3, y, s * .5, s * .13)
+    for folga, cor in ((6, tinta), (0, verde)):
+        l = int(s * .2) + folga
+        d.line((x, y, x, y - s), fill=cor, width=l)
+        d.line((x, y - s * .35, x - s * .34, y - s * .35, x - s * .34, y - s * .7), fill=cor, width=l, joint="curve")
+        d.line((x, y - s * .5, x + s * .32, y - s * .5, x + s * .32, y - s * .86), fill=cor, width=l, joint="curve")
+
+
+def costela(x, y, s):
+    T.sombra(x, y, s, s * .2)
+    for k in range(5):
+        a, h = x + (k - 2) * s * .36, s * (1.0 - abs(k - 2) * .16)
+        d.arc((a - s * .22, y - h, a + s * .34, y + h * .5), 180, 290, fill=(54, 42, 38), width=11)
+        d.arc((a - s * .22, y - h, a + s * .34, y + h * .5), 180, 290, fill=(238, 226, 200), width=6)
+
+
+def espada_fincada(x, y, s):
+    T.sombra(x + s * .3, y, s * .4, s * .1)
+    g = r.uniform(-.22, .22)
+    for folga, cor in ((6, (44, 36, 36)), (0, (190, 194, 190))):
+        d.line((x, y, x + g * s, y - s * .8), fill=cor, width=7 + folga)
+        d.line((x + g * s * .8 - s * .2, y - s * .66 - g * s * .1, x + g * s * .8 + s * .2, y - s * .66 + g * s * .1), fill=cor if folga else (150, 104, 62), width=7 + folga)
+        d.line((x + g * s * .84, y - s * .7, x + g * s * 1.1, y - s * .94), fill=cor if folga else (104, 70, 50), width=7 + folga)
+
+
+def estandarte(x, y, s, cor):
+    T.sombra(x + s * .3, y, s * .4, s * .1)
+    d.line((x, y, x, y - s * 1.3), fill=(60, 44, 38), width=7)
+    T.poligono([(x, y - s * 1.28), (x + s * .62, y - s * 1.16), (x + s * .5, y - s * .96), (x + s * .66, y - s * .8), (x + s * .3, y - s * .74), (x + s * .24, y - s * .58), (x, y - s * .66)], cor, (44, 32, 32), 3)
+
+
+def tenda(x, y, s, cor):
+    T.sombra(x + s * .4, y, s * .8, s * .2)
+    T.poligono([(x - s * .7, y), (x, y - s), (x + s * .1, y)], tom(cor, 1.15), (48, 36, 32), 3)
+    T.poligono([(x + s * .1, y), (x, y - s), (x + s * .75, y - s * .08)], tom(cor, .7), (48, 36, 32), 3)
+    T.poligono([(x - s * .36, y), (x - s * .12, y - s * .6), (x - s * .06, y)], (44, 34, 34))
+
+
+def naufragio(x, y, s):
+    T.sombra(x + s * .2, y, s, s * .22)
+    T.poligono([(x - s, y - s * .5), (x - s * .5, y - s * .3), (x + s * .5, y - s * .42), (x + s * .9, y - s * .8), (x + s * .7, y), (x - s * .7, y + s * .08)], (110, 78, 58), (38, 28, 28), 4)
+    for k in (-.55, -.2, .15, .48):
+        d.line((x + k * s, y - s * .32, x + k * s * .9, y), fill=(62, 44, 38), width=5)
+    d.line((x - s * .1, y - s * .34, x + s * .28, y - s * 1.2), fill=(62, 44, 38), width=8)
+    T.poligono([(x + s * .2, y - s * 1.0), (x + s * .68, y - s * .86), (x + s * .4, y - s * .7), (x + s * .5, y - s * .52), (x + s * .1, y - s * .7)], (214, 206, 186), (60, 50, 46), 3)
+
+
+def sortear(campo, distancia, pesos, quantos=3200, da_cidade=135):
+    """Enche o bioma: cada peça é (peso, função do ponto)."""
+    for x, y in espalhar(quantos, campo, .45, distancia, da_estrada=42, da_cidade=da_cidade):
+        sorte = r.random() * sum(p[0] for p in pesos)
+        for peso, faz in pesos:
+            sorte -= peso
+            if sorte <= 0:
+                faz(x, y)
+                break
+
+
+u = r.uniform
+sortear(areia, 62, [(3, lambda x, y: por(y, duna, x, y, u(36, 58))), (2, lambda x, y: por(y, cacto, x, y, u(34, 50))), (1, lambda x, y: por(y, costela, x, y, u(32, 46))),
+    (2, lambda x, y: por(y, T.montanha, x, y, u(70, 110), u(44, 70), (190, 104, 70), 0, (196, 116, 78)))])
+sortear(area["tundra_congelada"], 46, [(6, lambda x, y: por(y, pinheiro_nevado, x, y, u(40, 58))), (2, lambda x, y: por(y, T.montanha, x, y, u(80, 120), u(60, 100), (132, 148, 164), .7, NEVE)),
+    (2, lambda x, y: por(y, T.cristal, x, y, u(22, 34), (150, 212, 238), u(-.3, .3)))])
+sortear(area["lago_fortuna_cratera_morte"], 52, [(3, lambda x, y: por(y, T.montanha, x, y, u(60, 96), u(40, 74), (124, 130, 128), 0, (128, 136, 128))),
+    (3, lambda x, y: por(y, T.cristal, x, y, u(26, 42), r.choice([(250, 206, 104), (126, 220, 226)]), u(-.35, .35))), (1, lambda x, y: por(y, tronco_morto, x, y, u(34, 48)))])
+sortear(area["selva_esmeralda"], 32, [(5, lambda x, y: por(y, T.arvore, x, y, u(50, 86), mistura((22, 108, 62), (66, 160, 78), r.random()))), (2, lambda x, y: por(y, junco, x, y, u(30, 44))),
+    (1, lambda x, y: por(y, T.arvore, x, y, u(36, 50), (196, 92, 116)))], 6000)
+sortear(area["cordilheira_ventosa"], 66, [(5, lambda x, y: por(y, T.montanha, x, y, u(100, 150), u(84, 144), mistura((132, 130, 120), (120, 126, 134), r.random()), .3, (146, 150, 122))),
+    (2, lambda x, y: por(y, T.pinheiro, x, y, u(38, 54), (74, 116, 84)))])
+sortear(area["planicie_herois_caidos"], 54, [(5, lambda x, y: por(y, espada_fincada, x, y, u(38, 60))), (2, lambda x, y: por(y, estandarte, x, y, u(46, 62), r.choice([(150, 54, 50), (74, 88, 122), (120, 104, 72)]))),
+    (1, lambda x, y: por(y, lapide, x, y, u(26, 36))), (1, lambda x, y: por(y, tronco_morto, x, y, u(38, 54)))])
+sortear(abismo * (racha > 34), 54, [(5, lambda x, y: por(y, T.montanha, x, y, u(44, 74), u(60, 116), (80, 72, 98), 0, (56, 50, 74), (20, 16, 28))),
+    (2, lambda x, y: por(y, T.cristal, x, y, u(24, 38), (164, 112, 226), u(-.3, .3))), (1, lambda x, y: por(y, tronco_morto, x, y, u(36, 54)))])
+sortear(area["penhascos_dourados"], 60, [(4, lambda x, y: por(y, T.montanha, x, y, u(84, 130), u(62, 104), (216, 178, 92), 0, (216, 188, 108))), (2, lambda x, y: por(y, coluna, x, y, u(44, 58), r.random() < .7)),
+    (2, lambda x, y: por(y, T.arvore, x, y, u(32, 44), (198, 156, 66)))])
+sortear(area["costa_tempestades"], 64, [(2, lambda x, y: por(y, naufragio, x, y, u(46, 64))), (4, lambda x, y: por(y, T.montanha, x, y, u(50, 84), u(34, 64), (108, 118, 122), 0, (186, 178, 138))),
+    (2, lambda x, y: por(y, junco, x, y, u(28, 40))), (2, lambda x, y: por(y, tronco_morto, x, y, u(36, 52)))])
+sortear(area["planicie_secondil"], 70, [(2, lambda x, y: por(y, tenda, x, y, u(38, 52), r.choice([(150, 92, 62), (124, 98, 72)]))), (1, lambda x, y: por(y, estandarte, x, y, u(44, 58), (164, 52, 44))),
+    (3, lambda x, y: por(y, junco, x, y, u(24, 34))), (3, lambda x, y: por(y, T.arvore, x, y, u(32, 46), (144, 168, 70)))])
+sortear(area["planicie_estrelas"], 62, [(4, lambda x, y: por(y, T.cristal, x, y, u(28, 48), r.choice([(150, 190, 255), (196, 232, 255), (236, 222, 150)]), u(-.5, .5))), (2, lambda x, y: por(y, coluna, x, y, u(46, 60), r.random() < .5)),
+    (3, lambda x, y: por(y, T.pinheiro, x, y, u(38, 54), (74, 112, 134)))])
 
 # O resto do continente: bosques, morros e capões soltos.
 bosque = suave(.52, .62, ruido(LARGURA, ALTURA, 150, 5, 91)) * (nenhum > .8) * (alto < .7)
@@ -439,7 +555,10 @@ for x, y in espalhar(260, (nenhum > .85) * (1 - bosque) * (alto < .4), .5, 150, 
 
 # Cidades: muralha, casas em volta de uma torre alta, e lavoura ao lado.
 TELHAS = [(184, 84, 62), (204, 112, 70), (92, 116, 140), (170, 72, 60), (196, 140, 76)]
-TORRE = {1: (79, 98, 140), 2: (178, 76, 60), 3: (66, 130, 136), 4: (90, 138, 96), 6: (158, 96, 62), 8: (122, 122, 138), 11: (214, 166, 74), 15: (62, 118, 160)}
+TORRE = {
+    1: (79, 98, 140), 2: (178, 76, 60), 3: (66, 130, 136), 4: (90, 138, 96), 5: (206, 158, 66), 6: (158, 96, 62), 7: (214, 118, 72), 8: (122, 122, 138), 9: (70, 142, 84),
+    10: (74, 96, 110), 11: (150, 156, 178), 12: (132, 150, 164), 13: (150, 60, 56), 14: (116, 80, 158), 15: (226, 184, 84),
+}
 
 
 def lavoura(x, y, s):
@@ -455,42 +574,37 @@ def lavoura(x, y, s):
 def cidade(c):
     x, y = px(c["pos"])
     x, y, n = x * E, y * E, c["numero"]
-    grande = bool(c["nome"])
-    s = 36 if grande else 28
-    alcance = 92 if grande else 54
-    lavoura(x + alcance * .9, y + alcance * .62, s * 1.25)
-    if grande:
-        lavoura(x - alcance * 1.15, y + alcance * .5, s * 1.1)
-        for lado in (0, 1):  # muralha de trás, depois a da frente
-            arco = np.linspace(math.pi, 2 * math.pi, 15) if lado == 0 else np.linspace(0, math.pi, 15)
-            linha = [(x + math.cos(t) * alcance, y + 10 + math.sin(t) * alcance * .5) for t in arco]
-            if lado == 0:
-                T.poligono([(x + math.cos(t) * alcance, y + 10 + math.sin(t) * alcance * .5) for t in np.linspace(0, 2 * math.pi, 40)], (184, 166, 132))
-            else:
-                _casas(x, y, s, alcance, n, True)
-            T.poligono(linha + [(a, b - 24) for a, b in linha[::-1]], (206, 198, 182) if lado else (150, 146, 138), (48, 42, 42), 3)
-            for a, b in linha[::3]:
-                T.torre(a, b + 3, 17, 40, TORRE[n], ponta=lado == 1)
-        d.rectangle((x - 13, y + 10 + alcance * .5 - 21, x + 13, y + 10 + alcance * .5), fill=(52, 40, 36))
-    else:
-        _casas(x, y, s, alcance, n, False)
+    s, alcance = (40, 104) if n == 15 else (34, 84)
+    for lado in (-1, 1):
+        lavoura(x + lado * alcance * 1.02, y + alcance * .56, s * 1.1)
+    arco = np.linspace(math.pi, 2 * math.pi, 15)
+    for frente in (False, True):  # muralha de trás, as casas, e a muralha da frente por cima
+        linha = [(x + math.cos(t) * alcance, y + 10 + math.sin(t) * alcance * .5 * (-1 if frente else 1)) for t in arco]
+        if frente:
+            _casas(x, y, s, alcance, n)
+        else:
+            T.poligono([(x + math.cos(t) * alcance, y + 10 + math.sin(t) * alcance * .5) for t in np.linspace(0, 2 * math.pi, 40)], (184, 166, 132))
+        T.poligono(linha + [(a, b - 24) for a, b in linha[::-1]], (206, 198, 182) if frente else (150, 146, 138), (48, 42, 42), 3)
+        for a, b in linha[::3]:
+            T.torre(a, b + 3, 17, 40, TORRE[n], ponta=frente)
+    d.rectangle((x - 13, y + 10 + alcance * .5 - 21, x + 13, y + 10 + alcance * .5), fill=(52, 40, 36))
 
 
-def _casas(x, y, s, alcance, n, grande):
+def _casas(x, y, s, alcance, n):
     lugares = []
     for _ in range(140):
         a, b = r.uniform(-.8, .8) * alcance, r.uniform(-.36, .42) * alcance
         if (a / alcance) ** 2 + (b / alcance / .5) ** 2 < .72 and all(math.hypot(a - e, (b - f) * 1.7) > s * .92 for e, f in lugares):
             lugares.append((a, b))
     lugares.sort(key=lambda p: p[1])
-    feita = not grande
+    feita = False
     for a, b in lugares:
         if not feita and b > 0:
             feita = True
             T.torre(x - s * .7, y - 2, s * .7, s * 1.9, TORRE[n])
             T.torre(x + s * .6, y, s * .6, s * 1.5, TORRE[n])
             T.torre(x, y + 4, s * .95, s * 2.5, TORRE[n])
-        if not grande or abs(a) > s * .9 or b > s * .3:
+        if abs(a) > s * .9 or b > s * .3:
             T.casa(x + a, y + b + 8, s * r.uniform(.66, .86), r.choice(TELHAS))
 
 
@@ -519,7 +633,7 @@ def porto():
 
 
 por(CIDADE["fifticia"]["pos"][1] * ALTURA * E + 40, porto)
-for x, y, s in ((.032, .5, 58), (.045, .575, 44), (.055, .44, 38), (.56, .955, 56), (.975, .6, 50), (.775, .18, 52), (.27, .07, 46)):
+for x, y, s in ((.022, .49, 54), (.018, .6, 42), (.03, .4, 40), (.42, .975, 46), (.965, .5, 50), (.93, .12, 52), (.1, .06, 46)):
     por(y * ALTURA * E, navio, x * LARGURA * E, y * ALTURA * E, s)
 
 

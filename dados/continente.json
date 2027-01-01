@@ -1,87 +1,207 @@
 {
 	"nome": "Velho Continente",
 	"cidades": [
-		{"id": "firstia", "numero": 1, "nome": "Firstia", "pos": [0.885, 0.6], "raio": 0.06, "texto": "Cidade murada onde todo desbravador começa. Além do portão, a lei é da mata."},
-		{"id": "secondil", "numero": 2, "nome": "Secondil", "pos": [0.742, 0.545], "raio": 0.05, "texto": "Primeira parada depois da floresta. Dali em diante o chão afunda."},
-		{"id": "thirdrema", "numero": 3, "nome": "Thirdrema", "pos": [0.607, 0.51], "raio": 0.055, "texto": "A grande encruzilhada. Três estradas saem dela, e todas acabam no mesmo porto."},
-		{"id": "fourfolkshire", "numero": 4, "nome": "Fourfolkshire", "pos": [0.505, 0.275], "raio": 0.05, "texto": "Rota do norte, na saída da gruta e na boca do desfiladeiro."},
-		{"id": "cidade_5", "numero": 5, "nome": "", "pos": [0.49, 0.5], "raio": 0.045},
-		{"id": "sixenveldt", "numero": 6, "nome": "Sixenveldt", "pos": [0.5, 0.775], "raio": 0.05, "texto": "Rota do sul, erguida à sombra das máquinas de ferro."},
-		{"id": "cidade_7", "numero": 7, "nome": "", "pos": [0.392, 0.465], "raio": 0.045},
-		{"id": "eighthold", "numero": 8, "nome": "Eighthold", "pos": [0.357, 0.225], "raio": 0.05, "texto": "Rota do norte. Quem chega aqui atravessou o vale dos mortos."},
-		{"id": "cidade_9", "numero": 9, "nome": "", "pos": [0.392, 0.8], "raio": 0.045},
-		{"id": "cidade_10", "numero": 10, "nome": "", "pos": [0.297, 0.525], "raio": 0.045},
-		{"id": "eleventar", "numero": 11, "nome": "Eleventar", "pos": [0.222, 0.3], "raio": 0.05, "texto": "Última cidade do norte, entre as ruínas douradas e a terra queimada."},
-		{"id": "cidade_12", "numero": 12, "nome": "", "pos": [0.287, 0.745], "raio": 0.045},
-		{"id": "cidade_13", "numero": 13, "nome": "", "pos": [0.2, 0.545], "raio": 0.045},
-		{"id": "cidade_14", "numero": 14, "nome": "", "pos": [0.185, 0.69], "raio": 0.045},
-		{"id": "fifticia", "numero": 15, "nome": "Fifticia", "pos": [0.095, 0.515], "raio": 0.055, "texto": "O porto da ponta oeste, onde as três rotas se encontram de novo. Depois dele, só o mar."}
+		{"id": "firstia", "numero": 1, "nome": "Firstia", "pos": [0.895, 0.535], "raio": 0.055, "texto": "Cidade murada onde todo desbravador começa. Além do portão, a lei é da mata."},
+		{"id": "secondil", "numero": 2, "nome": "Secondil", "pos": [0.765, 0.5], "raio": 0.045, "texto": "Vila de paliçada e torres de vigia. Vive de caça e de couro curtido."},
+		{"id": "thirdrema", "numero": 3, "nome": "Thirdrema", "pos": [0.645, 0.5], "raio": 0.05, "texto": "Cidade de canais e alquimistas. Três rotas saem dela, e todas acabam no mesmo porto."},
+		{"id": "fourfolkshire", "numero": 4, "nome": "Fourfolkshire", "pos": [0.56, 0.26], "raio": 0.045, "texto": "Posto murado de clérigos. Os sinos de bronze tocam para manter os mortos longe."},
+		{"id": "fivelle", "numero": 5, "nome": "Fivelle", "pos": [0.485, 0.455], "raio": 0.045, "texto": "Metrópole de mercadores, com leilão toda noite e as melhores forjas do centro."},
+		{"id": "sixenveldt", "numero": 6, "nome": "Sixenveldt", "pos": [0.585, 0.7], "raio": 0.045, "texto": "Casas em degraus na encosta, moinhos gigantes e pontes que balançam com o vento."},
+		{"id": "sevanseble", "numero": 7, "nome": "Sevanseble", "pos": [0.36, 0.44], "raio": 0.045, "texto": "Oásis de tendas coloridas. Vende especiarias na frente e veneno nos fundos."},
+		{"id": "eighthold", "numero": 8, "nome": "Eighthold", "pos": [0.405, 0.19], "raio": 0.045, "texto": "Cidade-forja na cratera de um vulcão que dorme. As chaminés nunca apagam."},
+		{"id": "neenesshill", "numero": 9, "nome": "Neenesshill", "pos": [0.475, 0.86], "raio": 0.045, "texto": "Suspensa em árvores gigantes. À noite, quem ilumina as pontes são os vaga-lumes."},
+		{"id": "tenverdt", "numero": 10, "nome": "Tenverdt", "pos": [0.455, 0.625], "raio": 0.045, "texto": "Docas e guindastes à beira de um lago tão grande que tem marinheiro."},
+		{"id": "eleventar", "numero": 11, "nome": "Eleventar", "pos": [0.255, 0.275], "raio": 0.045, "texto": "Mármore cinza, bibliotecas e observatórios. Aqui se estuda o que caiu do céu."},
+		{"id": "twelvemuth", "numero": 12, "nome": "Twelvemuth", "pos": [0.235, 0.455], "raio": 0.045, "texto": "Fortaleza de pedra e pele. As fogueiras ficam acesas o ano inteiro."},
+		{"id": "thirteed", "numero": 13, "nome": "Thirteed", "pos": [0.3, 0.855], "raio": 0.045, "texto": "Ruínas refeitas pela metade sobre um campo de batalha. Terra de mercenários."},
+		{"id": "fourtean", "numero": 14, "nome": "Fourtean", "pos": [0.3, 0.645], "raio": 0.045, "texto": "Talhada num precipício de basalto, com tochas roxas e pontes de corrente."},
+		{"id": "fifticia", "numero": 15, "nome": "Fifticia", "pos": [0.09, 0.5], "raio": 0.055, "texto": "A maior de todas, branca e dourada. Do porto saem os navios para o Novo Continente."}
 	],
 	"regioes": [
 		{
 			"id": "floresta_desenfreada", "nome": "Floresta Desenfreada", "nome_original": "The Rampant Forest",
-			"liga": ["firstia", "secondil"], "bioma": "floresta", "nivel": [1, 10], "pos": [0.818, 0.488],
-			"area": [[0.838, 0.56, 0.05], [0.797, 0.55, 0.055], [0.812, 0.625, 0.05]],
+			"liga": ["firstia", "secondil"], "bioma": "floresta", "nivel": [1, 10], "pos": [0.83, 0.42],
+			"area": [[0.86, 0.5, 0.042], [0.825, 0.53, 0.05], [0.815, 0.455, 0.042], [0.84, 0.6, 0.04]],
 			"locais": ["borda", "fundo", "clareira"],
-			"monstros": ["Vorpal Bunny", "Goblin", "Goblin Berserker", "Redcap Goblin", "Packhound", "Executor Panther", "Twinhead Tiger", "Mimic Mantis", "Blue Bunny-Eating Serpent"],
+			"monstros": ["Vorpal Bunny", "Goblin", "Goblin Berserker", "Redcap Goblin", "Packhound", "Executor Panther", "Twinhead Tiger", "Mimic Mantis", "Blue Bunny-Eating Serpent", "Lobo Jovem", "Javali Selvagem", "Slime Verde"],
 			"chefe": "", "chefe_texto": "Nenhum fixo. À noite, algo enorme ronda.",
 			"texto": "Mata fechada entre Firstia e Secondil. Nela tudo caça e tudo é caçado."
 		},
 		{
+			"id": "planicie_secondil", "nome": "Planície de Secondil",
+			"liga": ["secondil"], "bioma": "planicie", "nivel": [10, 20], "pos": [0.788, 0.215],
+			"area": [[0.76, 0.33, 0.045], [0.765, 0.24, 0.045], [0.795, 0.165, 0.035]],
+			"monstros": ["Orc Guerreiro", "Orc Arqueiro", "Ave de Rapina Gigante", "Cão de Planície", "Slime de Vento"],
+			"chefe": "Rei Orc",
+			"texto": "Capim alto e fumaça de acampamento. Os orcs chegaram antes da estrada."
+		},
+		{
 			"id": "deserto_pantano_sombrio", "nome": "Deserto do Pântano Sombrio", "nome_original": "Diremarsh Waste",
-			"liga": ["secondil", "thirdrema"], "bioma": "pantano", "nivel": [10, 20], "pos": [0.682, 0.438],
-			"area": [[0.69, 0.52, 0.045], [0.66, 0.535, 0.045], [0.678, 0.585, 0.05]],
-			"monstros": ["Mud Frog", "Toxic Eagle", "Armored Larva"], "chefe": "Mud Digger",
+			"liga": ["secondil", "thirdrema"], "bioma": "pantano", "nivel": [10, 20], "pos": [0.723, 0.592],
+			"area": [[0.72, 0.465, 0.04], [0.69, 0.525, 0.042], [0.715, 0.585, 0.042]],
+			"monstros": ["Mud Frog", "Toxic Eagle", "Armored Larva", "Sapo Venenoso Gigante", "Cobra de Pântano", "Golem de Lama", "Mosquito Parasita", "Zumbi do Lodo"],
+			"chefe": "Mud Digger",
 			"texto": "Areia em cima, lama embaixo. Correr ali não adianta."
 		},
 		{
 			"id": "gruta_floresta_prismatica", "nome": "Gruta da Floresta Prismática", "nome_original": "Prismatic Forest Grotto",
-			"liga": ["thirdrema", "fourfolkshire"], "bioma": "gruta", "nivel": [20, 30], "pos": [0.565, 0.385],
-			"area": [[0.583, 0.42, 0.045], [0.55, 0.375, 0.05], [0.53, 0.335, 0.035]],
-			"monstros": ["Empire Bee", "Quad Beetle"], "chefe": "Clown Spider",
+			"liga": ["thirdrema", "fourfolkshire"], "bioma": "gruta", "nivel": [20, 30], "pos": [0.628, 0.353],
+			"area": [[0.642, 0.4, 0.04], [0.61, 0.345, 0.046], [0.578, 0.315, 0.035]],
+			"monstros": ["Empire Bee", "Quad Beetle"],
+			"chefe": "Clown Spider",
 			"texto": "Uma floresta inteira debaixo da pedra, acesa pelo próprio musgo."
 		},
 		{
 			"id": "jardim_oculto", "nome": "Jardim Oculto", "nome_original": "Hidden Garden", "secreta": true,
-			"liga": ["gruta_floresta_prismatica"], "bioma": "jardim", "nivel": [50, 99], "pos": [0.607, 0.324],
-			"area": [[0.605, 0.355, 0.03]],
-			"monstros": [], "chefe": "Wezaemon", "chefe_texto": "Wezaemon, só na lua cheia",
+			"liga": ["gruta_floresta_prismatica"], "bioma": "jardim", "nivel": [50, 99], "pos": [0.687, 0.279],
+			"area": [[0.675, 0.34, 0.028]],
+			"monstros": [],
+			"chefe": "Wezaemon", "chefe_texto": "Wezaemon, só na lua cheia",
 			"texto": "Uma parede da gruta que para de brilhar, e flores do outro lado."
 		},
 		{
-			"id": "ruina_ferro_divindade", "nome": "Ruína de Ferro da Divindade", "nome_original": "Iron Ruin of the Divinity",
-			"liga": ["thirdrema", "sixenveldt"], "bioma": "ferro", "nivel": [20, 30], "pos": [0.543, 0.629],
-			"area": [[0.585, 0.6, 0.04], [0.553, 0.65, 0.05], [0.525, 0.71, 0.04]],
-			"monstros": ["Suppression Drone"], "chefe": "Livestide Lake Serpent",
-			"texto": "Restos de uma era que sabia fazer máquinas andarem sozinhas. Algumas ainda andam."
-		},
-		{
 			"id": "desfiladeiro_almas_antigas", "nome": "Desfiladeiro das Almas Antigas", "nome_original": "Canyon of the Ancient Souls",
-			"liga": ["fourfolkshire", "eighthold"], "bioma": "desfiladeiro", "nivel": [30, 40], "pos": [0.469, 0.175],
-			"area": [[0.458, 0.245, 0.045], [0.428, 0.225, 0.05], [0.4, 0.235, 0.04]],
-			"monstros": ["Wyvern Zombie", "General Dullahan"], "chefe": "Humming Lich",
+			"liga": ["fourfolkshire", "eighthold"], "bioma": "desfiladeiro", "nivel": [30, 40], "pos": [0.488, 0.199],
+			"area": [[0.52, 0.235, 0.04], [0.48, 0.21, 0.046], [0.445, 0.215, 0.035]],
+			"monstros": ["Wyvern Zombie", "General Dullahan", "Esqueleto Guerreiro", "Esqueleto Arqueiro", "Espectro", "Morcego Vampiro", "Carniçal"],
+			"chefe": "Humming Lich",
 			"texto": "Um corte na montanha onde os mortos de uma guerra esquecida não descansam."
 		},
 		{
 			"id": "penhasco_ninho_cristal", "nome": "Penhasco do Ninho de Cristal", "nome_original": "Crystal Nest Cliff", "secreta": true,
-			"liga": ["desfiladeiro_almas_antigas"], "bioma": "cristal", "nivel": [60, 99], "pos": [0.43, 0.125],
-			"area": [[0.43, 0.135, 0.035]],
-			"monstros": ["Crystal Scorpion"], "chefe": "Golden Scorpion",
+			"liga": ["desfiladeiro_almas_antigas"], "bioma": "cristal", "nivel": [60, 99], "pos": [0.5, 0.12],
+			"area": [[0.495, 0.13, 0.032]],
+			"monstros": ["Crystal Scorpion"],
+			"chefe": "Golden Scorpion",
 			"texto": "No alto do desfiladeiro, o chão brilha e tem pinças."
 		},
 		{
+			"id": "terras_cinza_magma", "nome": "Terras de Cinza e Magma",
+			"liga": ["eighthold"], "bioma": "magma", "nivel": [40, 50], "pos": [0.37, 0.105],
+			"area": [[0.385, 0.125, 0.035], [0.345, 0.145, 0.035]],
+			"monstros": ["Salamandra de Fogo", "Golem de Obsidiana", "Diabrete de Cinza", "Cão Infernal", "Besouro de Magma"],
+			"chefe": "Golem de Magma Antigo",
+			"texto": "O vulcão de Eighthold dorme. As terras em volta dele, não."
+		},
+		{
 			"id": "ruinas_glorias_passadas", "nome": "Ruínas de Glórias Passadas", "nome_original": "Ruins of Past Glories",
-			"liga": ["eighthold", "eleventar"], "bioma": "ruinas", "nivel": [40, 50], "pos": [0.222, 0.2],
-			"area": [[0.315, 0.22, 0.04], [0.288, 0.245, 0.05], [0.255, 0.265, 0.04]],
-			"monstros": ["Worker Golem", "Cannonball Golem", "Sword Golem", "Bug Bomb", "Time Earner", "Aegaeo"], "chefe": "Overdress Golem",
+			"liga": ["eighthold", "eleventar"], "bioma": "ruinas", "nivel": [40, 50], "pos": [0.358, 0.286],
+			"area": [[0.36, 0.24, 0.036], [0.325, 0.26, 0.04], [0.292, 0.265, 0.03]],
+			"monstros": ["Worker Golem", "Cannonball Golem", "Sword Golem", "Bug Bomb", "Time Earner", "Aegaeo"],
+			"chefe": "Overdress Golem",
 			"texto": "Colunas de um reino inteiro, e os golems que ninguém mandou parar."
 		},
 		{
+			"id": "planicie_estrelas", "nome": "Planície das Estrelas",
+			"liga": ["eleventar"], "bioma": "estrelas", "nivel": [50, 60], "pos": [0.19, 0.14],
+			"area": [[0.225, 0.2, 0.042], [0.19, 0.13, 0.04]],
+			"monstros": ["Armadura Viva", "Gárgula de Mana", "Espírito Arcano", "Cão de Cristal", "Feiticeiro Corrompido"],
+			"chefe": "Arcane Sentinel",
+			"texto": "Pedras que caíram do céu e continuam acesas. Eleventar foi erguida para vigiá-las."
+		},
+		{
 			"id": "ruina_sombria_esteril", "nome": "Ruína Sombria Estéril", "nome_original": "Barren Darkruin",
-			"liga": ["eleventar", "fifticia"], "bioma": "sombria", "nivel": [50, 70], "pos": [0.15, 0.4],
-			"area": [[0.185, 0.35, 0.04], [0.152, 0.395, 0.05], [0.118, 0.445, 0.04]],
-			"monstros": ["Black Dragon", "Hodragon", "Contour Knight"], "chefe": "Usurper Dragon",
+			"liga": ["eleventar", "fifticia"], "bioma": "sombria", "nivel": [50, 70], "pos": [0.142, 0.360],
+			"area": [[0.215, 0.345, 0.036], [0.175, 0.385, 0.042], [0.13, 0.425, 0.034]],
+			"monstros": ["Black Dragon", "Hodragon", "Contour Knight"],
+			"chefe": "Usurper Dragon",
 			"texto": "Nada cresce na terra queimada. Os dragões brigam pelo que sobrou."
+		},
+		{
+			"id": "lago_fortuna_cratera_morte", "nome": "Lago da Fortuna da Cratera da Morte",
+			"liga": ["thirdrema", "fivelle"], "bioma": "cratera", "nivel": [20, 30], "pos": [0.578, 0.439],
+			"area": [[0.575, 0.465, 0.038], [0.54, 0.455, 0.036]],
+			"monstros": ["Golem de Pedra", "Harpia", "Escorpião de Rocha", "Wyvern Menor", "Morcego de Caverna"],
+			"chefe": "Escorpião de Cristal",
+			"texto": "Dizem que há ouro no fundo da cratera. Ninguém voltou para dizer quanto."
+		},
+		{
+			"id": "deserto_areia_vermelha", "nome": "Deserto de Areia Vermelha",
+			"liga": ["fivelle", "sevanseble"], "bioma": "areia", "nivel": [30, 40], "pos": [0.423, 0.377],
+			"area": [[0.445, 0.435, 0.036], [0.405, 0.455, 0.04]],
+			"monstros": ["Escorpião do Deserto", "Lagarto de Areia", "Bandido Esqueleto", "Verme de Areia Menor", "Hiena Híbrida"],
+			"chefe": "Sandworm",
+			"texto": "A areia se mexe mesmo sem vento. É melhor não parar."
+		},
+		{
+			"id": "tundra_congelada", "nome": "Tundra Congelada",
+			"liga": ["sevanseble", "twelvemuth"], "bioma": "tundra", "nivel": [40, 55], "pos": [0.284, 0.377],
+			"area": [[0.322, 0.42, 0.036], [0.285, 0.44, 0.042], [0.262, 0.41, 0.03]],
+			"monstros": ["Lobo do Gelo", "Urso Polar Gigante", "Yeti", "Elemental de Gelo", "Viking Esqueleto"],
+			"chefe": "Frost Giant",
+			"texto": "O oásis fica para trás e a neve começa no mesmo dia de viagem."
+		},
+		{
+			"id": "penhascos_dourados", "nome": "Penhascos Dourados e Ilhas da Fronteira",
+			"liga": ["twelvemuth", "fourtean", "fifticia"], "bioma": "dourado", "nivel": [55, 70], "pos": [0.193, 0.575],
+			"area": [[0.185, 0.495, 0.034], [0.155, 0.53, 0.03], [0.22, 0.565, 0.036]],
+			"monstros": ["Drake", "Guardião de Mármore", "Tritão de Elite", "Serpente Marinha", "Golem Dourado"],
+			"chefe": "Leviathan da Fronteira",
+			"texto": "Paredões que brilham ao pôr do sol. Dois caminhos passam por eles antes do porto."
+		},
+		{
+			"id": "ruina_ferro_divindade", "nome": "Ruína de Ferro da Divindade", "nome_original": "Iron Ruin of the Divinity",
+			"liga": ["thirdrema", "sixenveldt"], "bioma": "ferro", "nivel": [20, 30], "pos": [0.687, 0.674],
+			"area": [[0.642, 0.575, 0.034], [0.618, 0.63, 0.042], [0.605, 0.68, 0.03]],
+			"monstros": ["Suppression Drone"],
+			"chefe": "Livestide Lake Serpent",
+			"texto": "Restos de uma era que sabia fazer máquinas andarem sozinhas. Algumas ainda andam."
+		},
+		{
+			"id": "tearlight_lake", "nome": "Tearlight Lake", "nome_original": "Tearlight Lake", "secreta": true,
+			"liga": ["ruina_ferro_divindade"], "bioma": "lago", "nivel": [30, 40], "pos": [0.723, 0.744],
+			"area": [[0.675, 0.7, 0.028]],
+			"monstros": ["Lifestide Salmon", "Lifestide Destrobster"],
+			"chefe": "Livestide Lake Serpent",
+			"texto": "Um lago escondido atrás da ruína, com luz no fundo."
+		},
+		{
+			"id": "selva_esmeralda", "nome": "Selva Esmeralda",
+			"liga": ["sixenveldt", "neenesshill"], "bioma": "selva", "nivel": [30, 40], "pos": [0.589, 0.801],
+			"area": [[0.57, 0.79, 0.04], [0.53, 0.84, 0.045]],
+			"monstros": ["Louva-a-Deus Gigante", "Planta Carnívora", "Macaco Guerreiro", "Pantera Sombria", "Abelha Rainha Menor"],
+			"chefe": "Elder Treant",
+			"texto": "As árvores aqui são mais velhas que as cidades, e algumas andam."
+		},
+		{
+			"id": "cordilheira_ventosa", "nome": "Cordilheira Ventosa",
+			"liga": ["sixenveldt", "tenverdt"], "bioma": "cordilheira", "nivel": [30, 40], "pos": [0.568, 0.580],
+			"area": [[0.545, 0.655, 0.036], [0.505, 0.63, 0.038]],
+			"monstros": ["Lobo das Montanhas", "Grifo Jovem", "Elemental de Vento", "Sátiro Arqueiro", "Águia Gigante"],
+			"chefe": "Tempest Griffin",
+			"texto": "O vento empurra para o lado errado, e o lado errado é o abismo."
+		},
+		{
+			"id": "planicie_herois_caidos", "nome": "Planície dos Heróis Caídos",
+			"liga": ["neenesshill", "thirteed"], "bioma": "herois", "nivel": [45, 60], "pos": [0.387, 0.778],
+			"area": [[0.43, 0.85, 0.04], [0.385, 0.865, 0.042], [0.345, 0.85, 0.034]],
+			"monstros": ["Cavaleiro Caído", "Besta de Guerra", "Golem de Ferro Enferrujado", "Espectro de Batalha", "Wyvern de Trovão"],
+			"chefe": "Death Knight",
+			"texto": "Espadas fincadas até o horizonte. Nem todos os donos foram embora."
+		},
+		{
+			"id": "abismo_sombras", "nome": "Abismo das Sombras",
+			"liga": ["tenverdt", "fourtean"], "bioma": "abismo", "nivel": [45, 60], "pos": [0.377, 0.575],
+			"area": [[0.41, 0.645, 0.036], [0.37, 0.65, 0.042], [0.34, 0.645, 0.03]],
+			"monstros": ["Demônio Menor", "Caçador das Sombras", "Morcego Abissal", "Quimera", "Cavaleiro do Vazio"],
+			"chefe": "Abyssal Chimera",
+			"texto": "Uma rachadura que a luz não alcança. O que mora nela sobe à noite."
+		},
+		{
+			"id": "costa_tempestades", "nome": "Costa das Tempestades",
+			"liga": ["thirteed", "fifticia"], "bioma": "costa", "nivel": [55, 70], "pos": [0.2, 0.765],
+			"area": [[0.24, 0.815, 0.04], [0.205, 0.735, 0.042], [0.165, 0.64, 0.034]],
+			"monstros": ["Caranguejo Blindado", "Sereia Guerreira", "Tubarão de Recife", "Esqueleto Pirata", "Elemental de Água"],
+			"chefe": "Caranguejo-Rei",
+			"texto": "Praia de cascos partidos. Aqui a tempestade não passa, ela mora."
+		},
+		{
+			"id": "destrocos_glory_ellis", "nome": "Destroços Gloriosos do Glory Ellis", "secreta": true,
+			"liga": ["fifticia"], "bioma": "naufragio", "nivel": [70, 99], "pos": [0.109, 0.674],
+			"area": [[0.06, 0.615, 0.02]],
+			"monstros": [],
+			"chefe": "",
+			"texto": "Um navio inteiro encalhado onde nenhum mapa marca pedra."
 		}
 	],
 	"regiao_atual": {
@@ -108,30 +228,23 @@
 		"guilda": [-9, -26.7],
 		"missoes": {"coelhos": [-3, 132, 42], "trilha": [11, 215, 15], "carroca": [5, 312, 34]}
 	},
-	"recantos": [
-		{
-			"id": "tearlight_lake", "nome": "Tearlight Lake", "nome_original": "Tearlight Lake", "secreta": true,
-			"regiao": "ruina_ferro_divindade", "bioma": "lago", "nivel": [30, 40], "pos": [0.61, 0.694], "area": [[0.606, 0.69, 0.03]],
-			"monstros": ["Lifestide Salmon", "Lifestide Destrobster"], "chefe": "",
-			"texto": "Um lago escondido atrás da ruína, com luz no fundo."
-		}
-	],
 	"caminhos": [
-		{"liga": ["firstia", "secondil"], "por": "floresta_desenfreada", "pontos": [[0.855, 0.57], [0.825, 0.59], [0.79, 0.56]]},
-		{"liga": ["secondil", "thirdrema"], "por": "deserto_pantano_sombrio", "pontos": [[0.705, 0.56], [0.67, 0.54], [0.64, 0.53]]},
-		{"liga": ["thirdrema", "fourfolkshire"], "por": "gruta_floresta_prismatica", "pontos": [[0.592, 0.45], [0.56, 0.4], [0.545, 0.34], [0.52, 0.305]]},
-		{"liga": ["fourfolkshire", "eighthold"], "por": "desfiladeiro_almas_antigas", "pontos": [[0.47, 0.25], [0.44, 0.215], [0.41, 0.24], [0.38, 0.22]]},
-		{"liga": ["eighthold", "eleventar"], "por": "ruinas_glorias_passadas", "pontos": [[0.325, 0.215], [0.295, 0.25], [0.26, 0.255]]},
-		{"liga": ["eleventar", "fifticia"], "por": "ruina_sombria_esteril", "pontos": [[0.19, 0.33], [0.165, 0.39], [0.125, 0.43], [0.108, 0.48]]},
-		{"liga": ["thirdrema", "sixenveldt"], "por": "ruina_ferro_divindade", "pontos": [[0.592, 0.575], [0.56, 0.635], [0.545, 0.69], [0.515, 0.735]]},
-		{"liga": ["sixenveldt", "cidade_9"], "por": "", "pontos": [[0.465, 0.8], [0.43, 0.785]]},
-		{"liga": ["cidade_9", "cidade_12"], "por": "", "pontos": [[0.36, 0.785], [0.32, 0.77]]},
-		{"liga": ["cidade_12", "cidade_14"], "por": "", "pontos": [[0.25, 0.755], [0.215, 0.715]]},
-		{"liga": ["cidade_14", "fifticia"], "por": "", "pontos": [[0.155, 0.655], [0.14, 0.595], [0.112, 0.56]]},
-		{"liga": ["thirdrema", "cidade_5"], "por": "", "pontos": [[0.57, 0.525], [0.53, 0.5]]},
-		{"liga": ["cidade_5", "cidade_7"], "por": "", "pontos": [[0.455, 0.505], [0.425, 0.475]]},
-		{"liga": ["cidade_7", "cidade_10"], "por": "", "pontos": [[0.36, 0.475], [0.33, 0.515]]},
-		{"liga": ["cidade_10", "cidade_13"], "por": "", "pontos": [[0.265, 0.545], [0.235, 0.535]]},
-		{"liga": ["cidade_13", "fifticia"], "por": "", "pontos": [[0.165, 0.535], [0.13, 0.515]]}
+		{"liga": ["firstia", "secondil"], "por": "floresta_desenfreada", "pontos": [[0.865, 0.51], [0.835, 0.545], [0.8, 0.505]]},
+		{"liga": ["secondil", "thirdrema"], "por": "deserto_pantano_sombrio", "pontos": [[0.73, 0.52], [0.695, 0.49], [0.67, 0.515]]},
+		{"liga": ["thirdrema", "fourfolkshire"], "por": "gruta_floresta_prismatica", "pontos": [[0.64, 0.42], [0.605, 0.37], [0.59, 0.31]]},
+		{"liga": ["fourfolkshire", "eighthold"], "por": "desfiladeiro_almas_antigas", "pontos": [[0.525, 0.25], [0.49, 0.2], [0.455, 0.23], [0.43, 0.2]]},
+		{"liga": ["eighthold", "eleventar"], "por": "ruinas_glorias_passadas", "pontos": [[0.37, 0.215], [0.335, 0.265], [0.295, 0.25]]},
+		{"liga": ["eleventar", "fifticia"], "por": "ruina_sombria_esteril", "pontos": [[0.225, 0.325], [0.19, 0.375], [0.145, 0.4], [0.11, 0.45]]},
+		{"liga": ["thirdrema", "fivelle"], "por": "lago_fortuna_cratera_morte", "pontos": [[0.61, 0.495], [0.565, 0.495], [0.525, 0.475]]},
+		{"liga": ["fivelle", "sevanseble"], "por": "deserto_areia_vermelha", "pontos": [[0.45, 0.43], [0.415, 0.465], [0.385, 0.445]]},
+		{"liga": ["sevanseble", "twelvemuth"], "por": "tundra_congelada", "pontos": [[0.325, 0.415], [0.29, 0.445], [0.26, 0.435]]},
+		{"liga": ["twelvemuth", "fifticia"], "por": "penhascos_dourados", "pontos": [[0.2, 0.475], [0.16, 0.505], [0.125, 0.49]]},
+		{"liga": ["thirdrema", "sixenveldt"], "por": "ruina_ferro_divindade", "pontos": [[0.65, 0.56], [0.62, 0.61], [0.615, 0.665]]},
+		{"liga": ["sixenveldt", "neenesshill"], "por": "selva_esmeralda", "pontos": [[0.585, 0.765], [0.55, 0.805], [0.515, 0.85]]},
+		{"liga": ["sixenveldt", "tenverdt"], "por": "cordilheira_ventosa", "pontos": [[0.55, 0.67], [0.52, 0.63], [0.485, 0.64]]},
+		{"liga": ["neenesshill", "thirteed"], "por": "planicie_herois_caidos", "pontos": [[0.43, 0.84], [0.385, 0.87], [0.34, 0.85]]},
+		{"liga": ["tenverdt", "fourtean"], "por": "abismo_sombras", "pontos": [[0.415, 0.64], [0.375, 0.67], [0.335, 0.64]]},
+		{"liga": ["thirteed", "fifticia"], "por": "costa_tempestades", "pontos": [[0.25, 0.84], [0.22, 0.76], [0.175, 0.66], [0.13, 0.57]]},
+		{"liga": ["fourtean", "fifticia"], "por": "penhascos_dourados", "pontos": [[0.255, 0.6], [0.205, 0.565], [0.145, 0.54]]}
 	]
 }

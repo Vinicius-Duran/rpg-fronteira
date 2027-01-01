@@ -2,7 +2,7 @@ shader_type canvas_item;
 // A pintura do mapa com a névoa por cima do que ainda não foi visitado.
 // O alfa da pintura diz onde é terra: o mar só escurece.
 
-const int MAXIMO = 48;
+const int MAXIMO = 96;
 
 // Círculo: centro em UV, raio em fração da largura, 0. Faixa vertical: de u, até u, 0, 1.
 uniform vec4 abertos[MAXIMO];

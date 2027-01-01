@@ -156,7 +156,6 @@
 	"mapa": {
 		"continente": "Velho Continente",
 		"cidade": "Cidade %d",
-		"sem_nome": "Ninguém em Firstia soube dizer o nome deste lugar.",
 		"encoberto": "Ainda não visitado. O que vive ali, você só descobre indo.",
 		"encoberta_cidade": "Ainda não visitada.",
 		"voce": "Você está aqui",
@@ -164,6 +163,7 @@
 		"nivel_valor": "%d a %d",
 		"liga": "Fica entre",
 		"dentro": "Fica em",
+		"perto": "Arredores de",
 		"caminhos": "Caminhos para",
 		"monstros": "Monstros",
 		"chefe": "Chefe de área",

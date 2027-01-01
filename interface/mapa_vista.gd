@@ -4,7 +4,7 @@ extends Control
 
 const APROXIMACAO_MAXIMA := 3.5
 const PASSO_DA_RODA := 1.2
-const MAXIMO_ABERTOS := 48 # igual ao do shader
+const MAXIMO_ABERTOS := 96 # igual ao do shader
 
 var proporcao: float = 1.6
 ## Linhas entre lugares: {"pontos": PackedVector2Array em UV, "aberta": bool}
@@ -101,10 +101,37 @@ func _arrumar() -> void:
 	_centro = _centro.clamp(folga, Vector2.ONE - folga)
 	_pintura.size = t
 	_pintura.position = size / 2.0 - _centro * t
-	for marca: MarcaMapa in _marcas.get_children():
-		marca.position = (na_tela(marca.uv) - marca.ancora()).round()
+	_distribuir()
 	_riscos.queue_redraw()
 	_frente.queue_redraw()
+
+
+## Cidade sempre aparece inteira, depois o lugar escolhido, depois os visitados. O nome que cairia em cima de
+## outro vira um ponto, e volta quando se aproxima ou se escolhe o lugar.
+func _distribuir() -> void:
+	var fila: Array = _marcas.get_children()
+	var vez := func(m: MarcaMapa) -> int:
+		if m.tipo in [MarcaMapa.Tipo.CIDADE, MarcaMapa.Tipo.DESTINO]:
+			return 0
+		if m.has_focus():
+			return 1
+		return (2 if m.aberta else 4) + int(m.tipo == MarcaMapa.Tipo.PONTO or m.dados.get("secreta", false))
+	var ordem := {}
+	for i in fila.size():
+		ordem[fila[i]] = vez.call(fila[i]) * 100 + i
+	fila.sort_custom(func(a: MarcaMapa, b: MarcaMapa) -> bool: return ordem[a] < ordem[b])
+	var ocupado: Array[Rect2] = []
+	for marca: MarcaMapa in fila:
+		marca.resumir(false)
+		marca.position = (na_tela(marca.uv) - marca.ancora()).round()
+		var livre := ocupado.all(func(r: Rect2) -> bool: return not r.intersects(marca.get_rect()))
+		if not livre and ordem[marca] >= 200:
+			marca.resumir(true)
+			marca.position = (na_tela(marca.uv) - marca.ancora()).round()
+		marca.z_index = int(marca.has_focus())
+		# O destino é um sinal sobre o lugar: não tira o nome de ninguém.
+		if marca.tipo != MarcaMapa.Tipo.DESTINO:
+			ocupado.append(marca.get_rect())
 
 
 func mudar_aproximacao(nova: float, em: Vector2) -> void:
@@ -125,7 +152,7 @@ func aproximar_em(marca: MarcaMapa) -> void:
 func _mostrar(marca: MarcaMapa) -> void:
 	if size.x > 120.0 and size.y > 120.0 and not Rect2(Vector2.ZERO, size).grow(-60.0).has_point(na_tela(marca.uv)):
 		_centro = marca.uv
-		_arrumar()
+	_arrumar()
 
 
 func _gui_input(evento: InputEvent) -> void:

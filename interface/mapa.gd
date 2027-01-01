@@ -85,10 +85,10 @@ static func uv_de(par: Array) -> Vector2:
 
 ## Curva que passa por todos os pontos: a mesma que ferramentas/mapa usa para tirar árvores da estrada.
 static func curva(caminho: Dictionary) -> PackedVector2Array:
-	var p := PackedVector2Array([uv_de(_cidade(caminho.liga[0]).pos)])
+	var p := PackedVector2Array([uv_de(_lugar(caminho.liga[0]).pos)])
 	for par: Array in caminho.pontos:
 		p.append(uv_de(par))
-	p.append(uv_de(_cidade(caminho.liga[1]).pos))
+	p.append(uv_de(_lugar(caminho.liga[1]).pos))
 	var saida := PackedVector2Array()
 	for i in p.size() - 1:
 		for k in 12:
@@ -105,26 +105,20 @@ static func _lugar(id: String) -> Dictionary:
 	return {}
 
 
-static func _cidade(id: String) -> Dictionary:
-	return _lugar(id)
-
-
 func _montar_continente() -> void:
 	var abertos := PackedVector4Array()
 	for c: Dictionary in DADOS.cidades:
 		if aberta(c):
 			abertos.append(Vector4(c.pos[0], c.pos[1], c.raio, 0.0))
-	for r: Dictionary in DADOS.regioes + DADOS.recantos:
+	for r: Dictionary in DADOS.regioes:
 		if aberta(r):
 			for a: Array in r.area:
 				abertos.append(Vector4(a[0], a[1], a[2] + 0.006, 0.0))
 	vista.pintar(load("res://interface/mapas/continente.webp"), abertos, RASTRO_CONTINENTE)
 	vista.metros = 0.0
 	for c: Dictionary in DADOS.caminhos:
-		# Sem região com nome no meio, o caminho abre quando as duas pontas são conhecidas.
-		var conhecido := aberta(_lugar(c.por)) if c.por != "" else aberta(_cidade(c.liga[0])) and aberta(_cidade(c.liga[1]))
-		vista.caminhos.append({"pontos": curva(c), "aberta": conhecido})
-	for r: Dictionary in DADOS.regioes + DADOS.recantos:
+		vista.caminhos.append({"pontos": curva(c), "aberta": aberta(_lugar(c.por))})
+	for r: Dictionary in DADOS.regioes:
 		if aberta(r) or not r.get("secreta", false):
 			_por(MarcaMapa.criar(MarcaMapa.Tipo.REGIAO, r.nome, uv_de(r.pos), r, aberta(r)))
 	for c: Dictionary in DADOS.cidades:
@@ -235,26 +229,24 @@ func _mostrar_detalhe(marca: MarcaMapa) -> void:
 	var cidade := marca.tipo == MarcaMapa.Tipo.CIDADE
 	if marca.atual:
 		rotulo(_detalhe, _textos.voce, "Ouro").add_theme_color_override("font_color", _detalhe.get_theme_color("holo", "Cores"))
-	var titulo: String = marca.nome if marca.nome != "" else _textos.cidade % marca.numero
+	var titulo := marca.nome
 	if marca.tipo == MarcaMapa.Tipo.DESTINO:
 		rotulo(_detalhe, _textos.destino, "Ouro")
 		titulo = d.nome
 	paragrafo(_detalhe, titulo, "Titulo", LARGURA_DETALHE)
 	if d.get("nome_original", "") not in ["", marca.nome]:
 		rotulo(_detalhe, d.nome_original, "Fraco")
-	elif cidade and marca.nome != "":
+	elif cidade:
 		rotulo(_detalhe, _textos.cidade % marca.numero, "Fraco")
-	var texto: String = d.get("texto", _textos.sem_nome)
+	var texto: String = d.texto
 	if not marca.aberta:
-		texto = texto if cidade and marca.nome == "" else (_textos.encoberta_cidade if cidade else _textos.encoberto)
+		texto = _textos.encoberta_cidade if cidade else _textos.encoberto
 	if texto != "":
 		paragrafo(_detalhe, texto, "", LARGURA_DETALHE)
 	if d.has("nivel"):
 		_campo(_textos.nivel, _textos.nivel_valor % [int(d.nivel[0]), int(d.nivel[1])])
 	if d.has("liga"):
-		_campo(_textos.liga if d.liga.size() == 2 else _textos.dentro, _nomes(d.liga))
-	elif d.has("regiao"):
-		_campo(_textos.dentro, _nomes([d.regiao]))
+		_campo(_textos.liga if d.liga.size() > 1 else (_textos.dentro if d.get("secreta", false) else _textos.perto), _nomes(d.liga))
 	elif cidade:
 		_campo(_textos.caminhos, _nomes(_vizinhas(d.id)))
 	if marca.aberta and d.has("monstros"):
@@ -272,11 +264,7 @@ func _campo(nome: String, valor: String) -> void:
 
 
 func _nomes(ids: Array) -> String:
-	var nomes: Array[String] = []
-	for id: String in ids:
-		var lugar := _lugar(id)
-		nomes.append(lugar.nome if lugar.nome != "" else _textos.cidade % int(lugar.numero))
-	return ", ".join(nomes)
+	return ", ".join(ids.map(func(id: String) -> String: return _lugar(id).nome))
 
 
 static func _vizinhas(id: String) -> Array:
