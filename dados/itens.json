@@ -16,6 +16,8 @@
 	"nomes_armas": {
 		"laminas": ["Sabres gêmeos", "Sabres serrilhados", "Presas de sombra"],
 		"espada_longa": ["Montante de ferro", "Montante de aço", "Quebra-muralha"],
+		"machado": ["Machado de lenhador", "Machado de guerra", "Machado do carrasco"],
+		"lanca": ["Lança de freixo", "Lança alada", "Lança do dragão"],
 		"arco": ["Arco de caça", "Arco de guerra", "Arco da vigília"],
 		"cajado": ["Cajado de raiz", "Cajado de cristal", "Cajado da aurora"],
 		"punhos": ["Faixas de luta", "Manoplas de aço", "Manoplas de fera"]

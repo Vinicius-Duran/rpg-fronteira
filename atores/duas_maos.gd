@@ -13,8 +13,8 @@ var _sempre: bool
 
 func _init(arma: Espada, qual: String) -> void:
 	_arma = arma
-	_sempre = qual == "espada_longa"
-	_pega = Vector3(0.0, -0.16, 0.0) if qual == "espada_longa" else Vector3(0.0, 0.26, 0.0)
+	_sempre = qual != "cajado"
+	_pega = Vector3.UP * float({"espada_longa": -0.16, "machado": -0.24, "lanca": -0.34}.get(qual, 0.26))
 
 func _ready() -> void:
 	_heroi = _arma._corpo as Jogador

@@ -8,6 +8,8 @@ const MARCA := "arma"
 const INCLINACAO := deg_to_rad(30.0)
 const COMPRIMENTO_SABRE := [0.64, 0.70, 0.76]
 const COMPRIMENTO_MONTANTE := [1.32, 1.40, 1.48]
+const COMPRIMENTO_MACHADO := [0.95, 1.05, 1.12]
+const COMPRIMENTO_LANCA := [1.36, 1.42, 1.50]
 ## Distância do meio do soco ao osso da mão, e largura do risco que ele deixa.
 const NO_DOS_DEDOS := 0.09
 const MEIO_RISCO := 0.07
@@ -25,7 +27,7 @@ static func montar(modelo: Node3D, arma: String, nivel: int) -> Array[Espada]:
 		"laminas":
 			pecas = [_na_mao(esqueleto, 1.0), _na_mao(esqueleto, -1.0)]
 			pecas[0].par = pecas[1]
-		"espada_longa", "cajado":
+		"espada_longa", "machado", "lanca", "cajado":
 			pecas = [_na_mao(esqueleto, 1.0)]
 			if arma == "cajado":
 				esqueleto.add_child(_marcado(CajadoNoChao.new(pecas[0])))
@@ -44,7 +46,7 @@ static func montar(modelo: Node3D, arma: String, nivel: int) -> Array[Espada]:
 			pecas.append(pe)
 		_:
 			pecas = [_na_mao(esqueleto, 1.0)]
-	for lado: String in {"laminas": ["L"], "arco": ["L"], "espada_longa": ["L", "R"], "cajado": ["L", "R"]}.get(arma, []):
+	for lado: String in {"laminas": ["L"], "arco": ["L"], "espada_longa": ["L", "R"], "machado": ["L", "R"], "lanca": ["L", "R"], "cajado": ["L", "R"]}.get(arma, []):
 		esqueleto.add_child(_marcado(MaoFechada.new(lado)))
 	vestir(pecas, arma, nivel)
 	return pecas
@@ -57,6 +59,10 @@ static func vestir(pecas: Array[Espada], arma: String, nivel: int) -> void:
 				peca.vestir_forjada(Forja.sabre(nivel), COMPRIMENTO_SABRE[nivel - 1])
 		"espada_longa":
 			pecas[0].vestir_forjada(Forja.montante(nivel), COMPRIMENTO_MONTANTE[nivel - 1])
+		"machado":
+			pecas[0].vestir_forjada(Forja.machado(nivel), COMPRIMENTO_MACHADO[nivel - 1])
+		"lanca":
+			pecas[0].vestir_forjada(Forja.lanca(nivel), COMPRIMENTO_LANCA[nivel - 1])
 		"cajado":
 			pecas[0].vestir_forjada(Forja.cajado(nivel), Forja.ponta(nivel))
 		"arco":

@@ -125,6 +125,7 @@ var _regras: Dictionary = {} # a linha da arma em COMBATE.armas; vazia para a es
 var _atributos: Dictionary = Personagem.atributos({})
 ## Chance de crítico; os testes trocam.
 var sorteio: Callable = randf
+var _atravessados: Array = [] # monstros que a investida da lança atravessa
 var _acertos: int = 0 # quantas vezes o golpe em andamento já feriu ou atirou
 var _contador: ContadorGolpes
 var _tempo_estado: float = 0.0
@@ -240,7 +241,7 @@ static func golpes_de(arma: String) -> Dictionary:
 	return COMBATE.armas[arma].golpes.merged(GOLPES) if COMBATE.armas.has(arma) else GOLPES
 
 static func vida_maxima_de(partida: Partida) -> int:
-	return roundi(Progressao.vida_max(partida.progressao.nivel) * float(Personagem.atributos(partida.personagem).vida))
+	return roundi(Progressao.vida_max(partida.progressao.nivel) * float(partida.atributos().vida))
 
 func _armar(arma: String, nivel_arma: int) -> void:
 	if arma == _arma:
@@ -739,6 +740,10 @@ func _encerrar_golpe() -> void:
 	_anim.speed_scale = 1.0
 	_velocidade_anim_salva = 1.0
 	_carga = 0.0
+	for monstro in _atravessados:
+		if is_instance_valid(monstro):
+			remove_collision_exception_with(monstro)
+	_atravessados.clear()
 	for peca in _pecas:
 		peca.definir_carga(0.0)
 		peca.parar_de_riscar()
@@ -786,6 +791,11 @@ func _iniciar_golpe(chave: String, carga: float = 0.0) -> void:
 	_carga = carga
 	_acertos = 0
 	_alvos_acertados.clear()
+	if golpe.get("atravessa", false): # passa por dentro de quem espeta; chefe grande ainda barra
+		for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
+			if monstro.interrompivel():
+				add_collision_exception_with(monstro)
+				_atravessados.append(monstro)
 	if chave == "aparo":
 		_frente_golpe = _visual.basis # já virado para quem foi aparado
 	else:
@@ -835,7 +845,7 @@ func _processar_ataque(delta: float) -> void:
 	var feito_antes := clampf((antes - inicio) / (janela_ate - inicio), 0.0, 1.0)
 	_visual.basis = _frente_golpe.rotated(Vector3.UP, deg_to_rad(float(golpe.get("giro", 0.0))) * smoothstep(inicio, float(golpe.get("giro_ate", janela_ate)), _pos_golpe))
 	_visual.position.y = float(golpe.get("salto", 0.0)) * sin(PI * minf(feito * 1.15, 1.0))
-	if is_on_floor() and feito > feito_antes and (float(golpe.get("avanco", 0.0)) < 0.0 or not _colado_no_inimigo()):
+	if is_on_floor() and feito > feito_antes and (float(golpe.get("avanco", 0.0)) < 0.0 or golpe.get("atravessa", false) or not _colado_no_inimigo()):
 		var avanco := -_frente_golpe.z * float(golpe.get("avanco", 0.0)) * (feito - feito_antes) / delta
 		velocity.x += avanco.x
 		velocity.z += avanco.z
@@ -1106,6 +1116,8 @@ func acertar_monstro(golpe: Dictionary, carga: float, monstro: Monstro, direcao:
 	var forte: bool = golpe.get("forte", false)
 	var cor := Espada.COR_FORTE if forte else Espada.COR_LEVE
 	ferir(monstro, calcular_dano(mult), interrompe or (de_perto and _golpe_aereo), cor if forte else Color.WHITE, 1.8 if critico else 1.0)
+	if golpe.has("quebra") and not critico and monstro.interrompivel():
+		monstro.atordoar(float(golpe.quebra))
 	if not interrompe:
 		energia.repor(BONUS_ENERGIA_LEVE_ACERTADO)
 	var duracao := float(golpe.get("pausa", DURACAO_CONGELAMENTO_PESADO if forte else DURACAO_CONGELAMENTO))
@@ -1121,6 +1133,10 @@ func acertar_monstro(golpe: Dictionary, carga: float, monstro: Monstro, direcao:
 ## Pública: dano de um golpe do herói com este multiplicador, já com o que estiver ativo nele.
 func calcular_dano(mult: float) -> int:
 	return Combate.dano(dano_base, nivel, mult * fator_dano * float(_atributos.dano))
+
+## Pública, para habilidades: o mesmo, mais o que a técnica do herói acrescenta.
+func calcular_dano_de_habilidade(mult: float) -> int:
+	return calcular_dano(mult * float(_atributos.habilidade))
 
 ## Pública: o único caminho do dano do herói a um monstro (espada, aparo e habilidades). Fere, pisca,
 ## mostra o número, conta o golpe e registra o abate.
@@ -1281,7 +1297,7 @@ func _ao_terminar_animacao(nome: StringName) -> void:
 func _sincronizar_com_partida() -> void:
 	var partida := Jogo.partida
 	nivel = partida.progressao.nivel
-	_atributos = Personagem.atributos(partida.personagem)
+	_atributos = partida.atributos()
 	vida_maxima = vida_maxima_de(partida)
 	_dimensionar(folego, FOLEGO_BASE, float(_atributos.folego))
 	_dimensionar(energia, ENERGIA_BASE, float(_atributos.energia))

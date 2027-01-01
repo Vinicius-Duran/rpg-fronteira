@@ -51,6 +51,35 @@
 			},
 			"finalizadores": ["pesado", "estocada", "giro", "salto"]
 		},
+		"machado": {
+			"espera": "Duas_Maos_Espera",
+			"golpes": {
+				"leve1": {"anim": "Duas_Maos_Corte", "inicio": 0.12, "janela_de": 0.37, "janela_ate": 0.46, "livre": 0.68, "ritmo": 0.8, "mult": 1.7, "avanco": 0.7, "empurrao": 5.0, "arco_graus": 200, "alcance": 2.6},
+				"leve2": {"anim": "Sword_Regular_A", "inicio": 0.0, "janela_de": 0.20, "janela_ate": 0.30, "livre": 0.44, "ritmo": 0.6, "mult": 1.7, "avanco": 0.8, "empurrao": 5.0, "arco_graus": 200, "alcance": 2.6},
+				"leve3": {"anim": "Duas_Maos_Talho", "inicio": 0.40, "janela_de": 0.70, "janela_ate": 0.82, "livre": 1.02, "ritmo": 0.9, "mult": 2.3, "avanco": 0.8, "empurrao": 4.0, "arco_graus": 140, "alcance": 2.7, "interrompe": true, "forte": true, "onda": 2.0, "quebra": 1.3},
+				"leve4": {"anim": "Melee_Hook", "inicio": 0.0, "janela_de": 0.20, "janela_ate": 0.30, "livre": 0.42, "ritmo": 0.5, "mult": 2.6, "avanco": 1.2, "empurrao": 15.0, "giro": 360, "giro_ate": 0.26, "arco_graus": 360, "alcance": 2.9, "interrompe": true, "forte": true},
+				"pesado": {"anim": "Duas_Maos_Talho", "inicio": 0.30, "pose": 0.50, "janela_de": 0.70, "janela_ate": 0.82, "livre": 1.15, "ritmo": 0.9, "mult": 2.6, "avanco": 1.2, "empurrao": 3.0, "arco_graus": 160, "alcance": 3.0, "interrompe": true, "pesado": true, "forte": true, "onda": 3.4, "quebra": 1.8},
+				"giro": {"anim": "Melee_Hook", "inicio": 0.0, "pose": 0.08, "janela_de": 0.12, "janela_ate": 0.33, "livre": 0.42, "ritmo": 0.26, "mult": 1.9, "acertos": 2, "pausa": 0.07, "avanco": 2.2, "empurrao": 10.0, "giro": 720, "giro_ate": 0.33, "arco_graus": 360, "alcance": 3.1, "interrompe": true, "pesado": true, "forte": true},
+				"salto": {"anim": "OverhandThrow", "inicio": 0.0, "pose": 0.30, "janela_de": 0.385, "janela_ate": 0.41, "livre": 0.52, "ritmo": 0.20, "mult": 3.4, "avanco": 2.4, "empurrao": 6.0, "salto": 2.0, "arco_graus": 360, "alcance": 3.7, "interrompe": true, "pesado": true, "forte": true, "onda": 4.4, "quebra": 1.8},
+				"mergulho": {"anim": "OverhandThrow", "inicio": 0.385, "janela_de": 0.385, "janela_ate": 0.41, "livre": 0.58, "ritmo": 0.38, "mult": 2.8, "empurrao": 5.0, "arco_graus": 360, "alcance": 3.8, "interrompe": true, "pesado": true, "forte": true, "onda": 4.4, "quebra": 1.5}
+			},
+			"finalizadores": ["pesado", "giro", "pesado", "salto"]
+		},
+		"lanca": {
+			"espera": "Duas_Maos_Espera",
+			"golpes": {
+				"leve1": {"anim": "Duas_Maos_Estocada", "inicio": 0.18, "janela_de": 0.32, "janela_ate": 0.42, "livre": 0.58, "ritmo": 1.15, "mult": 1.0, "avanco": 0.8, "empurrao": 2.0, "arco_graus": 60, "alcance": 3.5},
+				"leve2": {"anim": "Duas_Maos_Corte", "inicio": 0.16, "janela_de": 0.37, "janela_ate": 0.46, "livre": 0.60, "ritmo": 1.15, "mult": 1.05, "avanco": 0.5, "empurrao": 2.0, "arco_graus": 170, "alcance": 3.0},
+				"leve3": {"anim": "Duas_Maos_Estocada", "inicio": 0.20, "janela_de": 0.30, "janela_ate": 0.78, "livre": 0.92, "mult": 0.55, "acertos": 3, "pausa": 0.03, "avanco": 1.0, "empurrao": 1.0, "arco_graus": 60, "alcance": 3.5, "rajada": [["Duas_Maos_Estocada", 0.27, 1.25]]},
+				"leve4": {"anim": "Laminas_Estocada", "inicio": 0.14, "janela_de": 0.32, "janela_ate": 0.42, "livre": 0.58, "mult": 1.25, "avanco": 2.0, "empurrao": 3.0, "arco_graus": 60, "alcance": 3.6},
+				"leve5": {"anim": "Duas_Maos_Giro", "inicio": 0.40, "janela_de": 0.64, "janela_ate": 1.10, "livre": 1.36, "ritmo": 1.5, "mult": 2.0, "avanco": 1.0, "empurrao": 13.0, "arco_graus": 360, "alcance": 3.3, "interrompe": true, "forte": true},
+				"investida": {"anim": "Duas_Maos_Estocada", "inicio": 0.10, "pose": 0.26, "janela_de": 0.31, "janela_ate": 0.48, "livre": 0.80, "ritmo": 0.6, "mult": 2.4, "avanco": 7.5, "atravessa": true, "empurrao": 1.0, "arco_graus": 120, "alcance": 2.8, "interrompe": true, "pesado": true, "forte": true},
+				"rajada": {"anim": "Duas_Maos_Estocada", "inicio": 0.10, "pose": 0.26, "janela_de": 0.30, "janela_ate": 1.10, "livre": 1.34, "mult": 0.60, "acertos": 6, "pausa": 0.03, "avanco": 1.4, "empurrao": 1.0, "arco_graus": 80, "alcance": 3.7, "interrompe": true, "pesado": true, "forte": true, "rajada": [["Duas_Maos_Estocada", 0.28, 1.5]]},
+				"giro": {"anim": "Duas_Maos_Giro", "inicio": 0.40, "pose": 0.50, "janela_de": 0.60, "janela_ate": 1.28, "livre": 1.50, "ritmo": 1.2, "mult": 1.2, "acertos": 2, "pausa": 0.05, "avanco": 1.6, "empurrao": 10.0, "arco_graus": 360, "alcance": 3.6, "interrompe": true, "pesado": true, "forte": true},
+				"salto": {"anim": "OverhandThrow", "inicio": 0.0, "pose": 0.30, "janela_de": 0.385, "janela_ate": 0.41, "livre": 0.50, "ritmo": 0.25, "mult": 2.6, "avanco": 3.4, "empurrao": 12.0, "salto": 2.0, "arco_graus": 360, "alcance": 3.3, "interrompe": true, "pesado": true, "forte": true, "onda": 3.0}
+			},
+			"finalizadores": ["investida", "investida", "rajada", "giro", "salto"]
+		},
 		"arco": {
 			"espera": "Idle",
 			"anda": 0.6,

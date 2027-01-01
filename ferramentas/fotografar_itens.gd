@@ -19,6 +19,10 @@ func _initialize() -> void:
 			par.add_child(sabre)
 		await _fotografar("laminas_%d" % nivel, par, Vector3.ZERO)
 		await _fotografar("espada_longa_%d" % nivel, Forja.montante(nivel), Vector3(0, 0, -45))
+		await _fotografar("machado_%d" % nivel, Forja.machado(nivel), Vector3(0, 0, -45))
+		var lanca := Forja.lanca(nivel)
+		lanca.scale = Vector3(1.7, 1.0, 1.7)
+		await _fotografar("lanca_%d" % nivel, lanca, Vector3(0, 0, -45))
 		var cajado := Forja.cajado(nivel)
 		cajado.scale = Vector3(1.9, 1.0, 1.9) # na casa pequena, a grossura de verdade some
 		await _fotografar("cajado_%d" % nivel, cajado, Vector3(0, 0, -45))

@@ -78,10 +78,10 @@ func _palco() -> SubViewport:
 	var arma := Personagem.arma(_partida.personagem)
 	anim.play(Jogador.espera_de(arma))
 	Jogador.montar_arma(heroi, arma, _partida.inventario.espada)
-	heroi.rotation_degrees.y = 180.0 + (-15.0 if arma == "espada_longa" else 50.0) # o modelo olha para -Z
+	heroi.rotation_degrees.y = 180.0 + (-15.0 if arma in ["espada_longa", "machado", "lanca"] else 50.0) # o modelo olha para -Z
 	var camera := Camera3D.new()
-	camera.fov = 33.0 if arma in ["cajado", "espada_longa"] else 26.0 # os dois mais compridos
-	camera.position = Vector3(0.1 if arma == "espada_longa" else -0.2, 1.06 if arma == "cajado" else 0.92, 4.6)
+	camera.fov = 33.0 if arma in ["cajado", "espada_longa", "machado", "lanca"] else 26.0 # as mais compridas
+	camera.position = Vector3(0.1 if arma in ["espada_longa", "machado", "lanca"] else -0.2, 1.06 if arma == "cajado" else 0.92, 4.6)
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)

@@ -252,6 +252,10 @@ func aproveitar_atordoado() -> bool:
 	_aberto = false if abriu else _aberto
 	return abriu
 
+## Chefes não: golpe nenhum tira a postura deles, só o aparo.
+func interrompivel() -> bool:
+	return bool(_dados.get("interrompivel", true))
+
 ## Deslize que perde força sozinho e para em parede. Quem não é interrompido por golpe mal se move.
 func empurrar(impulso: Vector3) -> void:
 	_empurrao = impulso if bool(_dados.get("interrompivel", true)) else impulso * 0.25
