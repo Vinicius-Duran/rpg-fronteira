@@ -65,6 +65,8 @@ func _acabar() -> void:
 func _pintar_pele(cor: Color) -> void:
 	if _peles.is_empty():
 		for malha: MeshInstance3D in _jogador._visual.find_children("*", "MeshInstance3D", true, false):
+			if malha.mesh == null: # o rastro da espada, depois do primeiro golpe
+				continue
 			for i in malha.get_surface_override_material_count():
 				var original := malha.mesh.surface_get_material(i)
 				if original != null and original.resource_name.ends_with("SKIN"):

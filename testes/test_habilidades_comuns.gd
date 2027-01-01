@@ -159,10 +159,14 @@ func test_azul_junta() -> bool:
 
 func test_segunda_marcha_acelera_fere_mais_e_acaba() -> bool:
 	await _preparar(["segunda_marcha"])
+	_jogador.atacar("leve") # o rastro que o golpe deixa sem malha interrompia a pintura da pele
+	await _avancar(1.2)
 	_jogador.usar_habilidade(0)
 	await _avancar(0.6)
 	var ativa := _jogador.vida == 85 and _jogador.estado == "livre" and is_equal_approx(_jogador.fator_velocidade, 1.3) \
 		and _jogador.calcular_dano(1.0) == _dano(1.3)
+	var peles: Array = _jogador.habilidades[0]._peles
+	ativa = ativa and peles.size() > 0 and peles.all(func(p: ShaderMaterial) -> bool: return p.get_shader_parameter("cor_albedo") == _jogador.habilidades[0].COR_PELE)
 	_jogador.habilidades[0]._resta = 0.01
 	await _avancar(0.05)
 	var acabou := _jogador.fator_velocidade == 1.0 and _jogador.fator_dano == 1.0
