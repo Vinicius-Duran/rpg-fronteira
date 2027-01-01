@@ -104,6 +104,8 @@ func _ready() -> void:
 		_montar_aparencia()
 		for malha in _visual.find_children("*", "MeshInstance3D", true, false):
 			_malhas_visuais.append(malha)
+	if not self is Lycaon: # as patas dele são presas ao chão pelo lugar exato do corpo
+		Jogador.interpolar(self)
 	_preparar_flash()
 	_tocar_animacao("Idle", true)
 
@@ -219,7 +221,7 @@ func _cair_ate_o_chao() -> void:
 	if chao.is_empty() or global_position.y - chao.position.y < 0.05:
 		return
 	var tempo := sqrt(2.0 * (global_position.y - chao.position.y) / _gravidade)
-	create_tween().tween_property(self, "global_position:y", chao.position.y, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(self, "global_position:y", chao.position.y, tempo).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 ## O que o segmento encontra de parede ou chão; personagens não contam.
 static func raio_no_cenario(no: Node3D, de: Vector3, ate: Vector3) -> Dictionary:

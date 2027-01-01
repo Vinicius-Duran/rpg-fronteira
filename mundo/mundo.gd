@@ -116,7 +116,7 @@ func _espaco_para_comecar(espacos_com_arquivo: Array[int]) -> int:
 func _ready() -> void:
 	if _jogador:
 		_jogador.caiu.connect(levar_para_pousada)
-		_jogador.global_position = _ponto_pousada().global_position
+		_jogador.teletransportar(_ponto_pousada().global_position)
 		_ultima_posicao_segura = _jogador.global_position
 		local_atual = local_de(_jogador.global_position)
 		_hud.vincular(_jogador)
@@ -163,8 +163,7 @@ func _physics_process(delta: float) -> void:
 	# esse is_on_floor() atrasado por um quadro inteiro, salvava a posição já caída como "segura" e
 	# o resgate teleportava o jogador para o próprio buraco.
 	if _jogador.global_position.y < LIMITE_QUEDA:
-		_jogador.global_position = _ultima_posicao_segura
-		_jogador.velocity = Vector3.ZERO
+		_jogador.teletransportar(_ultima_posicao_segura)
 	elif _jogador.is_on_floor():
 		_ultima_posicao_segura = _jogador.global_position
 	var novo_local := local_de(_jogador.global_position)
@@ -193,8 +192,7 @@ func levar_para_pousada() -> void:
 	if Jogo.partida:
 		Jogo.partida.inventario.penalidade_derrota()
 	_jogador.curar_completamente()
-	_jogador.global_position = _ponto_pousada().global_position
-	_jogador.velocity = Vector3.ZERO
+	_jogador.teletransportar(_ponto_pousada().global_position)
 	_ultima_posicao_segura = _jogador.global_position
 	_hud.avisar(Conversa.TEXTOS.avisos.caiu, Conversa.TEXTOS.avisos.caiu_texto)
 
