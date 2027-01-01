@@ -6,6 +6,7 @@ var _textos: Dictionary = Conversa.TEXTOS.pausa
 var _lista: VBoxContainer
 var _lado: VBoxContainer
 var _falhou: bool = false # a gravação já falhou uma vez: o próximo aperto sai sem guardar
+var _falhou_em: int = 0
 var _aberto: Button = null # botão cujo painel tem o foco, para onde Esc volta
 
 
@@ -81,16 +82,28 @@ func _mostrar_controles() -> void:
 
 func _ir_ao_menu() -> void:
 	if not Mundo.guardar_e_sair(_falhou):
-		_falhou = true
-		som("menu_erro")
-		(_lista.get_child(-1) as Button).text = _textos.sem_guardar
-		esvaziar(_lado)
-		rotulo(_lado, _textos.falha, "Titulo")
-		paragrafo(_lado, _textos.falha_texto, "", 700.0)
+		mostrar_falha()
 		return
 	fechar()
 	mouse_livre(true)
 	get_tree().change_scene_to_file("res://interface/menu.tscn")
+
+
+func mostrar_falha() -> void:
+	_falhou = true
+	_falhou_em = Time.get_ticks_msec()
+	add_to_group("falha_ao_guardar")
+	layer = 30 # acima das faixas da cena de chefe
+	som("menu_erro")
+	(_lista.get_child(-1) as Button).text = _textos.sem_guardar
+	esvaziar(_lado)
+	rotulo(_lado, _textos.falha, "Titulo")
+	paragrafo(_lado, _textos.falha_texto, "", 700.0)
+
+
+## Dois pedidos de fechar colados são um só: o aviso nem teria aparecido.
+func deu_para_ler() -> bool:
+	return Time.get_ticks_msec() - _falhou_em > 700
 
 
 func _input(evento: InputEvent) -> void:
