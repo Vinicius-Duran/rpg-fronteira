@@ -158,3 +158,23 @@ func test_golpe_na_cabeca_da_serpente_vale_com_o_corpo_ao_lado() -> bool:
 	var ok := c.vida < c.vida_maxima
 	await _destruir()
 	return ok
+
+## Cortar o último slime não vence o grupo: os filhotes ainda estão de pé.
+func test_grupo_so_e_vencido_depois_dos_filhotes() -> bool:
+	var c := await _preparar("espada", "slime_verde", 6.0)
+	c.free()
+	var grupo := Grupo.new()
+	grupo.ids.assign(["slime_verde"])
+	_arena.add_child(grupo)
+	var vitorias := [0]
+	grupo.vencido.connect(func(_nome: String) -> void: vitorias[0] += 1)
+	grupo._vivos[0].receber_golpe(9999, _jogador, true)
+	await _tique(5)
+	var filhotes := grupo._vivos.duplicate()
+	var ok: bool = vitorias[0] == 0 and filhotes.size() == 2
+	for filhote: Monstro in filhotes:
+		ok = ok and filhote.find_children("*", "MeshInstance3D", true, false)[0].visibility_range_end == Grupo.ALCANCE_VISIVEL
+		filhote.receber_golpe(9999, _jogador, true)
+	ok = ok and vitorias[0] == 1
+	await _destruir()
+	return ok

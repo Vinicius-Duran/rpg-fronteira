@@ -42,6 +42,7 @@ func _ready() -> void:
 			var g := global_position + ponto
 			ponto.y = Mundo.altura_em(g.x, g.z) - global_position.y
 		_transformacoes.append(Transform3D(Basis(), ponto))
+	child_entered_tree.connect(_receber)
 	for i in ids.size():
 		_spawnar(i)
 
@@ -57,20 +58,28 @@ func _spawnar(indice: int) -> void:
 	var monstro: Monstro = CENAS[ids[indice]].instantiate()
 	monstro.transform = _transformacoes[indice]
 	add_child(monstro)
+
+## Todo monstro que entra no grupo, também o que nasce no meio da luta: filhote de slime, reforço de matilha.
+func _receber(no: Node) -> void:
+	var monstro := no as Monstro
+	if monstro == null or monstro in _vivos or monstro.estado == "morto":
+		return
+	_vivos.append(monstro)
+	monstro.morreu.connect(_ao_morrer)
+	monstro.ferido.connect(_acordar)
+	if not monstro.is_node_ready():
+		await monstro.ready
 	# No relevo, o ponto da rota nunca fica exatamente na altura dos pés.
 	var nav: NavigationAgent3D = monstro.get_node("NavigationAgent3D")
 	nav.path_desired_distance = 1.0
 	nav.path_search_max_polygons = 300 # alvo inalcançável não faz a busca varrer a mata inteira
-	if ids[indice] == "coelho":
+	if monstro.id == "coelho":
 		nav.navigation_layers = Floresta.NAVEGACAO_CAMPOS
 	for malha: GeometryInstance3D in monstro.find_children("*", "GeometryInstance3D", true, false):
 		malha.visibility_range_end = ALCANCE_VISIVEL
 		var tamanho := (malha.get_aabb().size * malha.global_basis.get_scale()).abs()
 		if tamanho[tamanho.max_axis_index()] < SOMBRA_MINIMA:
 			malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vivos.append(monstro)
-	monstro.morreu.connect(_ao_morrer)
-	monstro.ferido.connect(_acordar)
 
 ## Quem fere um de longe chama todos.
 func _acordar() -> void:
@@ -82,7 +91,7 @@ func _acordar() -> void:
 ## grupo como um todo: quando o último cai, começa a contagem para reaparecer.
 func _ao_morrer(monstro: Monstro) -> void:
 	_vivos.erase(monstro)
-	if not _vivos.is_empty():
+	if not _vivos.is_empty() or (monstro is SlimeVerde and monstro.se_divide):
 		return
 	_tempo_desde_morte = 0.0
 	# Registra a cada vitória, não só na primeira: code review do ciclo 1, achado 5 — uma missão

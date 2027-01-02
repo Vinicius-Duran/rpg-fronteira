@@ -33,6 +33,9 @@ func _montar_aparencia() -> void:
 		_colisao.position *= TAMANHO_DO_FILHOTE
 
 
+var se_divide := false # o grupo só conta como vencido depois dos filhotes
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	delta = minf(delta, 0.05)
@@ -47,13 +50,14 @@ func _process(delta: float) -> void:
 func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
+	se_divide = id != FILHOTE and corta(origem)
 	super(dano, origem, interrompe)
 	var de := (global_position - origem.global_position) if origem else Vector3.ZERO
 	_balanco += global_basis.inverse() * Vector3(de.x, 0.0, de.z).normalized() * 2.6
 	if estado == "morto":
 		_gel.set_shader_parameter("fervura", 0.3)
 		create_tween().tween_property(_gel, "shader_parameter/contorno", 0.0, 0.5)
-		if id != FILHOTE and corta(origem):
+		if se_divide:
 			_dividir.call_deferred(de)
 
 
