@@ -69,6 +69,8 @@ func _ready() -> void:
 	_pas = cenario.get_node("Moinho/Pas")
 	for lote: MultiMeshInstance3D in cenario.get_node("Vegetacao").get_children():
 		_vestir(lote)
+	for malha: GeometryInstance3D in cenario.find_children("*", "GeometryInstance3D", true, false):
+		malha.layers = Pecas.CAMADA_RUA
 	# Triângulos miúdos em volta dos troncos: com a grade padrão, arestas vizinhas caem na mesma casa.
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(get_world_3d().get_navigation_map(), 0.01)
 	_criar_regiao("campos", NAVEGACAO_CAMPOS)

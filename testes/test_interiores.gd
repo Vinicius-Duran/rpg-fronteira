@@ -91,6 +91,24 @@ func test_interior_so_aparece_com_a_porta_aberta_ou_o_heroi_dentro() -> bool:
 		return false
 	return true
 
+## A rua só deixa de ser desenhada com o herói e a câmera numa casa de portas fechadas; no telhado ela volta.
+func test_rua_some_so_de_dentro_da_casa_fechada() -> bool:
+	var cena := await _preparar_mundo()
+	var jogador: Jogador = cena["jogador"]
+	jogador.set_physics_process(false)
+	var ficha: Dictionary = _predios().filter(func(f: Dictionary) -> bool: return f["nome"] == "SalaoDaGuilda")[0]
+	var casa := Construtor.lugar(ficha) * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0))
+	var vistas := []
+	for ponto: Vector3 in [Vector3(0.0, 0.1, 0.0), Vector3(0.0, Construtor.altura(ficha) + 0.1, 0.0), Vector3(Construtor.x_da_porta(ficha), 0.1, ficha["comp"] / 2.0 - 1.0), Vector3(0.0, 0.1, 30.0)]:
+		jogador.teletransportar(casa * ponto)
+		await _arvore().create_timer(1.0).timeout
+		vistas.append(jogador._camera.get_cull_mask_value(Pecas.NUMERO_DA_RUA))
+	await _destruir(cena["mundo"])
+	if vistas != [false, true, true, true]:
+		print("    rua desenhada no salão, no telhado, à porta aberta e fora: ", vistas)
+		return false
+	return true
+
 func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 	var usados := {}
 	for ficha: Dictionary in _predios():

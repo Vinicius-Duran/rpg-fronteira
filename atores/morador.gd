@@ -14,6 +14,8 @@ const DISTANCIA_OLHAR := 5.0
 ## Quanto o tronco de quem conversa sentado vira para cada lado; a cabeça completa.
 const GIRO_DO_TRONCO := 35.0
 const DISTANCIA_SONO := 45.0
+## Folga em volta do corpo ao decidir se ele está na tela: cobre o tamanho dele e a sombra que projeta.
+const FOLGA_DA_TELA := 3.0
 const DISTANCIA_VISIVEL := 90.0
 const VELOCIDADE_PASSEIO := 1.25
 ## Todo passante anda à direita da linha: quem vem em sentido contrário passa ao lado.
@@ -174,9 +176,10 @@ func _process(delta: float) -> void:
 		_jogador = get_tree().get_first_node_in_group("jogador")
 		if _jogador == null:
 			return
-		_olhar_para(_jogador.get_node("%CameraPivot"))
+		if not conversando: # na conversa quem está sentado já olha para a câmera dela
+			_olhar_para(_jogador.get_node("%CameraPivot"))
 	var distancia := global_position.distance_to(_jogador.global_position)
-	_anim.active = distancia < DISTANCIA_SONO
+	_anim.active = distancia < DISTANCIA_SONO and (distancia < DISTANCIA_OLHAR or _na_tela())
 	# Só parar o AnimationPlayer não basta: o Skeleton3D continuaria refazendo a pose inteira a cada quadro.
 	_anim.get_parent().process_mode = Node.PROCESS_MODE_INHERIT if _anim.active else Node.PROCESS_MODE_DISABLED
 	if not _anim.active:
@@ -187,6 +190,19 @@ func _process(delta: float) -> void:
 		_tronco.influence = move_toward(_tronco.influence, 1.0 if conversando else 0.0, delta * 2.5)
 	rotation.y = lerp_angle(rotation.y, _giro_alvo, 1.0 - exp(-7.0 * delta))
 	_piscar(delta)
+
+
+## Refazer o esqueleto é o que um morador custa: fora da tela, ou na rua com o herói em casa fechada, ele espera.
+func _na_tela() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	if camera.cull_mask & _rosto.layers == 0:
+		return false
+	for plano: Plane in camera.get_frustum():
+		if plano.distance_to(global_position) > FOLGA_DA_TELA:
+			return false
+	return true
 
 
 func _physics_process(delta: float) -> void:
