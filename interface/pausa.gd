@@ -55,8 +55,12 @@ func _com_painel(b: Button, mostrar: Callable) -> void:
 func _mostrar_missao() -> void:
 	var missao := Jogo.partida.missoes.atual()
 	rotulo(_lado, _textos.missao, "Rotulo")
-	rotulo(_lado, missao.get("nome", _textos.sem_missao), "Titulo")
-	if missao.is_empty():
+	var etapa := Jogo.partida.etapa_da_missao()
+	rotulo(_lado, Conversa.TEXTOS.rastreador.guilda if etapa == "apresentar" else missao.get("nome", _textos.sem_missao), "Titulo")
+	if etapa == "fim":
+		return
+	if etapa in ["apresentar", "aceitar"]:
+		rotulo(_lado, Conversa.TEXTOS.rastreador[etapa], "Ouro")
 		return
 	paragrafo(_lado, missao.pedido, "", 700.0)
 	rotulo(_lado, Conversa.TEXTOS.rastreador.andamento % [missao.objetivo, Jogo.partida.missoes.progresso(Jogo.partida.feitos), missao.quantidade], "Ouro")

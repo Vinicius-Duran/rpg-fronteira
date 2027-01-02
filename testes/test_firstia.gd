@@ -80,7 +80,7 @@ func test_predios_nao_se_atravessam() -> bool:
 						tudo = false
 	return tudo
 
-func test_objetos_nao_ficam_dentro_de_predio_fechado() -> bool:
+func test_objetos_da_rua_nao_ficam_dentro_de_predio() -> bool:
 	var cena := await _preparar_mundo()
 	var dados := _dados()
 	var tudo := true
@@ -91,8 +91,6 @@ func test_objetos_nao_ficam_dentro_de_predio_fechado() -> bool:
 			continue
 		var area := Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z).grow(-minf(0.1, minf(caixa.size.x, caixa.size.z) * 0.4))
 		for ficha: Dictionary in dados["predios"] + dados["torres"]:
-			if ficha.get("aberto", false):
-				continue
 			for predio in _areas(ficha, false):
 				if area.intersects(predio):
 					print("    objeto em %s dentro de %s" % [forma.global_position, ficha["nome"]])
@@ -144,7 +142,10 @@ func test_postos_livres_e_separados() -> bool:
 	corpo.radius = 0.35
 	corpo.height = 1.75
 	var pontos: Array = firstia.get_node("Postos").get_children()
-	var tudo := pontos.size() == 10
+	var dentro := 0
+	for ficha: Dictionary in _dados()["predios"]:
+		dentro += ficha.get("gente", {}).size()
+	var tudo := pontos.size() == 10 + dentro
 	pontos.append(firstia.get_node("PontoPousada"))
 	pontos.append(firstia.get_node("Cama"))
 	for ponto: Node3D in pontos:
@@ -156,6 +157,8 @@ func test_postos_livres_e_separados() -> bool:
 		for toque in espaco.intersect_shape(busca):
 			if toque["collider"].is_in_group("moradores"):
 				continue # cada um ocupa o próprio posto ou anda na própria rota
+			if toque["collider"].name == "MoveisBaixos" and Morador.todos().get(str(ponto.name), {}).get("espera") == "sentado":
+				continue # está sentado no banco ou na cadeira
 			print("    %s dentro de %s" % [ponto.name, toque["collider"].name])
 			tudo = false
 		for outro: Node3D in pontos:

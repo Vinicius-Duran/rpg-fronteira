@@ -1,8 +1,8 @@
 extends SceneTree
 ## Mede o tempo de cada quadro em 1920x1080, sem sincronização vertical. Precisa de janela:
-##   godot --path . -s testes/medir_quadros.gd -- floresta|praca [segundos]
+##   godot --path . -s testes/medir_quadros.gd -- floresta|praca|guilda [segundos]
 ## "floresta": 8 monstros atacando o herói no fundo da floresta. "praca": a praça à noite, com os
-## moradores que houver. A câmera dá voltas para pegar todos os lados.
+## moradores que houver. "guilda": o meio do salão, também à noite. A câmera dá voltas para pegar todos os lados.
 ## Sem os tipos do jogo aqui: este script é lido antes de o autoload Jogo existir, e eles dependem dele.
 
 const TAMANHO := Vector2i(1920, 1080)
@@ -24,8 +24,8 @@ func _initialize() -> void:
 	var argumentos := OS.get_cmdline_user_args()
 	var modo := argumentos[0] if argumentos.size() > 0 else "floresta"
 	var segundos := float(argumentos[1]) if argumentos.size() > 1 else 60.0
-	if modo not in ["floresta", "praca"] or segundos <= 0.0 or DisplayServer.get_name() == "headless":
-		printerr("Uso, com janela: -s testes/medir_quadros.gd -- floresta|praca [segundos]")
+	if modo not in ["floresta", "praca", "guilda"] or segundos <= 0.0 or DisplayServer.get_name() == "headless":
+		printerr("Uso, com janela: -s testes/medir_quadros.gd -- floresta|praca|guilda [segundos]")
 		quit(1)
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -36,6 +36,8 @@ func _initialize() -> void:
 	var jogador: Node3D = mundo.get_node("Jogador")
 	jogador.invulneravel = true
 	jogador.global_position = _no_chao(mundo, Vector3(0.0, 0.0, mundo.Z_FUNDO + DENTRO_DA_MATA) if modo == "floresta" else NA_PRACA)
+	if modo == "guilda":
+		jogador.global_position = mundo.get_node("Firstia/Postos/recepcionista").global_transform * Vector3(-1.5, 0.0, -4.5)
 	if modo == "floresta":
 		_cercar(mundo, jogador.global_position)
 	else:

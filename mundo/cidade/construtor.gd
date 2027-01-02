@@ -9,8 +9,9 @@ extends RefCounted
 ## padrão: titulo (placa), material por andar, avanco [x, z] (quanto o andar de cima é maior que o
 ## térreo), frente/direita/fundo/esquerda (uma sequência de letras por andar, ver VAOS), base (altura
 ## do embasamento, com escada), telhado (telha, torre, plano), achatar (altura do telhado), sacada,
-## chamine, lucarnas, trepadeira, aberto (tem interior), piso, anexos (outras fichas, em
-## coordenadas do prédio) e as cores telha, reboco e madeira.
+## chamine, lucarnas, trepadeira, aberto (tem interior), alto (o salão vai até o telhado; sem ele o
+## térreo tem forro e os outros andares são maciços), vitrine (vidro transparente: da rua se vê o
+## interior), piso, anexos (outras fichas, em coordenadas do prédio) e as cores telha, reboco e madeira.
 
 const MODULO := 2.0
 const ANDAR := 3.0
@@ -26,6 +27,8 @@ const FOLGA_FORRO := 0.4
 const VAOS := "pjfldga."
 const LADOS := ["frente", "direita", "fundo", "esquerda"]
 
+## Recebe piso e forro de quem tem interior; nulo usa as mesmas peças da fachada.
+var dentro: Pecas
 var _pecas: Pecas
 var _raiz: Node3D
 var _corpo: StaticBody3D
@@ -56,6 +59,8 @@ func erguer(ficha: Dictionary, pai := Transform3D.IDENTITY) -> StaticBody3D:
 	_enfeites(ficha, pe)
 	if ficha.get("aberto", false):
 		_piso(ficha, pe)
+		if andares_abertos(ficha) < andares:
+			_teto(ficha, pe)
 	for anexo: Dictionary in ficha.get("anexos", []):
 		var completo := anexo.duplicate()
 		for herdado in ["telha", "reboco", "madeira"]:
@@ -78,6 +83,13 @@ static func medidas(ficha: Dictionary, andar: int) -> Vector2:
 	return planta
 
 
+## Quantos andares, de baixo para cima, são ocos.
+static func andares_abertos(ficha: Dictionary) -> int:
+	if not ficha.get("aberto", false):
+		return 0
+	return ficha["andares"] if ficha.get("alto", false) else 1
+
+
 ## Altura do ponto mais alto, sem chaminé.
 static func altura(ficha: Dictionary) -> float:
 	var topo: float = ficha.get("base", 0.0) + ficha["andares"] * ANDAR
@@ -94,7 +106,7 @@ static func altura(ficha: Dictionary) -> float:
 func _cores(ficha: Dictionary, andar := 0) -> Dictionary:
 	var cores := {"madeira": ficha.get("madeira", "a08a7a"), "telha": ficha.get("telha", "a8452c")}
 	cores["reboco"] = ficha.get("reboco", "e8dcc4")
-	if not ficha.get("aberto", false):
+	if not ficha.get("vitrine", false):
 		cores["vidro"] = "aceso"
 	if andar > 0:
 		cores["tijolo"] = "reboco"
@@ -107,6 +119,7 @@ func _andar(ficha: Dictionary, pe: Transform3D, andar: int) -> void:
 	var planta := medidas(ficha, andar)
 	var material := _material(ficha, andar)
 	var cores := _cores(ficha, andar)
+	var oco := andar < andares_abertos(ficha)
 	for lado in 4:
 		var largura := planta.x if lado % 2 == 0 else planta.y
 		var fundo := (planta.y if lado % 2 == 0 else planta.x) / 2.0
@@ -115,14 +128,14 @@ func _andar(ficha: Dictionary, pe: Transform3D, andar: int) -> void:
 		for i in desenho.length():
 			var onde := pe * giro * Transform3D(Basis.IDENTITY, Vector3(-largura / 2.0 + 1.0 + i * MODULO, 0.0, fundo))
 			_vao(desenho[i], material, andar, onde, cores, ficha)
-		if ficha.get("aberto", false):
+		if oco:
 			_colisao_parede(desenho, largura, pe * giro * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, fundo)))
 		_quina(material, pe * giro * Transform3D(Basis.IDENTITY, Vector3(largura / 2.0, 0.0, fundo)), cores)
-	if not ficha.get("aberto", false):
+	if not oco:
 		_caixa_solida(pe * Transform3D(Basis.IDENTITY, Vector3(0.0, (andar + 0.5) * ANDAR, 0.0)), Vector3(planta.x, ANDAR, planta.y))
 	var antes := medidas(ficha, andar - 1)
 	if andar > 0 and planta != antes:
-		_forro_do_avanco(pe * Transform3D(Basis.IDENTITY, Vector3(0.0, andar * ANDAR, 0.0)), antes, planta, cores)
+		_forro_do_avanco(pe * Transform3D(Basis.IDENTITY, Vector3(0.0, andar * ANDAR, 0.0)), antes, planta, cores, oco)
 
 
 func _material(ficha: Dictionary, andar: int) -> String:
@@ -190,7 +203,7 @@ func _vao(letra: String, material: String, andar: int, onde: Transform3D, cores:
 
 
 func _porta(ficha: Dictionary, onde: Transform3D, forma: String, andar: int, cores: Dictionary) -> void:
-	var peca := "vila/Door_%s_%s" % [[1, 2, 4, 8][_sorte.randi() % 4] if not ficha.get("aberto", false) else 4, forma]
+	var peca := "vila/Door_%s_%s" % [[1, 2, 4, 8][_sorte.randi() % 4] if not ficha.get("vitrine", false) else 4, forma]
 	var dobradica := onde * Transform3D(Basis.IDENTITY, Vector3(-0.51, 0.0, -0.1))
 	if ficha.get("aberto", false) and andar == 0:
 		var porta := Porta.new()
@@ -211,11 +224,12 @@ func _quina(material: String, onde: Transform3D, cores: Dictionary) -> void:
 
 
 ## Tábuas por baixo do andar que avança, com a viga na borda e escoras até a parede do térreo.
-func _forro_do_avanco(nivel: Transform3D, embaixo: Vector2, em_cima: Vector2, cores: Dictionary) -> void:
-	for x in int(em_cima.x / MODULO):
-		for z in int(em_cima.y / MODULO):
-			_pecas.por("vila/Floor_WoodDark", nivel * Transform3D(Basis.IDENTITY,
-				Vector3(-em_cima.x / 2.0 + 1.0 + x * MODULO, 0.0, -em_cima.y / 2.0 + 1.0 + z * MODULO)), cores)
+func _forro_do_avanco(nivel: Transform3D, embaixo: Vector2, em_cima: Vector2, cores: Dictionary, oco: bool) -> void:
+	if not oco:
+		for x in int(em_cima.x / MODULO):
+			for z in int(em_cima.y / MODULO):
+				_pecas.por("vila/Floor_WoodDark", nivel * Transform3D(Basis.IDENTITY,
+					Vector3(-em_cima.x / 2.0 + 1.0 + x * MODULO, 0.0, -em_cima.y / 2.0 + 1.0 + z * MODULO)), cores)
 	for lado in 4:
 		var largura := em_cima.x if lado % 2 == 0 else em_cima.y
 		var fundo := (em_cima.y if lado % 2 == 0 else em_cima.x) / 2.0
@@ -226,6 +240,11 @@ func _forro_do_avanco(nivel: Transform3D, embaixo: Vector2, em_cima: Vector2, co
 				Vector3(-largura / 2.0 + 1.0 + i * MODULO, 0.0, fundo)), cores)
 		if recuo <= 0.0:
 			continue
+		if oco: # salão alto: tábuas só na beirada que avança, para o vão ficar livre
+			for i in int(largura / MODULO):
+				_pecas.por("vila/Floor_WoodDark", nivel * giro * Transform3D(Basis.from_scale(Vector3(1.0, 1.0, recuo / MODULO)),
+					Vector3(-largura / 2.0 + 1.0 + i * MODULO, 0.0, fundo - recuo / 2.0)), cores)
+			_caixa_solida(nivel * giro * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.05, fundo - recuo / 2.0)), Vector3(largura, 0.2, recuo))
 		var embaixo_largura := embaixo.x if lado % 2 == 0 else embaixo.y
 		for i in int(embaixo_largura / MODULO) + 1:
 			var x := clampf(-embaixo_largura / 2.0 + i * MODULO, -embaixo_largura / 2.0 + 0.12, embaixo_largura / 2.0 - 0.12)
@@ -252,7 +271,7 @@ func _telhado(ficha: Dictionary, topo: Transform3D) -> void:
 				_pecas.por("vila/Roof_Front_Brick%d" % planta.x, topo * Transform3D(Basis(Vector3.UP, lado * PI), Vector3.ZERO)
 					* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, planta.y / 2.0)) * escala, cores)
 			_colisao_telhado(ficha, topo, planta, INCLINACAO * achatar)
-			if ficha.get("aberto", false) and ficha.has("lucarnas"):
+			if andares_abertos(ficha) == ficha["andares"] and ficha.has("lucarnas"):
 				_forro(topo, planta, INCLINACAO * achatar)
 
 
@@ -288,7 +307,7 @@ func _colisao_telhado(ficha: Dictionary, topo: Transform3D, planta: Vector2, inc
 	# As telhas ficam meio metro acima do forro.
 	var cume := planta.x / 2.0 * inclinacao + 0.55 * inclinacao
 	var beira := cume - meia * inclinacao
-	if not ficha.get("aberto", false):
+	if andares_abertos(ficha) < ficha["andares"]:
 		_convexa(topo, [Vector3(-meia, beira, -beiral), Vector3(meia, beira, -beiral), Vector3(0.0, cume, -beiral),
 			Vector3(-meia, beira, beiral), Vector3(meia, beira, beiral), Vector3(0.0, cume, beiral)])
 		return
@@ -369,12 +388,24 @@ func _embasamento(ficha: Dictionary, base: Transform3D, alto: float) -> void:
 		Vector3(x + 1.0, 0.0, z - 1.0), Vector3(x - 1.0, 0.0, z + 1.1), Vector3(x + 1.0, 0.0, z + 1.1)])
 
 
-func _piso(ficha: Dictionary, pe: Transform3D) -> void:
-	var peca := "vila/Floor_" + str(ficha.get("piso", "WoodDark"))
+func _piso(ficha: Dictionary, pe: Transform3D, peca := "", altura := 0.02) -> void:
+	if peca == "":
+		peca = "vila/Floor_" + str(ficha.get("piso", "WoodDark"))
+	var destino := dentro if dentro else _pecas
 	for x in int(ficha["larg"] / MODULO):
 		for z in int(ficha["comp"] / MODULO):
-			_pecas.por(peca, pe * Transform3D(Basis.IDENTITY,
-				Vector3(-ficha["larg"] / 2.0 + 1.0 + x * MODULO, 0.02, -ficha["comp"] / 2.0 + 1.0 + z * MODULO)))
+			destino.por(peca, pe * Transform3D(Basis.IDENTITY,
+				Vector3(-ficha["larg"] / 2.0 + 1.0 + x * MODULO, altura, -ficha["comp"] / 2.0 + 1.0 + z * MODULO)))
+
+
+## Forro do térreo: tábuas e vigas de parede a parede.
+func _teto(ficha: Dictionary, pe: Transform3D) -> void:
+	_piso(ficha, pe, "vila/Floor_WoodDark", ANDAR - 0.06)
+	var destino := dentro if dentro else _pecas
+	for i in range(1, int(ficha["comp"] / MODULO)):
+		# A viga é a quina de madeira deitada: 3 m de peça esticados até a largura da sala.
+		destino.por("vila/Corner_Exterior_Wood", pe * Transform3D(Basis(Vector3.BACK, -PI / 2.0) * Basis.from_scale(Vector3(1.1, ficha["larg"] / ANDAR, 1.1)),
+			Vector3(-ficha["larg"] / 2.0, ANDAR - 0.14, -ficha["comp"] / 2.0 + i * MODULO)), _cores(ficha))
 
 
 func _enfeites(ficha: Dictionary, pe: Transform3D) -> void:

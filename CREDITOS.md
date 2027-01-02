@@ -35,6 +35,9 @@ do plano.
 | `interface/icones/*.svg`, `interface/icone.svg`, `interface/abertura.png` | Desenhados para este projeto. | Do próprio projeto. |
 | `interface/icones/*.png` | Fotos dos modelos já creditados acima, tiradas por `ferramentas/fotografar_itens.gd` e `ferramentas/fotografar_armaduras.gd`. | A mesma dos modelos (CC0). |
 | `modelos/cidade/aviso_*.png` (papéis do quadro de missões) | Desenhados por `ferramentas/gerar_avisos.py`, deste projeto. | Do projeto, sem material de terceiros. |
+| `modelos/cidade/tapete_*.png`, `passadeira.png`, `estandarte_*.png`, `quadro_*.png`, `mapa_guilda.png`, `mostrador.png`, `vitral.png` | Desenhados por `ferramentas/gerar_tecidos.py`, deste projeto. | Do projeto, sem material de terceiros. |
+| `modelos/cidade/grao_*.png`, `pele_*.png`, `rede.png`, `rachadura.png` | Desenhadas neste projeto por `ferramentas/gerar_tecidos.py`. | Do projeto. |
+| `modelos/cidade/traje_*.scn` | Roupas e corpos dos moradores (VRoid Project, CC0, ver `modelos/moradores/`) parados num manequim por `ferramentas/gerar_manequins.gd`. | CC0 (Creative Commons Zero). |
 
 ## Sons e músicas
 

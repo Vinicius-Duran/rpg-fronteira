@@ -26,6 +26,19 @@ func _init(habilidades: Dictionary, missoes_defs: Array) -> void:
 	arvore = Arvore.new(habilidades)
 	missoes = Missoes.new(missoes_defs)
 
+## Em que pé está a missão atual: "apresentar" (ainda não falou com a guilda), "aceitar", "andamento",
+## "pronta" ou "fim". Partida sem personagem é de antes da guilda: entra apresentada e com tudo aceito.
+func etapa_da_missao() -> String:
+	var missao := missoes.atual()
+	if missao.is_empty():
+		return "fim"
+	if not personagem.is_empty():
+		if feitos.contar("falou", "guilda") == 0:
+			return "apresentar"
+		if feitos.contar("aceitou", missao.id) == 0:
+			return "aceitar"
+	return "pronta" if missoes.pronta(feitos) else "andamento"
+
 ## Cada habilidade só ocupa uma casa por vez: equipar numa casa nova tira das demais, em vez de
 ## duplicar (ver testes/test_partida.gd::test_equipar).
 func equipar(casa: int, id: String) -> bool:
