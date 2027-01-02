@@ -223,3 +223,39 @@ func test_recepcionista_recebe_o_heroi_novo_e_a_praca_so_aponta() -> bool:
 	if not so_aponta or etapa != "andamento":
 		print("    praça só aponta: %s, etapa: %s" % [so_aponta, etapa])
 	return so_aponta and etapa == "andamento" and capitao_manda
+
+func test_armeiro_vende_espada_e_armadura_dentro_da_loja() -> bool:
+	var cena := await _preparar_mundo()
+	var armeiro: Morador = cena["mundo"].get_node("Moradores/armeiro")
+	var p := Jogo.partida
+	p.personagem = {"nome": "Ayla"}
+	p.progressao.nivel = 1
+	p.inventario.ouro = 5000
+	cena["jogador"].teletransportar(armeiro.global_transform * Vector3(0.0, 0.0, -1.8)) # do outro lado do balcão
+	for i in 3:
+		await _arvore().physics_frame
+	var perto: bool = cena["mundo"].get_node("HUD")._interacao.mais_perto() == armeiro
+	armeiro.interagir(cena["jogador"])
+	var tela := _arvore().root.get_child(-1) as Conversa
+	var peca := Armadura.peca("couro_tronco")
+	var espada: String = Loja.ITENS.nomes_espadas[1]
+	var textos := Conversa.TEXTOS
+	var apertou := true
+	# Espada, volta ao começo da lista, e daí conjunto e peça, como o jogador faz.
+	for comeco: String in [textos.servicos.espadas.opcao, espada, textos.armaduras.opcao, "Conjunto do " + Armadura.DADOS.conjuntos.couro.nome, peca.nome]:
+		var linhas := tela.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
+			return not b.is_queued_for_deletion() and b.text.begins_with(comeco))
+		if linhas.size() != 1:
+			print("    %d linhas com '%s'" % [linhas.size(), comeco])
+			apertou = false
+			break
+		linhas[0].pressed.emit()
+		await _arvore().process_frame
+	var gasto := 5000 - p.inventario.ouro
+	var ok: bool = perto and apertou and p.inventario.espada == 2 and p.armaduras.tronco == "couro_tronco" \
+		and gasto == Loja.preco("espada_2") + int(peca.preco)
+	if not ok:
+		print("    perto: %s, espada %d, tronco '%s', gastou %d" % [perto, p.inventario.espada, p.armaduras.tronco, gasto])
+	tela.fechar()
+	await _destruir(cena["mundo"])
+	return ok
