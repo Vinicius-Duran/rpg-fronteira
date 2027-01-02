@@ -9,11 +9,13 @@ const LENTO := 2.4 # abaixo disto, quem tem Walking_A anda em vez de correr
 
 @export var cor_olhos := Color("ffd21f")
 @export var forca_olhos := 1.5
+@export var cor_marcas := Color("ff2440") # material 2, só em quem tem marcas acesas
 @export var osso_da_arma := "head"
 @export var ponta_da_arma := Vector3.ZERO # no espaço do osso
 
 var _esqueleto: Skeleton3D
 var _olhos: StandardMaterial3D
+var _marcas: StandardMaterial3D
 
 
 func _montar_aparencia() -> void:
@@ -23,6 +25,9 @@ func _montar_aparencia() -> void:
 	for malha: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
 		Aparencia.aplicar(malha)
 		malha.set_surface_override_material(1, _olhos) # 0 é o corpo, 1 são os olhos (ver comum.py)
+		if malha.mesh.get_surface_count() > 2:
+			_marcas = AparenciaGoblin.luminoso(cor_marcas, 1.3)
+			malha.set_surface_override_material(2, _marcas)
 	_visual.scale *= randf_range(0.95, 1.06)
 
 
@@ -71,3 +76,29 @@ func _companheiros(metros: float) -> Array[Criatura]:
 		if outro != self and outro is Criatura and outro.id == id and outro.estado != "morto" and global_position.distance_to(outro.global_position) <= metros:
 			achados.append(outro)
 	return achados
+
+
+## Brilho dos olhos e das marcas: 1 é o normal, 0 apaga.
+func _acender(olhos: float, marcas: float) -> void:
+	_luz(_olhos, cor_olhos * forca_olhos, olhos)
+	if _marcas:
+		_luz(_marcas, cor_marcas * 1.3, marcas)
+
+
+static func _luz(material: StandardMaterial3D, cor: Color, forca: float) -> void:
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if forca < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+	material.albedo_color = Color(cor.r * maxf(forca, 1.0), cor.g * maxf(forca, 1.0), cor.b * maxf(forca, 1.0), minf(forca, 1.0))
+
+
+## Corpo em voo, do chão ao chão, por cima de onde o herói estava na hora da mira. Devolve o destino.
+func _mirar_salto(alcance: float, folga: float) -> Vector3:
+	var ate := _jogador.global_position - global_position
+	ate.y = 0.0
+	return global_position + ate.normalized() * clampf(ate.length() - folga, 1.0, alcance)
+
+
+## Velocidade deste quadro para pousar em `destino` daqui a `falta` segundos.
+func _voar_para(destino: Vector3, falta: float) -> void:
+	var ate := destino - global_position
+	velocity.x = ate.x / maxf(falta, 0.05)
+	velocity.z = ate.z / maxf(falta, 0.05)

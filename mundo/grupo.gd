@@ -14,6 +14,7 @@ const CENAS := {
 	"lobo_jovem": preload("res://atores/lobo_jovem.tscn"),
 	"packhound": preload("res://atores/packhound.tscn"),
 	"javali": preload("res://atores/javali.tscn"),
+	"pantera": preload("res://atores/pantera.tscn"),
 }
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0

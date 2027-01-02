@@ -64,7 +64,8 @@ def transferir(esq, husky, rep, acao, de, ate, duracao, laco, passo=1.0, pescoco
 # --- Golpes e uivo, por chaves ---
 
 NEUTRA = {"frente": 0.0, "alto": 0.0, "inclinar": 0.0, "lombo": 0.0, "pescoco": 0.0, "cabeca": 0.0, "torcer": 0.0, "virar": 0.0,
-          "boca": 0.0, "cauda": 0.0, "abanar": 0.0, "maos": (0, 0, 0), "pes": (0, 0, 0), "maoR": (0, 0, 0), "abre": 0.0}
+          "boca": 0.0, "cauda": 0.0, "abanar": 0.0, "maos": (0, 0, 0), "pes": (0, 0, 0), "maoR": (0, 0, 0), "abre": 0.0,
+          "pescoco2": 0.0, "cabeca2": 0.0, "virar2": 0.0, "torcer2": 0.0, "boca2": 0.0}
 
 
 def corpo_em(esq, c):
@@ -77,6 +78,10 @@ def corpo_em(esq, c):
     p.girar("b_Neck", X, c["pescoco"]); p.girar("b_Neck", (0, 0, 1), c["virar"] * 0.5)
     p.girar("b_Head", X, c["cabeca"]); p.girar("b_Head", (0, 0, 1), c["virar"] * 0.5); p.girar("b_Head", (0, 1, 0), c["torcer"])
     p.girar("b_Jaw", X, c["boca"])
+    if "c_Neck" in esq.i:  # segunda cabeça: canais próprios, com o sufixo 2
+        p.girar("c_Neck", X, c["pescoco2"]); p.girar("c_Neck", (0, 0, 1), c["virar2"] * 0.5)
+        p.girar("c_Head", X, c["cabeca2"]); p.girar("c_Head", (0, 0, 1), c["virar2"] * 0.5); p.girar("c_Head", (0, 1, 0), c["torcer2"])
+        p.girar("c_Jaw", X, c["boca2"])
     for k, n in enumerate(("b_Tail01", "b_Tail02", "b_Tail03", "b_Tail04")):
         p.girar(n, X, -c["cauda"] * (0.5 if k == 0 else 0.25)); p.girar(n, (0, 0, 1), c["abanar"] * (0.4 + 0.3 * k))
     rep = lambda n: esq.repouso[esq.i[n]].to_translation()

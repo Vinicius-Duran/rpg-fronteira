@@ -456,7 +456,7 @@ def desdobrar(malha, ate):
 
 # --- Saída ---
 
-def exportar(nome, esq, malha, imagem, pasta, olhos=None):
+def exportar(nome, esq, malha, imagem, pasta, olhos=None, marcas=None):
     """Um esqueleto, uma malha (corpo e, se houver, olhos acesos) e os clipes de `esq.clipes`."""
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -491,10 +491,11 @@ def exportar(nome, esq, malha, imagem, pasta, olhos=None):
     bsdf = m.node_tree.nodes["Principled BSDF"]
     m.node_tree.links.new(t.outputs["Color"], bsdf.inputs["Base Color"]); bsdf.inputs["Roughness"].default_value = 1.0
     me.materials.append(m)
-    if olhos:
-        e = bpy.data.materials.new("olhos"); e.use_nodes = True
-        e.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*rgb(olhos), 1)
-        me.materials.append(e)
+    for qual, cor in (("olhos", olhos), ("marcas", marcas)):  # materiais 1 e 2, acesos no jogo
+        if cor:
+            e = bpy.data.materials.new(qual); e.use_nodes = True
+            e.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*rgb(cor), 1)
+            me.materials.append(e)
     obj = bpy.data.objects.new(nome, me); sc.collection.objects.link(obj)
     grupos = {n: obj.vertex_groups.new(name=n) for n in esq.nomes}
     for i, p in enumerate(malha.pesos):

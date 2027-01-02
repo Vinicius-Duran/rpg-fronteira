@@ -1,7 +1,7 @@
 extends RefCounted
 ## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
 
-const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali"]
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera"]
 
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -231,3 +231,39 @@ func test_javali_bate_na_parede_e_fica_tonto() -> bool:
 	var aberto := c.aproveitar_atordoado()
 	await _destruir(cena["arena"])
 	return tonto and aberto
+
+func test_pantera_some_acende_os_olhos_pelas_costas_e_salta() -> bool:
+	for sai: bool in [true, false]:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		_vira_heroi(jogador, Vector3(0, 0, 1))
+		var c := _criar(cena["arena"], "pantera", Vector3(0, 0, 6)) as Pantera
+		c._descanso_emboscada = 0.0
+		var sumiu := await _ate(func() -> bool: return c.estado == "sombra", 2.0)
+		var apagada: bool = c._malhas_visuais[0].get_instance_shader_parameter("presenca") < 0.05 and c._olhos.albedo_color.a < 0.05
+		var avisou := await _ate(func() -> bool: return c.estado == "espreita", 4.0)
+		var por_tras := (c.global_position - jogador.global_position).dot(jogador.direcao_frente()) < 0.0
+		await _avancar(0.3)
+		var acesa: bool = c._olhos.albedo_color.a == 1.0 and c._olhos.albedo_color.r > 2.0
+		var saltou := await _ate(func() -> bool: return c.estado == "saltando", 1.5)
+		var vida := jogador.vida
+		if sai:
+			jogador.global_position += c.global_basis.x * 3.0
+		await _ate(func() -> bool: return c.estado != "saltando", 1.5)
+		var certo := jogador.vida == vida if sai else jogador.vida < vida
+		await _destruir(cena["arena"])
+		if not (sumiu and apagada and avisou and por_tras and acesa and saltou and certo):
+			print("sai ", sai, [sumiu, apagada, avisou, por_tras, acesa, saltou, certo])
+			return false
+	return true
+
+func test_golpe_revela_a_pantera() -> bool:
+	var cena := await _preparar()
+	var c := _criar(cena["arena"], "pantera", Vector3(0, 0, 6)) as Pantera
+	c._descanso_emboscada = 0.0
+	await _ate(func() -> bool: return c.estado == "sombra", 2.0)
+	c.receber_golpe(5, cena["jogador"], true)
+	var visivel: bool = c._malhas_visuais[0].get_instance_shader_parameter("presenca") == 1.0
+	var sentiu := c.estado == "ferido"
+	await _destruir(cena["arena"])
+	return visivel and sentiu

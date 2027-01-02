@@ -217,5 +217,20 @@
 		"interrompivel": true,
 		"passadas": {"Running_A": 3.67, "Walking_A": 1.12},
 		"investida": {"de_perto": 4.0, "de_longe": 10.0, "preparacao": 1.0, "velocidade": 11.0, "distancia": 13.0, "dano": 24, "tonto": 2.6, "descanso": 3.5}
+	},
+	"pantera": {
+		"nome": "Executor Panther",
+		"vida": 130,
+		"dano": 20,
+		"xp": 60,
+		"ouro": 14,
+		"velocidade": 5.4,
+		"alcance": 2.4,
+		"preparacao": 0.6,
+		"intervalo": 1.3,
+		"avanco": 1.1,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.89, "Walking_A": 1.17},
+		"emboscada": {"de_perto": 3.6, "sumir": 0.45, "volta": 2.6, "pressa": 1.7, "distancia": 4.6, "alcance": 7.5, "aviso": 0.75, "dano": 30, "raio": 2.0, "descanso": 5.0}
 	}
 }
