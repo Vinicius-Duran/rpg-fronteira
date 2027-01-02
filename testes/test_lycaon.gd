@@ -31,6 +31,7 @@ func _preparar(noite: bool = true) -> void:
 	_jogador.position = Vector3(0.0, 0.0, -40.0)
 	_cena.add_child(_jogador)
 	Jogo.partida.relogio.segundos = Relogio.INICIO_NOITE + 10.0 if noite else 100.0
+	Jogo.partida.encerrados = {} # a caçada vencida no teste anterior não conta aqui
 	_nevoa = load("res://mundo/nevoa.tscn").instantiate()
 	_cena.add_child(_nevoa)
 	_nevoa._apresentado = true

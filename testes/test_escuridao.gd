@@ -10,6 +10,23 @@ var _ceu: Ceu
 var _jogador: Jogador
 var _nevoa: NevoaLycaon
 
+## Firstia só para dizer ao céu o que é mata e o que é cidade, sem montar nada.
+class SoOCeu extends Mundo:
+	func _init() -> void:
+		id = INICIAL
+		cidades = ["firstia"]
+	func _enter_tree() -> void:
+		pass
+	func _exit_tree() -> void:
+		pass
+	func _ready() -> void:
+		pass
+	func _process(_delta: float) -> void:
+		pass
+	func _physics_process(_delta: float) -> void:
+		pass
+
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
@@ -18,7 +35,7 @@ func _preparar() -> void:
 	Engine.physics_ticks_per_second = 60 * PRESSA
 	Engine.max_physics_steps_per_frame = 8 * PRESSA
 	Engine.time_scale = PRESSA
-	_cena = Node3D.new()
+	_cena = SoOCeu.new()
 	_arvore().root.add_child(_cena)
 	var chao := StaticBody3D.new()
 	var colisao := CollisionShape3D.new()

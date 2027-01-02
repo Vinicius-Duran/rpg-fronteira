@@ -44,7 +44,6 @@ const ESCURO := {
 const SATURACAO_ESCURA := 0.85
 
 # Neblina por profundidade: nos campos se vê a floresta e a cidade; no fundo da mata o ar fecha.
-const NEBLINA_ABERTA := Vector2(60.0, 460.0) # início e fim, em metros
 const NEBLINA_MATA := Vector2(8.0, 95.0)
 const FOLGA_DA_NEBLINA := 1.2
 
@@ -155,7 +154,8 @@ func _atualizar(segundos: float) -> void:
 	var sol := _direcao(deg_to_rad(7.0 + 52.0 * sin(dia * PI)), lerpf(0.35, PI - 0.35, dia))
 	var lua := _direcao(deg_to_rad(42.0), 2.2)
 	_sol.look_at_from_position(Vector3.ZERO, -(sol if noite < 0.5 else lua))
-	_sol.light_color = p["luz"]
+	var tom := _regiao.cor_do_sol.lerp(Color.WHITE, noite) # de noite quem ilumina é a lua
+	_sol.light_color = p["luz"] * tom
 	# A luz troca de dono no meio da transição; ali ela está apagada, para a sombra não pular.
 	_sol.light_energy = p["clarao"] * absf(1.0 - 2.0 * noite) * lerpf(1.0, 0.5, _mata)
 	_sol.visible = _sol.light_energy > 0.01
@@ -169,12 +169,12 @@ func _atualizar(segundos: float) -> void:
 	_material.set_shader_parameter("noite", noite)
 	_material.set_shader_parameter("escuridao", escuridao)
 	var ambiente := _ambiente.environment
-	ambiente.ambient_light_color = (p["ambiente"] as Color).lerp(_regiao.cor_mata_dia.lerp(p["ambiente"], 0.6), _mata * (1.0 - noite))
+	ambiente.ambient_light_color = (p["ambiente"] as Color).lerp(_regiao.cor_mata_dia.lerp(p["ambiente"], 0.6), _mata * (1.0 - noite)) * tom
 	ambiente.ambient_light_energy = p["forca_ambiente"] * lerpf(1.0, 0.8, _mata * (1.0 - noite))
 	var cor_mata := _regiao.cor_mata_dia.lerp(p["neblina"], 0.25).lerp(_regiao.cor_mata_noite, noite).lerp(p["neblina"], escuridao)
 	ambiente.fog_light_color = (p["neblina"] as Color).lerp(cor_mata, _mata)
-	ambiente.fog_depth_begin = lerpf(NEBLINA_ABERTA.x, NEBLINA_MATA.x, _mata)
-	ambiente.fog_depth_end = lerpf(NEBLINA_ABERTA.y, NEBLINA_MATA.y, _mata)
+	ambiente.fog_depth_begin = lerpf(_regiao.neblina_aberta.x, NEBLINA_MATA.x, _mata)
+	ambiente.fog_depth_end = lerpf(_regiao.neblina_aberta.y, NEBLINA_MATA.y, _mata)
 	ambiente.fog_sky_affect = _mata * 0.9
 	ambiente.adjustment_saturation = lerpf(1.0, SATURACAO_ESCURA, escuridao)
 	if camera: # depois da neblina não há o que ver: cidade e árvores distantes nem são desenhadas

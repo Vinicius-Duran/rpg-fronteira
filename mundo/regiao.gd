@@ -30,6 +30,10 @@ static var _espaco_guardado: int = -1
 ## Cor da neblina onde `profundidade` é 1.
 @export var cor_mata_dia := Color(0.20, 0.33, 0.32)
 @export var cor_mata_noite := Color(0.05, 0.09, 0.17)
+## Multiplica a luz do sol e a do ambiente, de dia; some com a noite.
+@export var cor_do_sol := Color.WHITE
+## Início e fim da neblina, em metros, onde `profundidade` é 0.
+@export var neblina_aberta := Vector2(60.0, 460.0)
 
 var local_atual: String = ""
 ## Chegada pedida por uma travessia; vazio é quem acabou de abrir a partida, e acorda na pousada.
