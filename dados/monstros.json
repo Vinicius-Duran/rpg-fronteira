@@ -10,28 +10,7 @@
 		"alcance": 1.8,
 		"preparacao": 0.5,
 		"intervalo": 1.5,
-		"interrompivel": true,
-		"aparencia": {
-			"textura": "res://modelos/personagens/Rogue_rogue_texture.png",
-			"celulas_pele": ["0,0", "5,2"],
-			"peles": ["6f8f3c", "86963f", "5a7f47"],
-			"roupas": [
-				{"0,1": "5b4630", "1,1": "6e5a3a", "6,0": "4a3524", "5,0": "8a7a58", "7,1": "3d2c20", "3,2": "5e4a34"},
-				{"0,1": "4d3a44", "1,1": "5e3c3c", "6,0": "3f2f28", "5,0": "7a6a5a", "7,1": "35271f", "3,2": "4f4238"},
-				{"0,1": "3f4a3a", "1,1": "6b6338", "6,0": "54402a", "5,0": "8c8264", "7,1": "402f22", "3,2": "57503a"}
-			],
-			"pelos": "3a3428",
-			"olhos": "ffd23c",
-			"orelha": 0.62,
-			"nariz": 0.2,
-			"presa": 0.09,
-			"barba": false,
-			"ocultas": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"],
-			"proporcoes": {"head": 0.86, "hand.l": 1.25, "hand.r": 1.25},
-			"postura": {"spine": 14, "chest": 16, "head": -26},
-			"enfeites": true,
-			"variacao_tamanho": 0.09
-		}
+		"interrompivel": true
 	},
 	"coelho": {
 		"nome": "Coelho Vorpal",
@@ -58,26 +37,53 @@
 		"preparacao": 0.9,
 		"intervalo": 2.2,
 		"interrompivel": false,
-		"atordoa_no_maximo": 1.2,
-		"aparencia": {
-			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
-			"celulas_pele": ["1,1", "7,2"],
-			"peles": ["5d7a3a", "4f6e46"],
-			"roupas": [
-				{"0,1": "5a4530", "6,0": "4b3323", "2,1": "a08c6c", "3,0": "6a6a6e", "7,0": "3b2c22", "7,1": "4a392b", "3,2": "4a392b"},
-				{"0,1": "4c3a3e", "6,0": "402d22", "2,1": "8f8576", "3,0": "70665a", "7,0": "342821", "7,1": "40332a", "3,2": "40332a"}
-			],
-			"pelos": "2e2a22",
-			"olhos": "ffb02e",
-			"orelha": 0.42,
-			"nariz": 0.13,
-			"presa": 0.2,
-			"barba": false,
-			"ocultas": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "2H_Axe", "Mug", "Barbarian_Hat", "Barbarian_Cape"],
-			"proporcoes": {"head": 0.72, "upperarm.l": 1.22, "upperarm.r": 1.22},
-			"postura": {"spine": 8, "chest": 14, "head": -18},
-			"variacao_tamanho": 0.05
-		}
+		"atordoa_no_maximo": 1.2
+	},
+	"redcap": {
+		"nome": "Redcap Goblin",
+		"vida": 70,
+		"dano": 16,
+		"xp": 30,
+		"ouro": 10,
+		"itens": {"ferro_torto": 0.6},
+		"velocidade": 4.4,
+		"alcance": 2.0,
+		"preparacao": 0.7,
+		"intervalo": 1.4,
+		"avanco": 0.7,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.0},
+		"furia": {"velocidade": 1.22, "preparacao": 0.85, "intervalo": 0.7, "maximo": 3}
+	},
+	"lobo_jovem": {
+		"nome": "Lobo Jovem",
+		"vida": 50,
+		"dano": 13,
+		"xp": 22,
+		"ouro": 4,
+		"velocidade": 5.6,
+		"alcance": 2.3,
+		"preparacao": 0.65,
+		"intervalo": 1.3,
+		"avanco": 1.3,
+		"paciencia": 6.0,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.0, "Walking_A": 1.14}
+	},
+	"packhound": {
+		"nome": "Packhound",
+		"vida": 60,
+		"dano": 14,
+		"xp": 24,
+		"ouro": 5,
+		"velocidade": 5.2,
+		"alcance": 2.3,
+		"preparacao": 0.7,
+		"intervalo": 1.5,
+		"avanco": 1.2,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.16, "Walking_A": 1.13},
+		"uivo": {"duracao": 2.4, "chama": 3, "distancia": 12.0}
 	},
 	"rei_goblin": {
 		"nome": "Rei Goblin",
@@ -113,24 +119,7 @@
 			["corte", "machadada", "giro"],
 			["machadada", "machadada"],
 			["corte", "corte", "giro"]
-		],
-		"aparencia": {
-			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
-			"celulas_pele": ["1,1", "7,2"],
-			"peles": ["4c7a34"],
-			"roupas": [
-				{"0,1": "4a1620", "6,0": "3a2620", "2,1": "d8cdb8", "3,0": "d9a53a", "7,0": "2c2028", "7,1": "2c2028", "3,2": "33242a", "2,2": "7a1a22", "5,1": "4a2c22", "3,1": "4a4f5c", "0,2": "c8ccd6"}
-			],
-			"pelos": "d6cfc0",
-			"olhos": "ffc23a",
-			"orelha": 0.6,
-			"nariz": 0.2,
-			"presa": 0.26,
-			"barba": true,
-			"ocultas": ["1H_Axe", "1H_Axe_Offhand", "Barbarian_Round_Shield", "Mug", "Barbarian_Hat", "Barbarian_Cape"],
-			"proporcoes": {"head": 0.74, "upperarm.l": 1.25, "upperarm.r": 1.25},
-			"postura": {"chest": 8, "head": -6}
-		}
+		]
 	},
 	"lycaon": {
 		"nome": "Lycaon",
@@ -157,5 +146,108 @@
 			"sombras": {"forma": "circulo", "tamanho": [12.0, 12.0], "angulo": 360, "preparacao": 1.8, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 16.0, "recuperacao": 1.2}
 		},
 		"sequencias": [["mordida"], ["salto"], ["mordida", "mordida"], ["sombras"], ["salto", "mordida"], ["sombras", "mordida"]]
+	},
+	"javali": {
+		"nome": "Javali Selvagem",
+		"vida": 95,
+		"dano": 14,
+		"xp": 32,
+		"ouro": 4,
+		"velocidade": 4.4,
+		"alcance": 2.3,
+		"preparacao": 0.65,
+		"intervalo": 1.5,
+		"avanco": 0.7,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.67, "Walking_A": 1.12},
+		"investida": {"de_perto": 4.0, "de_longe": 10.0, "preparacao": 1.0, "velocidade": 11.0, "distancia": 13.0, "dano": 24, "tonto": 2.6, "descanso": 3.5}
+	},
+	"pantera": {
+		"nome": "Executor Panther",
+		"vida": 130,
+		"dano": 20,
+		"xp": 60,
+		"ouro": 14,
+		"velocidade": 5.4,
+		"alcance": 2.4,
+		"preparacao": 0.6,
+		"intervalo": 1.3,
+		"avanco": 1.1,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.89, "Walking_A": 1.17},
+		"emboscada": {"de_perto": 3.6, "sumir": 0.45, "volta": 2.6, "pressa": 1.7, "distancia": 4.6, "alcance": 7.5, "aviso": 0.75, "dano": 30, "raio": 2.0, "descanso": 5.0}
+	},
+	"tigre": {
+		"nome": "Twinhead Tiger",
+		"vida": 190,
+		"dano": 20,
+		"xp": 75,
+		"ouro": 18,
+		"velocidade": 5.0,
+		"alcance": 2.7,
+		"preparacao": 0.75,
+		"intervalo": 1.5,
+		"avanco": 1.0,
+		"interrompivel": true,
+		"passadas": {"Running_A": 4.3, "Walking_A": 1.29},
+		"segunda_mordida": {"espera": 0.8, "dano": 24, "avanco": 1.2}
+	},
+	"slime_verde": {
+		"nome": "Slime Verde",
+		"vida": 60,
+		"dano": 12,
+		"xp": 18,
+		"ouro": 4,
+		"velocidade": 2.6,
+		"alcance": 2.1,
+		"preparacao": 0.8,
+		"intervalo": 1.4,
+		"avanco": 0.5,
+		"interrompivel": true,
+		"passadas": {"Running_A": 1.9}
+	},
+	"slime_verde_menor": {
+		"nome": "Slime Verde menor",
+		"vida": 22,
+		"dano": 7,
+		"xp": 5,
+		"ouro": 1,
+		"velocidade": 3.2,
+		"alcance": 1.5,
+		"preparacao": 0.7,
+		"intervalo": 1.4,
+		"avanco": 0.5,
+		"interrompivel": true,
+		"passadas": {"Running_A": 1.2}
+	},
+	"mantis": {
+		"nome": "Mimic Mantis",
+		"vida": 110,
+		"dano": 26,
+		"xp": 48,
+		"ouro": 10,
+		"velocidade": 4.0,
+		"alcance": 2.5,
+		"preparacao": 0.7,
+		"intervalo": 1.4,
+		"avanco": 0.9,
+		"interrompivel": true,
+		"passadas": {"Running_A": 2.93, "Walking_A": 1.12},
+		"disfarce": {"perto": 4.0}
+	},
+	"serpente": {
+		"nome": "Serpente Azul",
+		"vida": 130,
+		"dano": 22,
+		"xp": 50,
+		"ouro": 9,
+		"velocidade": 4.3,
+		"alcance": 2.6,
+		"preparacao": 0.75,
+		"intervalo": 1.5,
+		"avanco": 0.9,
+		"interrompivel": true,
+		"passadas": {"Running_A": 4.3},
+		"caca": {"ferida": 0.6, "faro": 18.0, "faro_parada": 10.0, "alcance": 1.7, "pressa": 1.25, "desiste": 8.0, "cura": 0.4, "descanso": 20.0}
 	}
 }

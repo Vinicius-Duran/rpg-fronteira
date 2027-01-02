@@ -63,6 +63,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			_invocar_avulso(CENA_BRUTO)
 		KEY_F3:
 			_invocar_grupo_de_teste()
+		KEY_F7:
+			_invocar_grupo_de_teste(["redcap", "redcap", "redcap"])
+		KEY_F8:
+			_invocar_grupo_de_teste(["lobo_jovem", "lobo_jovem", "lobo_jovem"])
+		KEY_F9:
+			_invocar_avulso(Grupo.CENAS["packhound"])
+		KEY_F10:
+			_invocar_avulso(Grupo.CENAS["javali"])
+		KEY_F11:
+			_invocar_avulso(Grupo.CENAS["pantera"])
+		KEY_F12:
+			_invocar_avulso(Grupo.CENAS["tigre"])
+		KEY_KP_1:
+			_invocar_avulso(Grupo.CENAS["slime_verde"])
+		KEY_KP_2:
+			_invocar_avulso(Grupo.CENAS["mantis"])
+		KEY_KP_3:
+			_invocar_grupo_de_teste(["serpente", "coelho", "coelho"])
 		KEY_F6:
 			_trocar_equipamento()
 		KEY_F5:
@@ -84,12 +102,12 @@ func _invocar_avulso(cena: PackedScene) -> void:
 	monstro.position = global_transform.affine_inverse() * _posicao_spawn(jogador.global_position, 0.0)
 	add_child(monstro)
 
-func _invocar_grupo_de_teste() -> void:
+func _invocar_grupo_de_teste(ids: Array[String] = ["goblin", "goblin", "goblin", "goblin"]) -> void:
 	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
 	if jogador == null or not is_instance_valid(jogador):
 		return
 	var grupo := Grupo.new()
-	grupo.ids = ["goblin", "goblin", "goblin", "goblin"]
+	grupo.ids = ids
 	grupo.nome_grupo = "Bando da Arena"
 	var centro := _posicao_spawn(jogador.global_position, PI, grupo.formacao())
 	grupo.position = global_transform.affine_inverse() * centro
@@ -117,7 +135,7 @@ func _escrever_teclas(jogador: Jogador) -> void:
 		nomes.append("%d %s" % [i + 1, jogador.habilidades[i]._definicao.nome])
 	if jogador.suprema_equipada != null:
 		nomes.append("R " + jogador.suprema_equipada._definicao.nome)
-	_rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça · F6 troca habilidades\n%s · Q poção" % " · ".join(nomes)
+	_rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça · F6 troca habilidades · F7 redcaps · F8 lobos · F9 packhound · F10 javali · F11 pantera · F12 tigre · Num1 slime · Num2 mantis · Num3 serpente\n%s · Q poção" % " · ".join(nomes)
 
 func _criar_rotulo_teclas() -> void:
 	var rotulo := Label.new()

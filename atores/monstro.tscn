@@ -1,7 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://atores/monstro.gd" id="1_mnstr"]
-[ext_resource type="PackedScene" path="res://modelos/personagens/Rogue.glb" id="2_rogue"]
+[ext_resource type="Script" path="res://atores/goblin_comum.gd" id="1_mnstr"]
+[ext_resource type="PackedScene" path="res://modelos/criaturas/goblin_1.glb" id="2_goblin_1"]
+[ext_resource type="PackedScene" path="res://modelos/criaturas/goblin_2.glb" id="3_goblin_2"]
+[ext_resource type="PackedScene" path="res://modelos/criaturas/goblin_3.glb" id="4_goblin_3"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_goblin"]
 radius = 0.3
@@ -9,6 +11,11 @@ height = 1.35
 
 [node name="Monstro" type="CharacterBody3D"]
 script = ExtResource("1_mnstr")
+nome_no_visual = "Visual"
+variantes = Array[PackedScene]([ExtResource("2_goblin_1"), ExtResource("3_goblin_2"), ExtResource("4_goblin_3")])
+cor_olhos = Array[Color]([Color(1, 0.823529, 0.235294, 1), Color(1, 0.690196, 0.180392, 1), Color(0.956863, 1, 0.352941, 1)])
+tamanho = 0.95
+variacao_tamanho = 0.09
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
@@ -18,6 +25,3 @@ shape = SubResource("CapsuleShape3D_goblin")
 path_desired_distance = 0.3
 target_desired_distance = 0.3
 avoidance_enabled = false
-
-[node name="Rogue" type="Node3D" parent="." instance=ExtResource("2_rogue")]
-transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, 0, 0, 0)

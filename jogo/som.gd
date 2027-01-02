@@ -28,8 +28,11 @@ func _init() -> void:
 		_musicas[nome] = musica
 
 
+## "arquivo" na ficha reaproveita a gravação de outro efeito; "tom" a deixa mais grave ou mais aguda.
 func arquivos(nome: String) -> Array:
-	var variacoes := int(_dados["efeitos"][nome].get("variacoes", 0))
+	var ficha: Dictionary = _dados["efeitos"][nome]
+	var variacoes := int(ficha.get("variacoes", 0))
+	nome = ficha.get("arquivo", nome)
 	if variacoes == 0:
 		return ["res://sons/efeitos/%s.ogg" % nome]
 	return range(1, variacoes + 1).map(func(i: int) -> String: return "res://sons/efeitos/%s_%d.ogg" % [nome, i])
@@ -56,7 +59,7 @@ func tocar(nome: String, ponto: Variant = null) -> Node:
 		som = AudioStreamPlayer.new()
 	som.stream = _efeitos[nome].pick_random()
 	som.volume_db = ficha["volume"]
-	som.pitch_scale = randf_range(1.0, 1.0 + float(ficha.get("variar_tom", 0.0)))
+	som.pitch_scale = float(ficha.get("tom", 1.0)) * randf_range(1.0, 1.0 + float(ficha.get("variar_tom", 0.0)))
 	som.bus = EFEITOS
 	som.finished.connect(som.queue_free)
 	add_child(som)

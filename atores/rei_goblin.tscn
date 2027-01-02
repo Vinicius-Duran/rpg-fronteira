@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://atores/rei_goblin.gd" id="1_rei"]
-[ext_resource type="PackedScene" path="res://modelos/personagens/Barbarian.glb" id="2_barbarian"]
+[ext_resource type="PackedScene" path="res://modelos/criaturas/rei_goblin.glb" id="2_corpo"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_rei"]
 radius = 0.8
@@ -10,7 +10,7 @@ height = 3.5
 [node name="ReiGoblin" type="CharacterBody3D"]
 script = ExtResource("1_rei")
 id = "rei_goblin"
-nome_no_visual = "Barbarian"
+nome_no_visual = "Corpo"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
@@ -21,5 +21,5 @@ path_desired_distance = 0.5
 target_desired_distance = 0.5
 avoidance_enabled = false
 
-[node name="Barbarian" parent="." instance=ExtResource("2_barbarian")]
-transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 0, 0)
+[node name="Corpo" parent="." instance=ExtResource("2_corpo")]
+transform = Transform3D(2.35, 0, 0, 0, 2.35, 0, 0, 0, 2.35, 0, 0, 0)

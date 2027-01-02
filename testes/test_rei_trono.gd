@@ -55,7 +55,7 @@ func test_cai_para_tras() -> bool:
 	var rei: ReiGoblin = _base._rei
 	await _base._matar()
 	await _base._avancar(2.0)
-	var cabeca: Vector3 = rei._pecas["cabeca"].global_position - rei.global_position
+	var cabeca: Vector3 = rei._cabeca.global_position - rei.global_position
 	var resultado := cabeca.y < 1.0 and cabeca.dot(rei.global_basis.z) < -0.5
 	if not resultado:
 		print("cabeça em ", cabeca, " frente ", rei.global_basis.z)
