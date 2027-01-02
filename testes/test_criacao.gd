@@ -258,7 +258,7 @@ func test_missao_so_aparece_depois_da_apresentacao() -> bool:
 		_apagar()
 		var menu := await _menu()
 		menu._comecar_do_zero(3)
-		menu._criacao.terminou.emit(_pessoa(origem))
+		menu._criacao.terminou.emit(_pessoa(origem), {})
 		menu.free()
 		Jogo.tela_aberta = false
 		var p := Jogo.partida
