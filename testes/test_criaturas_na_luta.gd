@@ -217,7 +217,7 @@ func test_coelho_comido_nao_e_vitoria_do_heroi() -> bool:
 	var ok := true
 	for comido: bool in [true, false]:
 		var grupo := await _grupo(["coelho"])
-		var serpente: Serpente = Grupo.CENAS["serpente"].instantiate()
+		var serpente: Serpente = Grupo.cena_de("serpente").instantiate()
 		serpente.position = Vector3(20.0, 0.05, 0.0)
 		_arena.add_child(serpente)
 		grupo._vivos[0].receber_golpe(9999, serpente if comido else _jogador, true)
