@@ -67,6 +67,10 @@ const CORREGO := [
 const CORREGO_BAIXO := [Vector3(-118, 10, 2.6), Vector3(-96, 2, 2.0), Vector3(-78, -6, 0.6), Vector3(-66, -22, -0.5), Vector3(-64, -32, -0.6)]
 const POCO := Vector2(-68, 224) # a cascata cai aqui
 
+## O portal por onde se chega de Firstia, e onde o túnel dele acaba.
+const BOCA_DE_FIRSTIA := Vector2(0.0, -113.5)
+const FUNDO_DO_TUNEL := -121.5
+
 ## Altura do fundo do vale ao longo de z.
 const PERFIL := [
 	Vector2(-130, 8.5), Vector2(-96, 8.0), Vector2(-70, 5.5), Vector2(-34, 1.4), Vector2(4, 2.2), Vector2(60, 5.0), Vector2(120, 8.0),
@@ -149,7 +153,8 @@ func limite(p: Vector2) -> float:
 		var t := clampf((p - de).dot(ate - de) / (ate - de).length_squared(), 0.0, 1.0)
 		d = _unir(d, p.distance_to(de.lerp(ate, t)) - lerpf(a.z, b.z, t), 12.0)
 	d += _miudo.get_noise_2d(p.x * 0.6, p.y * 0.6) * 10.0 * smoothstep(-92.0, -70.0, p.y) * (1.0 - smoothstep(335.0, 360.0, p.y))
-	return _unir(d, cidade(p) - 5.0, 8.0)
+	# Atrás do túnel que vem de Firstia, a serra fecha a garganta.
+	return maxf(_unir(d, cidade(p) - 5.0, 8.0), FUNDO_DO_TUNEL - p.y)
 
 
 func _natural(x: float, z: float) -> float:
@@ -209,7 +214,7 @@ func calcular() -> void:
 			molhado = minf(molhado, maxf(p.distance_to(POCO) - 6.0, 0.0))
 			var borda := limite(p)
 			var dentro := cidade(p)
-			d_caminho[k] = menor
+			d_caminho[k] = maxf(menor, (FUNDO_DO_TUNEL - p.y) * 2.0)
 			d_agua[k] = molhado
 			d_limite[k] = borda
 			d_cidade[k] = dentro

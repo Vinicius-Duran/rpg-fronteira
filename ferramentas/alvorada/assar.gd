@@ -81,7 +81,7 @@ func _ocupado(p: Vector2, folga := 0.0) -> bool:
 	return _ocupados.any(func(o: Vector3) -> bool: return p.distance_to(Vector2(o.x, o.y)) < o.z + folga)
 
 
-func _tapa_lycaon(_especie: String, _origem: Vector3) -> bool:
+func _tapa(_especie: String, _origem: Vector3) -> bool:
 	return false
 
 

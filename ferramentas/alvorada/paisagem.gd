@@ -1,6 +1,7 @@
 extends "res://ferramentas/mundo/paisagem.gd"
 ## As construções da Floresta da Alvorada: o que o herói encontra entre a garganta e a paliçada.
 
+const Vale := preload("res://ferramentas/alvorada/relevo.gd")
 const ARVORE_OCA := Vector2(-3, 75)
 ## Copas que saem de dentro do tronco oco: espécie, x, z, escala, quanto afunda.
 const COPA_OCA := [
@@ -15,13 +16,13 @@ const CACADORES := Vector2(30, 300)
 
 func tudo() -> Array[Node3D]:
 	return [
-		_portal(), _arvore_oca(), _roda_de_cogumelos(), _forte(), _ponte(Vector2(0, 166), 11.0, 4.4), _toca(),
+		_tunel(), _portal(), _arvore_oca(), _roda_de_cogumelos(), _forte(), _ponte(Vector2(0, 166), 11.0, 4.4), _toca(),
 		_cacadores(), _vigias(), _estacas_do_portao(), _marcos_dos_batedores(),
 	]
 
 
 ## Raiz ou galho grosso que passa pelos pontos, afinando.
-func _raiz(o: Obra, pontos: Array, grosso: float, fino: float, solida := false, mat := "madeira") -> void:
+func _raiz_viva(o: Obra, pontos: Array, grosso: float, fino: float, solida := false, mat := "madeira") -> void:
 	var curva := Curve3D.new()
 	for i in pontos.size():
 		var braco: Vector3 = (pontos[mini(i + 1, pontos.size() - 1)] - pontos[maxi(i - 1, 0)]) / 6.0
@@ -40,13 +41,20 @@ func _toras(o: Obra, nome: String, base: Transform3D) -> void:
 
 # --- Entrada ---
 
+## O outro lado do túnel que começa na mata de Firstia: o mesmo portal antigo, com sorteio próprio.
+func _tunel() -> Node3D:
+	var sorte := RandomNumberGenerator.new()
+	sorte.seed = 5
+	return _boca_de_tunel(chao(Vale.BOCA_DE_FIRSTIA.x, Vale.BOCA_DE_FIRSTIA.y), 0.0, sorte).fechar("TunelDeFirstia")
+
+
 ## Duas raízes vivas que se cruzam sobre a saída da garganta: a porta da floresta.
 func _portal() -> Node3D:
 	var o := Obra.new(chao(-1, -86), 8.0)
 	for s: float in [-1.0, 1.0]:
-		_raiz(o, [Vector3(s * 9.5, -1.0, s * 1.0), Vector3(s * 7.2, 3.6, 0.6 * s), Vector3(s * 4.0, 7.2, 0), Vector3(-s * 1.0, 8.8, -0.5 * s), Vector3(-s * 5.5, 7.6, -0.8 * s), Vector3(-s * 8.8, 4.2, -1.6 * s), Vector3(-s * 10.5, 0.0, -2.5 * s)], 1.15, 0.4)
-		_raiz(o, [Vector3(s * 12.0, -0.6, 2.0), Vector3(s * 8.4, 1.3, 1.4), Vector3(s * 6.4, 4.4, 0.6), Vector3(s * 3.4, 8.0, 0.4)], 0.6, 0.25)
-		_raiz(o, [Vector3(s * 7.4, 3.4, 0), Vector3(s * 5.6, 1.0, 1.8), Vector3(s * 5.2, -0.4, 3.0)], 0.42, 0.16)
+		_raiz_viva(o, [Vector3(s * 9.5, -1.0, s * 1.0), Vector3(s * 7.2, 3.6, 0.6 * s), Vector3(s * 4.0, 7.2, 0), Vector3(-s * 1.0, 8.8, -0.5 * s), Vector3(-s * 5.5, 7.6, -0.8 * s), Vector3(-s * 8.8, 4.2, -1.6 * s), Vector3(-s * 10.5, 0.0, -2.5 * s)], 1.15, 0.4)
+		_raiz_viva(o, [Vector3(s * 12.0, -0.6, 2.0), Vector3(s * 8.4, 1.3, 1.4), Vector3(s * 6.4, 4.4, 0.6), Vector3(s * 3.4, 8.0, 0.4)], 0.6, 0.25)
+		_raiz_viva(o, [Vector3(s * 7.4, 3.4, 0), Vector3(s * 5.6, 1.0, 1.8), Vector3(s * 5.2, -0.4, 3.0)], 0.42, 0.16)
 		o.solido(Obra.t(s * 8.2, 2.0, 0), Vector3(3.0, 6.0, 2.6))
 		for i in 7:
 			var x := s * (1.0 + i * 1.05)
@@ -65,14 +73,14 @@ func _arvore_oca() -> Node3D:
 		if i in [0, 1, 8]: # portas: a da trilha, para leste, e a dos fundos
 			continue
 		var ponto := func(r: float, y: float, torce: float) -> Vector3: return Vector3(cos(a + torce) * r, y, sin(a + torce) * r)
-		_raiz(o, [ponto.call(6.6 + (i % 3) * 0.9, -0.7, -0.12), ponto.call(4.7, 1.4, 0.0), ponto.call(3.9, 4.5, 0.08), ponto.call(3.3, 8.0, 0.2), ponto.call(3.6, 11.5, 0.38), ponto.call(5.4, 14.0, 0.5)], 0.95 + 0.15 * (i % 2), 0.5)
+		_raiz_viva(o, [ponto.call(6.6 + (i % 3) * 0.9, -0.7, -0.12), ponto.call(4.7, 1.4, 0.0), ponto.call(3.9, 4.5, 0.08), ponto.call(3.3, 8.0, 0.2), ponto.call(3.6, 11.5, 0.38), ponto.call(5.4, 14.0, 0.5)], 0.95 + 0.15 * (i % 2), 0.5)
 		o.solido(Transform3D(Basis(Vector3.UP, -a), ponto.call(4.5, 3.0, 0.0)), Vector3(1.5, 7.0, 1.9))
 	# Verga das portas: raízes que se fecham em arco.
 	for par in [[0.0, 0.9], [PI, 0.55]]:
 		for s: float in [-1.0, 1.0]:
 			var de := Vector3(cos(par[0] + 0.2 + s * par[1]) * 4.4, 2.2, sin(par[0] + 0.2 + s * par[1]) * 4.4)
 			var alto := Vector3(cos(par[0] + 0.2) * 3.9, 5.2, sin(par[0] + 0.2) * 3.9)
-			_raiz(o, [de, de.lerp(alto, 0.6) + Vector3.UP * 0.8, alto, alto + Vector3.UP * 5.0], 0.7, 0.6)
+			_raiz_viva(o, [de, de.lerp(alto, 0.6) + Vector3.UP * 0.8, alto, alto + Vector3.UP * 5.0], 0.7, 0.6)
 	# Dentro: altar dos primeiros batedores, com velas e bandeirolas.
 	o.caixa(Obra.t(0.2, 0.25, 0.6, 20), Vector3(1.6, 0.5, 1.0), "pedra", true)
 	for v in [[-0.3, 0.55, 0.4], [0.5, 0.55, 0.9], [0.2, 0.55, 0.5]]:

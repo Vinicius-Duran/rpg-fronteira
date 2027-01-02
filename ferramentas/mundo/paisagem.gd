@@ -733,8 +733,15 @@ func _arena() -> Node3D:
 func _desfiladeiro() -> Node3D:
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = 5
-	var chao_da_boca := chao(Relevo.BOCA.x, Relevo.BOCA.y)
-	var o := Obra.new(chao_da_boca, -90.0) # +Z local olha para quem chega
+	var o := _boca_de_tunel(chao(Relevo.BOCA.x, Relevo.BOCA.y), -90.0, sorte)
+	var raiz := o.fechar("Desfiladeiro")
+	raiz.add_child(_estrada_velha(sorte))
+	return raiz
+
+
+## Portal de pedra com raízes e um túnel escuro atrás, igual dos dois lados da serra. +Z local olha para quem chega.
+func _boca_de_tunel(onde: Vector3, giro: float, sorte: RandomNumberGenerator) -> Obra:
+	var o := Obra.new(onde, giro)
 	# Umbrais de blocos gastos e a verga partida, com as duas metades escoradas uma na outra.
 	for lado: float in [-1.0, 1.0]:
 		for i in 5:
@@ -770,6 +777,10 @@ func _desfiladeiro() -> Node3D:
 		_raiz(o, r, 0.34)
 	for lado: float in [-1.0, 1.0]:
 		_tocha(o, Vector3(lado * 2.75, -0.2, 1.7), 2.5)
+	return o
+
+
+func _estrada_velha(sorte: RandomNumberGenerator) -> Node3D:
 	# Marcos da estrada velha: na entrada do atalho, na boca do desfiladeiro e no meio dele.
 	var estrada := Obra.new()
 	for m: Array in [[27.5, 350.2, 1.5, 0.10], [29.0, 360.2, 2.3, -0.06], [47.5, 357.2, 1.3, 0.16], [60.5, 355.4, 2.7, 0.05], [61.5, 345.2, 1.9, -0.12]]:
@@ -782,9 +793,7 @@ func _desfiladeiro() -> Node3D:
 		p = Vector2(p.x, p.y + sorte.randf_range(-1.7, 1.7))
 		var laje := Transform3D(Basis(Vector3.UP, sorte.randf() * TAU) * Basis(Vector3.RIGHT, sorte.randf_range(-0.05, 0.05)), chao(p.x, p.y) + Vector3.UP * 0.01)
 		estrada.caixa(laje, Vector3(sorte.randf_range(0.5, 1.0), 0.1, sorte.randf_range(0.4, 0.8)), "pedra")
-	var raiz := o.fechar("Desfiladeiro")
-	raiz.add_child(estrada.fechar("EstradaVelha"))
-	return raiz
+	return estrada.fechar("EstradaVelha")
 
 
 func _raiz(o: Obra, pontos: Array, grossa: float) -> void:

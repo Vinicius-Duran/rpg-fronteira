@@ -247,6 +247,7 @@
 			"nome": "Floresta da Alvorada",
 			"imagem": "alvorada",
 			"no_continente": {"liga": ["firstia", "secondil"], "de": [-120, 0.5], "ate": [440, 0.9]},
+			"carrega": ["res://modelos/moradores/", "res://modelos/cidade/", "res://modelos/vila/", "res://modelos/natureza/", "res://modelos/objetos/", "res://modelos/animacoes/", "res://mundo/regioes/alvorada/", "res://atores/"],
 			"oeste_em_z": 510,
 			"norte_em_x": -200,
 			"metros": [640, 400],
@@ -257,6 +258,7 @@
 				{"id": "secondil", "de": 370, "ate": 900, "pos": [0, 428], "texto": "Vila de paliçada e torres. Curtume embaixo, mercado e pousada no meio, posto da guilda no alto."}
 			],
 			"marcos": [
+				{"nome": "Túnel de Firstia", "pos": [0, -114], "local": "campina_alvorada"},
 				{"nome": "Portal de raízes", "pos": [0, -86], "local": "campina_alvorada"},
 				{"nome": "Lagoa", "pos": [-64, -36], "local": "campina_alvorada"},
 				{"nome": "Árvore oca", "pos": [-3, 75], "local": "bosque_alvorada"},
