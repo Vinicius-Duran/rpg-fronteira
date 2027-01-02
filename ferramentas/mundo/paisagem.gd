@@ -31,6 +31,7 @@ func tudo() -> Array[Node3D]:
 		_cercas(), _tralhas_da_fazenda(), _espantalho(Vector2(30, 104)), _espantalho(Vector2(-27, 85)),
 		_ponte(), _pier(), _posto(), _barricadas_da_floresta(), _ruina(), _marcos(),
 		_acampamento(), _emboscada(), _mirante(), _passagem(), _arena(),
+		_desfiladeiro(),
 	]
 
 
@@ -725,3 +726,75 @@ func _arena() -> Node3D:
 			o.vara(pe, pe + Vector3(s * 0.5, tam * 0.6, 0), 0.13, 0.11, "osso", true)
 			o.vara(pe + Vector3(s * 0.5, tam * 0.6, 0), pe + Vector3(-s * 0.6, tam, 0.1), 0.11, 0.03, "osso")
 	return o.fechar("Arena")
+
+
+## A saída para Alvorada: um portal antigo no fim do desfiladeiro, com raízes por cima e o túnel atrás.
+## Tem sorteio próprio, senão mudaria as peças feitas antes.
+func _desfiladeiro() -> Node3D:
+	var sorte := RandomNumberGenerator.new()
+	sorte.seed = 5
+	var chao_da_boca := chao(Relevo.BOCA.x, Relevo.BOCA.y)
+	var o := Obra.new(chao_da_boca, -90.0) # +Z local olha para quem chega
+	# Umbrais de blocos gastos e a verga partida, com as duas metades escoradas uma na outra.
+	for lado: float in [-1.0, 1.0]:
+		for i in 5:
+			var gira := Basis(Vector3.UP, sorte.randf_range(-0.09, 0.09))
+			var fundo := 1.7 - i * 0.07
+			o.caixa(Transform3D(gira, Vector3(lado * (3.25 - i * 0.05), i * 1.02 + 0.3, sorte.randf_range(-0.08, 0.08))), Vector3(1.6 - i * 0.05, 1.0, fundo), "pedra", true)
+		o.caixa(Transform3D(Basis(Vector3.BACK, -lado * 0.13), Vector3(lado * 2.0, 5.55, 0)), Vector3(4.3, 0.95, 1.5), "pedra", true)
+		o.caixa(Obra.t(lado * 3.25, 0.0, 0.1), Vector3(2.1, 0.7, 2.2), "pedra", true)
+	o.caixa(Transform3D(Basis(Vector3.BACK, PI / 4.0), Vector3(0, 5.95, 0.1)), Vector3(1.0, 1.0, 1.6), "pedra")
+	# O túnel: paredes e teto de rocha, e breu no fim.
+	for lado: float in [-1.0, 1.0]:
+		o.caixa(Obra.t(lado * 4.0, 2.5, -5.0), Vector3(1.6, 7.0, 9.0), "pedra", true)
+	o.caixa(Obra.t(0, 5.9, -5.0), Vector3(9.6, 1.2, 9.0), "pedra", true)
+	o.caixa(Obra.t(0, 2.5, -8.0), Vector3(6.6, 7.0, 0.3), "breu", true)
+	# Rocha em volta do portal, até emendar nos dois lados do paredão.
+	for p: Array in [
+		[-5.5, 0.0, -0.9, 1.5], [5.6, 0.0, -0.8, 1.6], [-5.6, 2.6, -1.3, 1.5], [5.7, 2.8, -1.2, 1.4], [-5.4, 5.0, -1.6, 1.6], [5.5, 5.2, -1.6, 1.6],
+		[-3.0, 6.6, -2.2, 1.4], [0.2, 7.0, -2.6, 1.6], [3.2, 6.7, -2.2, 1.5], [-4.6, 8.6, -4.0, 2.0], [0.6, 9.2, -4.6, 2.2], [5.0, 8.8, -4.2, 2.0],
+		[-3.9, 0.0, 2.3, 0.6], [4.0, 0.0, 2.8, 0.7], [-3.6, 0.0, 5.6, 0.4],
+	]:
+		var base := Basis(Vector3.UP, sorte.randf() * TAU).scaled(Vector3(p[3], p[3] * 1.15, p[3]))
+		o.peca("natureza/Rock_Medium_%d" % sorte.randi_range(1, 3), Transform3D(base, Vector3(p[0], p[1] - 0.3, p[2])))
+		if p[1] < 1.0:
+			o.solido(Obra.t(p[0], 1.0, p[2]), Vector3(p[3] * 1.6, 3.0, p[3] * 1.6))
+	# Raízes que descem do alto e abraçam os umbrais.
+	for r: Array in [
+		[Vector3(-1.6, 8.6, -1.5), Vector3(-2.2, 6.4, 0.9), Vector3(-3.6, 3.6, 1.25), Vector3(-3.1, 1.5, 1.3), Vector3(-4.3, -0.2, 2.6)],
+		[Vector3(2.2, 8.8, -1.6), Vector3(1.6, 6.5, 0.95), Vector3(3.5, 4.5, 1.2), Vector3(3.9, 2.0, 1.25), Vector3(3.3, -0.2, 2.2)],
+		[Vector3(0.6, 8.6, -1.5), Vector3(0.3, 6.7, 1.0), Vector3(-0.9, 5.3, 1.05), Vector3(-1.3, 4.0, 0.7)],
+		[Vector3(-4.6, 8.0, -1.2), Vector3(-4.7, 5.2, 0.8), Vector3(-4.4, 2.6, 1.3), Vector3(-5.2, -0.2, 2.2)],
+		[Vector3(4.9, 8.0, -1.2), Vector3(4.5, 5.6, 0.9), Vector3(5.0, 2.8, 1.5), Vector3(5.6, -0.2, 2.6)],
+	]:
+		_raiz(o, r, 0.34)
+	for lado: float in [-1.0, 1.0]:
+		_tocha(o, Vector3(lado * 2.75, -0.2, 1.7), 2.5)
+	# Marcos da estrada velha: na entrada do atalho, na boca do desfiladeiro e no meio dele.
+	var estrada := Obra.new()
+	for m: Array in [[27.5, 350.2, 1.5, 0.10], [29.0, 360.2, 2.3, -0.06], [47.5, 357.2, 1.3, 0.16], [60.5, 355.4, 2.7, 0.05], [61.5, 345.2, 1.9, -0.12]]:
+		_coluna(estrada, chao(m[0], m[1]), m[2], m[3])
+	# Lajes que sobraram do calçamento.
+	for i in 60:
+		var p := Vector2(sorte.randf_range(-1.0, 1.0) * 1.9, 0)
+		var x := 66.0 + i * 0.28
+		p += Vector2(x, 352.0).lerp(Vector2(x, 356.0), smoothstep(62.0, 76.0, x))
+		p = Vector2(p.x, p.y + sorte.randf_range(-1.7, 1.7))
+		var laje := Transform3D(Basis(Vector3.UP, sorte.randf() * TAU) * Basis(Vector3.RIGHT, sorte.randf_range(-0.05, 0.05)), chao(p.x, p.y) + Vector3.UP * 0.01)
+		estrada.caixa(laje, Vector3(sorte.randf_range(0.5, 1.0), 0.1, sorte.randf_range(0.4, 0.8)), "pedra")
+	var raiz := o.fechar("Desfiladeiro")
+	raiz.add_child(estrada.fechar("EstradaVelha"))
+	return raiz
+
+
+func _raiz(o: Obra, pontos: Array, grossa: float) -> void:
+	var linha := PackedVector3Array()
+	for i in pontos.size() - 1:
+		for k in 9:
+			linha.append((pontos[i] as Vector3).cubic_interpolate(pontos[i + 1], pontos[maxi(i - 1, 0)], pontos[mini(i + 2, pontos.size() - 1)], k / 9.0))
+	linha.append(pontos[-1])
+	for i in linha.size() - 1:
+		var de := grossa * (1.0 - 0.8 * pow(float(i) / linha.size(), 1.5))
+		var ate := grossa * (1.0 - 0.8 * pow(float(i + 1) / linha.size(), 1.5))
+		var sobra := (linha[i + 1] - linha[i]).normalized() * ate * 0.35 # os pedaços se cruzam, sem fresta na dobra
+		o.vara(linha[i] - sobra, linha[i + 1] + sobra, de, ate, "madeira_escura")

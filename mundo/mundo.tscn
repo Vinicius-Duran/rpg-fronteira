@@ -23,3 +23,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 25)
 
 [node name="Moradores" type="Node3D" parent="." index="4"]
 script = ExtResource("7_moradores")
+
+[node name="Chegadas" type="Node3D" parent="."]
+
+[node name="da_alvorada" type="Marker3D" parent="Chegadas"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 76, 1.05, 356)

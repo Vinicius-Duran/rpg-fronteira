@@ -28,7 +28,7 @@ func _physics_process(_delta: float) -> void:
 		Travessia.preparar(destino)
 	elif _preparou and longe > LONGE:
 		_preparou = false
-		Travessia.desistir(destino)
+		Travessia.soltar(destino)
 	# Só "livre": no meio de um golpe, esquiva ou habilidade, atravessa assim que acabar.
 	if jogador.estado == "livre" and not jogador.habilidade_em_curso() and overlaps_body(jogador):
 		Travessia.ir(get_tree().get_first_node_in_group("mundo"), destino, chegada)

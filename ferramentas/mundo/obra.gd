@@ -37,6 +37,7 @@ static func material(nome: String) -> Material:
 		"lona_azul": m.albedo_color = Color(0.20, 0.33, 0.56)
 		"osso": m.albedo_color = Color(0.88, 0.84, 0.72)
 		"vermelho": m.albedo_color = Color(0.62, 0.10, 0.08)
+		"breu": m.albedo_color = Color.BLACK; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		"ferro": m.albedo_color = Color(0.32, 0.33, 0.36); m.metallic = 0.6; m.roughness = 0.5
 		"brasa": m.albedo_color = Color(1.0, 0.45, 0.1); m.emission_enabled = true; m.emission = Color(1.0, 0.35, 0.05); m.emission_energy_multiplier = 2.0
 	if textura != "":

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://mundo/carroca.tscn" id="3_carroca"]
 [ext_resource type="PackedScene" path="res://mundo/clareira_rei.tscn" id="4_clareira_rei"]
 [ext_resource type="PackedScene" path="res://mundo/nevoa.tscn" id="5_nevoa"]
+[ext_resource type="PackedScene" path="res://mundo/passagem.tscn" id="6_passagem"]
 
 [node name="Floresta" type="Node3D"]
 script = ExtResource("0_script")
@@ -147,3 +148,8 @@ position = Vector3(0, 0, 446)
 position = Vector3(-27, 0, 350)
 
 [node name="Nevoa" parent="PontoLycaon" instance=ExtResource("5_nevoa")]
+
+[node name="PassagemAlvorada" parent="." instance=ExtResource("6_passagem")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 86.5, 0, 356)
+destino = "alvorada"
+chegada = "da_mata"

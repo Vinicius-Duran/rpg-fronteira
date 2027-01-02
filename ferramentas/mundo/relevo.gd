@@ -13,6 +13,10 @@ const LAGO := Vector2(-76.0, 98.0)
 const RAIO_LAGO := Vector2(30.0, 34.0)
 const NIVEL_LAGO := -0.9
 
+## A saída para Alvorada: da trilha do fundo até a boca do túnel, rasgada no paredão leste.
+const DESFILADEIRO := [Vector2(22, 352), Vector2(34, 357), Vector2(47, 352), Vector2(59, 350), Vector2(70, 355), Vector2(82, 356), Vector2(95, 356)]
+const BOCA := Vector2(83.0, 356.0)
+
 const CIDADE := Rect2(-48.0, -60.0, 96.0, 100.0)
 
 const CAMINHOS := [
@@ -53,11 +57,13 @@ var _caminhos: Array[PackedVector2Array] = []
 var _riacho := PackedVector2Array()
 var _nivel_riacho := PackedFloat32Array()
 var _alturas_patamar := {}
+var _desfiladeiro := suavizar(PackedVector2Array(DESFILADEIRO))
 
 # Uma casa por vértice da grade.
 var alturas := PackedFloat32Array()
-var alturas_do_sorteio := PackedFloat32Array() # antes de nivelar a área de Lycaon; ver assar.gd
+var alturas_do_sorteio := PackedFloat32Array() # antes de nivelar a área de Lycaon e de abrir o desfiladeiro; ver assar.gd
 var d_caminho := PackedFloat32Array()
+var d_desfiladeiro := PackedFloat32Array() # à parte de d_caminho, que entra no sorteio das plantas
 var d_agua := PackedFloat32Array()
 var d_limite := PackedFloat32Array()
 
@@ -122,7 +128,12 @@ static func _lago(p: Vector2) -> float:
 	return (((p - LAGO) / RAIO_LAGO).length() - 1.0) * RAIO_LAGO.x
 
 
-## Negativo onde se anda, positivo dentro do penhasco.
+## Distância ao meio do desfiladeiro.
+func desfiladeiro(p: Vector2) -> float:
+	return _perto(p, _desfiladeiro).x
+
+
+## Negativo onde se anda, positivo dentro do penhasco (fora o desfiladeiro, aberto depois).
 func limite(p: Vector2) -> float:
 	var d := _caixa(p, Vector2(4, 100), Vector2(74, 60), 14.0)
 	d = _unir(d, _lago(p) - 3.0, 10.0)
@@ -175,7 +186,7 @@ func _altura(p: Vector2, agua: Vector2, borda: float) -> float:
 
 
 func calcular() -> void:
-	for lista in [alturas, d_caminho, d_agua, d_limite]:
+	for lista in [alturas, d_caminho, d_agua, d_limite, d_desfiladeiro]:
 		lista.resize(COLUNAS * LINHAS)
 	for j in LINHAS:
 		for i in COLUNAS:
@@ -190,8 +201,15 @@ func calcular() -> void:
 			d_agua[k] = minf(agua.x, maxf(_lago(p), 0.0))
 			d_limite[k] = borda if p.y >= 40.0 else maxf(borda, 1.0)
 			alturas[k] = _altura(p, agua, borda)
+			d_desfiladeiro[k] = desfiladeiro(p)
 	# Lycaon é comprido: a cauda passa dos 32 m da névoa, e o pé do paredão recua para ela caber.
 	alturas_do_sorteio = alturas.duplicate()
 	for j in LINHAS:
 		for i in COLUNAS:
 			alturas[j * COLUNAS + i] *= smoothstep(38.0, 46.0, (Mundo.INICIO_TERRENO + Vector2(i, j) * PASSO).distance_to(LYCAON))
+	# O fundo do desfiladeiro é o chão que haveria ali sem paredão; as paredes sobem em 3 m.
+	for k in alturas.size():
+		if d_desfiladeiro[k] < 8.0 and d_limite[k] > 0.0:
+			var p := Mundo.INICIO_TERRENO + Vector2(k % COLUNAS, floori(float(k) / COLUNAS)) * PASSO
+			var largura := 3.6 + _pedra.get_noise_2d(p.x * 2.0, p.y * 2.0) * 1.6
+			alturas[k] = lerpf(minf(_natural(p.x, p.y), alturas[k]), alturas[k], smoothstep(largura, largura + 3.0, d_desfiladeiro[k]))
