@@ -1,10 +1,17 @@
 class_name TelaInventario
 extends Tela
-## Inventário: o herói com a espada que está usando, os números dele e o que ele carrega.
+## Inventário: o herói com a arma que está usando, os números dele e o que ele carrega.
 
 const LADO := 140.0
 const COLUNAS := 7
 const LADO_LUGAR := 108.0
+## Giro em graus do herói que segura arma comprida: com outro, ela sairia do quadro ou sumiria de ponta.
+const COMPRIDAS := {"espada_longa": 152.0, "machado": 168.0, "lanca": 176.0}
+## Abertura, lado e altura da câmera: o herói mais alto e a arma do último nível cabem inteiros.
+const QUADRO := {
+	"espada": [32.0, -0.24, 0.92], "laminas": [28.0, -0.03, 0.92], "espada_longa": [38.0, -0.1, 1.38], "machado": [34.0, -0.33, 1.05],
+	"lanca": [32.0, 0.05, 0.9], "arco": [28.0, 0.0, 0.92], "cajado": [34.0, -0.2, 1.1], "punhos": [26.0, 0.05, 0.92],
+}
 
 var _textos: Dictionary = Conversa.TEXTOS.inventario
 var _partida: Partida = Jogo.partida
@@ -53,14 +60,14 @@ func _montar_heroi(pai: Control) -> void:
 	vitrine.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	janela.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vitrine.add_child(janela)
-	janela.add_child(montar_palco(heroi_de_vitrine(_partida.personagem, _partida.inventario.espada)))
+	janela.add_child(montar_palco(heroi_de_vitrine(_partida.personagem, _partida.inventario.espada), Personagem.arma(_partida.personagem)))
 	_heroi = janela.get_child(0).get_child(0)
 	_montar_lugares(vitrine)
 	var p := _partida.progressao
 	var falta := Progressao.xp_para_subir(p.nivel)
 	var numeros := linha_em(lado, 40)
 	numeros.alignment = BoxContainer.ALIGNMENT_CENTER
-	for par: Array in [[_textos.nivel, p.nivel], [_textos.vida, Progressao.vida_max(p.nivel)], [_textos.dano, _partida.inventario.dano_da_espada(Loja.ITENS)]]:
+	for par: Array in [[_textos.nivel, p.nivel], [_textos.vida, Jogador.vida_maxima_de(_partida)], [_textos.dano, _partida.inventario.dano_da_espada(Loja.ITENS)]]:
 		var c := coluna_em(numeros, 0)
 		rotulo(c, par[0], "Rotulo").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rotulo(c, str(par[1]), "Titulo").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -80,29 +87,41 @@ func barra_cor(nome: String) -> Color:
 	return _grade.get_theme_color(nome, "Cores")
 
 
+static func giro_de_vitrine(arma: String, normal: float) -> float:
+	return COMPRIDAS.get(arma, normal)
+
+
 ## O herói como imagem, com a aparência e a arma dele; a criação de personagem usa o mesmo.
 static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
 	var heroi := AparenciaHeroi.corpo(personagem)
 	var anim := AnimationPlayer.new()
 	heroi.add_child(anim)
 	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
-	anim.play("Sword_Idle")
-	Jogador.montar_arma(heroi, Personagem.arma(personagem), nivel_arma)
-	heroi.rotation_degrees.y = 180.0 + 50.0 # o modelo olha para -Z
+	var arma := Personagem.arma(personagem)
+	anim.play(Jogador.espera_de(arma))
+	Jogador.montar_arma(heroi, arma, nivel_arma)
+	heroi.rotation_degrees.y = giro_de_vitrine(arma, 230.0) # o modelo olha para -Z
 	return heroi
 
 
-## Um palco só dele: não depende da luz nem das paredes de onde ele está.
-static func montar_palco(heroi: Node3D) -> SubViewport:
+## Quantas vezes a câmera de `quadro` se afasta: a arma cresce com o herói, a roupa alarga com o peso dele e a
+## galhada passa do alto.
+static func recuo(heroi: Node3D, quadro: Array, distancia: float) -> float:
+	var no_alto: float = 0.97 * (quadro[2] + distancia * tan(deg_to_rad(quadro[0] / 2.0)))
+	return AparenciaHeroi.afastar(heroi, no_alto, maxf(1.0, AparenciaHeroi.largura(heroi)))
+
+
+## Um palco só dele: não depende da luz nem das paredes de onde ele está. A câmera enquadra a `arma` inteira.
+static func montar_palco(heroi: Node3D, arma: String = "espada") -> SubViewport:
 	var palco := SubViewport.new()
 	palco.own_world_3d = true
 	palco.transparent_bg = true
 	palco.msaa_3d = Viewport.MSAA_4X
 	palco.add_child(heroi)
 	var camera := Camera3D.new()
-	camera.fov = 26.0
-	# Cabem a galhada do meio-gigante no alto e, dos lados, a ponta da espada e a barra da roupa mais larga.
-	camera.position = Vector3(-0.07, 0.92, 4.6) * AparenciaHeroi.afastar(heroi, 1.92, 1.13 * maxf(1.0, AparenciaHeroi.largura(heroi)))
+	var quadro: Array = QUADRO[arma]
+	camera.fov = quadro[0]
+	camera.position = Vector3(quadro[1], quadro[2], 4.6) * recuo(heroi, quadro, 4.6)
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)
@@ -124,7 +143,7 @@ func _montar_itens(pai: Control) -> void:
 	_grade.add_theme_constant_override("v_separation", 18)
 	lado.add_child(_grade)
 	var inv := _partida.inventario
-	_item("espada_%d" % inv.espada, -1)
+	_item(Loja.icone_da_arma(inv.espada), -1)
 	for id: String in Loja.ITENS.nomes:
 		if inv.itens.get(id, 0) > 0:
 			_item(id, inv.itens[id])
@@ -172,9 +191,9 @@ func _mostrar(id: String) -> void:
 	if not Armadura.peca(id).is_empty():
 		_mostrar_peca(id)
 		return
-	if id.begins_with("espada"):
-		_nome.text = Loja.ITENS.nomes_espadas[inv.espada - 1]
-		_descricao.text = _textos.itens.espada
+	if id == Loja.icone_da_arma(inv.espada):
+		_nome.text = Loja.nome_da_arma(inv.espada)
+		_descricao.text = Conversa.TEXTOS.armas[Personagem.arma(_partida.personagem)]
 		numeros.append(_textos.equipada)
 		numeros.append(_textos.dano_espada % inv.dano_da_espada(Loja.ITENS))
 		if inv.reforco() > 0:

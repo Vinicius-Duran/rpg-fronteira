@@ -167,13 +167,13 @@ func _nascer(t: float) -> void:
 		if t >= LEVANTA and not _de_pe:
 			_de_pe = true
 			_jogador._anim.play_backwards("Death01")
-			_jogador._anim.queue("Sword_Idle")
+			_jogador._anim.queue(Jogador.espera_de(_jogador._arma))
 	else:
 		_olho = _ponto + Vector3(lerpf(2.6, 2.0, p), 1.5, lerpf(-3.4, -2.6, p))
 		_mira = _ponto + Vector3(0.0, 1.0, lerpf(3.0, 0.0, smoothstep(0.0, CAMINHADA.y, t)))
 		if t >= CAMINHADA.y and not _de_pe:
 			_de_pe = true
-			_jogador._anim.play("Sword_Idle", 0.35)
+			_jogador._anim.play(Jogador.espera_de(_jogador._arma), 0.35)
 	_mirar_camera()
 	_iluminar(Jogo.partida.relogio.segundos)
 
@@ -193,9 +193,8 @@ func _terminar(duracao_da_volta: float) -> void:
 	if is_instance_valid(_uivo):
 		_uivo.queue_free()
 	_jogador.teletransportar(_ponto)
-	_jogador.velocity = Vector3.ZERO
 	if not _de_pe:
-		_jogador._anim.play("Sword_Idle")
+		_jogador._anim.play(Jogador.espera_de(_jogador._arma))
 	_preto.hide()
 	_pular.hide()
 	_quem.hide()

@@ -66,7 +66,7 @@ func _montar_fundo() -> void:
 	mundo.get_node("HUD").hide()
 	var jogador: Jogador = mundo.get_node("%Jogador")
 	_heroi = jogador
-	jogador.global_position = POSICAO_HEROI + Vector3.UP * Mundo.altura_em(POSICAO_HEROI.x, POSICAO_HEROI.z)
+	jogador.teletransportar(POSICAO_HEROI + Vector3.UP * Mundo.altura_em(POSICAO_HEROI.x, POSICAO_HEROI.z))
 	jogador.get_node("Heroi").basis = Basis.looking_at(Vector3.BACK, Vector3.UP)
 	jogador.remove_from_group("jogador") # nenhum monstro o enxerga
 	_longe = AparenciaHeroi.afastar(jogador.get_node("Heroi"), 2.0)

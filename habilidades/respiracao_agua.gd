@@ -80,4 +80,4 @@ func _acertar() -> void:
 			continue
 		if not _jogador.no_arco_frontal(onde, arco):
 			continue
-		_jogador.ferir(monstro, _jogador.calcular_dano(mult), false, Espada.COR_AGUA)
+		_jogador.ferir(monstro, _jogador.calcular_dano_de_habilidade(mult), false, Espada.COR_AGUA)

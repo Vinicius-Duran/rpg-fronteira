@@ -401,3 +401,15 @@ func test_coroa_caida_repousa_no_chao() -> bool:
 	var resultado: bool = alturas.min() > -0.01 and base > alturas.size() / 4
 	await _destruir()
 	return resultado
+
+func test_cena_interrompida_volta_na_proxima() -> bool:
+	await _preparar()
+	_clareira._apresentado = false
+	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -10.0)
+	await _avancar(0.3)
+	_jogador.estado = "caido"
+	_jogador.caiu.emit()
+	await _avancar(2.5)
+	var ok := not _clareira._apresentado
+	await _destruir()
+	return ok

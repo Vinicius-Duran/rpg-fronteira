@@ -20,6 +20,7 @@ const CAMINHO_SAIDA := "res://modelos/animacoes/heroi.res"
 
 # Osso de origem -> osso de destino no herói (sem o prefixo "J_Bip_"), por esqueleto de origem.
 # 1 = AnimationLibrary_Godot_Standard.gltf ("DEF-..."). 2 = UAL2_Standard.glb ("pelvis", "clavicle_l"...).
+# 3 = Rogue.glb, do KayKit ("hips", "upperarm.l"...), sem dedos.
 # A ordem importa: cada osso precisa vir depois do pai, porque a pose do pai já processado é usada
 # para converter a pose do filho de global para local.
 const MAPA_OSSOS := {
@@ -59,9 +60,16 @@ const MAPA_OSSOS := {
 		"ring_01_r": "R_Ring1", "ring_02_r": "R_Ring2", "ring_03_r": "R_Ring3",
 		"pinky_01_r": "R_Little1", "pinky_02_r": "R_Little2", "pinky_03_r": "R_Little3",
 	},
+	3: {
+		"hips": "C_Hips", "spine": "C_Spine", "chest": "C_UpperChest", "head": "C_Head",
+		"upperarm.l": "L_UpperArm", "lowerarm.l": "L_LowerArm", "hand.l": "L_Hand",
+		"upperleg.l": "L_UpperLeg", "lowerleg.l": "L_LowerLeg", "foot.l": "L_Foot",
+		"upperarm.r": "R_UpperArm", "lowerarm.r": "R_LowerArm", "hand.r": "R_Hand",
+		"upperleg.r": "R_UpperLeg", "lowerleg.r": "R_LowerLeg", "foot.r": "R_Foot",
+	},
 }
 
-# Nome final em heroi.res, nome na biblioteca de origem, qual esqueleto de origem (1 ou 2), se repete.
+# Nome final em heroi.res, nome na biblioteca de origem, qual esqueleto de origem (1 a 3), se repete.
 const ANIMACOES := [
 	["Sword_Idle", "Sword_Idle", 1, true],
 	["Walk", "Walk_Loop", 1, true],
@@ -85,6 +93,21 @@ const ANIMACOES := [
 	["NinjaJump_Start", "NinjaJump_Start", 2, false],
 	["NinjaJump_Idle_Loop", "NinjaJump_Idle_Loop", 2, true],
 	["Spell_Simple_Shoot", "Spell_Simple_Shoot", 1, false],
+	["Idle", "Idle_Loop", 1, true],
+	["Punch_Jab", "Punch_Jab", 1, false],
+	["Punch_Cross", "Punch_Cross", 1, false],
+	["Duas_Maos_Talho", "2H_Melee_Attack_Chop", 3, false],
+	["Duas_Maos_Corte", "2H_Melee_Attack_Slice", 3, false],
+	["Duas_Maos_Giro", "2H_Melee_Attack_Spin", 3, false],
+	["Duas_Maos_Estocada", "2H_Melee_Attack_Stab", 3, false],
+	["Duas_Maos_Espera", "2H_Melee_Idle", 3, true],
+	["Laminas_Talho", "Dualwield_Melee_Attack_Chop", 3, false],
+	["Laminas_Corte", "Dualwield_Melee_Attack_Slice", 3, false],
+	["Laminas_Estocada", "Dualwield_Melee_Attack_Stab", 3, false],
+	["Magia_Disparo", "Spellcast_Shoot", 3, false],
+	["Magia_Erguer", "Spellcast_Raise", 3, false],
+	["Magia_Longa", "Spellcast_Long", 3, false],
+	["Chute", "Unarmed_Melee_Attack_Kick", 3, false],
 ]
 
 var _giro := Quaternion(Vector3.UP, PI)
@@ -95,6 +118,7 @@ var _caminho_skel_heroi: NodePath
 func _initialize() -> void:
 	_cenas_origem[1] = _carregar_origem(PASTA + "/AnimationLibrary_Godot_Standard.gltf")
 	_cenas_origem[2] = _carregar_origem(PASTA + "/UAL2_Standard.glb")
+	_cenas_origem[3] = _carregar_origem("res://modelos/personagens/Rogue.glb")
 	var heroi: Node3D = (load(CAMINHO_HEROI) as PackedScene).instantiate()
 	root.add_child(heroi)
 	_skel_heroi = heroi.find_children("*", "Skeleton3D", true, false)[0]
@@ -107,11 +131,17 @@ func _initialize() -> void:
 		if biblioteca.has_animation(destino):
 			continue
 		biblioteca.add_animation(destino, await _gravar_animacao(linha[1], linha[2], linha[3]))
+		if linha[2] == 3:
+			_fechar_dedos(biblioteca.get_animation(destino), biblioteca.get_animation("Punch_Jab"))
 		print("gravada ", destino)
 
 	if not biblioteca.has_animation("Trote"):
 		biblioteca.add_animation("Trote", _misturar(biblioteca.get_animation("Walk"), 0.2, biblioteca.get_animation("Jog_Fwd"), 0.08, 0.5, 1.0))
 		print("gravada Trote")
+
+	if not biblioteca.has_animation("Guarda"):
+		biblioteca.add_animation("Guarda", _respirar(biblioteca.get_animation("Punch_Jab"), biblioteca.get_animation("Idle")))
+		print("gravada Guarda")
 
 	DirAccess.make_dir_recursive_absolute(CAMINHO_SAIDA.get_base_dir())
 	var erro := ResourceSaver.save(biblioteca, CAMINHO_SAIDA)
@@ -169,11 +199,39 @@ func _gravar_animacao(nome_origem: String, indice_esqueleto: int, repete: bool) 
 		var quadril := _skel_heroi.find_bone("J_Bip_C_Hips")
 		var posicao := _skel_heroi.get_bone_pose_position(quadril)
 		# Quem anda é o corpo do jogador (o avanço do golpe): o quadril só sobe e desce.
-		if indice_esqueleto == 2:
+		if indice_esqueleto >= 2:
 			posicao = Vector3(0.0, posicao.y, -0.01)
 		saida.position_track_insert_key(trilha_posicao, tempo, posicao)
 	reprodutor_origem.stop()
 	return saida
+
+## A primeira pose de `pose`, parada, com o balanço de respirar de `folego`.
+func _respirar(pose: Animation, folego: Animation) -> Animation:
+	var saida := Animation.new()
+	saida.length = folego.length
+	saida.loop_mode = Animation.LOOP_LINEAR
+	for i in pose.get_track_count():
+		var tipo := pose.track_get_type(i)
+		var j := folego.find_track(pose.track_get_path(i), tipo)
+		saida.add_track(tipo)
+		saida.track_set_path(i, pose.track_get_path(i))
+		for quadro in 26:
+			var tempo := folego.length * quadro / 25.0
+			if tipo == Animation.TYPE_ROTATION_3D:
+				var balanco := folego.rotation_track_interpolate(j, 0.0).inverse() * folego.rotation_track_interpolate(j, tempo) if j >= 0 else Quaternion.IDENTITY
+				saida.rotation_track_insert_key(i, tempo, pose.rotation_track_interpolate(i, 0.0) * balanco)
+			else:
+				saida.position_track_insert_key(i, tempo, pose.position_track_interpolate(i, 0.0) + folego.position_track_interpolate(j, tempo) - folego.position_track_interpolate(j, 0.0))
+	return saida
+
+## O esqueleto do KayKit não tem dedos: sem trilha para eles a mão ficaria como a animação anterior a deixou.
+func _fechar_dedos(animacao: Animation, punho: Animation) -> void:
+	for i in punho.get_track_count():
+		var caminho := punho.track_get_path(i)
+		if animacao.find_track(caminho, Animation.TYPE_ROTATION_3D) < 0 and punho.track_get_type(i) == Animation.TYPE_ROTATION_3D and str(caminho).right(1).is_valid_int():
+			var nova := animacao.add_track(Animation.TYPE_ROTATION_3D)
+			animacao.track_set_path(nova, caminho)
+			animacao.rotation_track_insert_key(nova, 0.0, punho.rotation_track_interpolate(i, 0.0))
 
 ## Passada entre duas outras: o herói anda a 3,5 m/s, rápido demais para "Walk" e devagar demais para
 ## "Jog_Fwd" sem o pé patinar. `fase_*` é o ponto do ciclo (0 a 1) em que o mesmo pé está no meio do apoio.

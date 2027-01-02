@@ -93,6 +93,7 @@
 		"intervalo": 1.6,
 		"interrompivel": false,
 		"raio_entrada": 15.0,
+		"raio_provocacao": 28.0,
 		"raio_fuga": 32.0,
 		"atordoamento": 0.8,
 		"paralisia_maxima": 2.0,

@@ -119,4 +119,4 @@ func _fechar() -> void:
 	for monstro in _puxados:
 		if is_instance_valid(monstro) and monstro.estado != "morto":
 			monstro.erguer(0.5)
-			_jogador.ferir(monstro, _jogador.calcular_dano(float(_definicao["multiplicador"])), true, COR, 1.2)
+			_jogador.ferir(monstro, _jogador.calcular_dano_de_habilidade(float(_definicao["multiplicador"])), true, COR, 1.2)

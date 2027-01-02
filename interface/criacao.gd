@@ -32,6 +32,13 @@ const AO_LADO := [Vector3(-0.42, 0.8, 4.9), 28.0, 1.93] # no meio do vão entre 
 const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0, 1.97] # à vontade ele fica mais alto, e a galhada precisa caber
 const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0, 1.82]
 const INTEIRO := [Vector3(-0.2, 1.03, 4.9), 33.0, 2.17] # não acompanha a altura: o anão fica baixo na tela
+const CURTAS := ["espada", "punhos"] # as outras armas pedem a câmera mais aberta
+## Câmera ao lado das listas largas, nos outros passos, altura e abertura dela: no balanço inteiro da espera a arma
+## fica a 15 pontos ou mais dos painéis e da trilha.
+const COM_ARMA := {
+	"espada_longa": [-0.50, -0.18, 1.24, 36.0], "machado": [-0.63, -0.23, 0.84, 36.0], "lanca": [-0.28, -0.16, 0.84, 36.0],
+	"laminas": [-0.36, -0.18, 0.84, 36.0], "arco": [-0.36, -0.18, 0.84, 36.0], "cajado": [-0.25, -0.18, 1.06, 41.0],
+}
 const SHADER_DISCO := "shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec4 cor : source_color;
@@ -65,6 +72,7 @@ var _palco: SubViewport
 var _heroi: Node3D
 var _camera: Camera3D
 var _giro: float = GIRO_INICIAL
+var _giro_do_passo: float = GIRO_INICIAL
 var _arma_montada: String = ""
 var _tween_camera: Tween
 var _plano: Array = CORPO
@@ -222,6 +230,22 @@ func _process(delta: float) -> void:
 	if _campo == null: # com o nome em edição, Q e R são letras
 		_giro += (float(Input.is_physical_key_pressed(KEY_R)) - float(Input.is_physical_key_pressed(KEY_Q))) * GIRO_POR_SEGUNDO * delta
 	_heroi.rotation_degrees.y = _giro
+
+
+## Com a arma grande a câmera abre: de ponta a ponta ela cabe entre os painéis e abaixo da trilha.
+func _plano_do_passo() -> Array:
+	var passo: String = PASSOS[_passo]
+	if passo == "raca":
+		return INTEIRO
+	if passo == "aparencia":
+		return EM_PE if _aba == "roupa" else ROSTO
+	var de_lista := passo in ["classe", "atributos"]
+	var plano: Array = AO_LADO if de_lista else CORPO
+	if _vista.arma in CURTAS:
+		return plano
+	var lugar: Array = COM_ARMA[_vista.arma]
+	var no_alto: float = lugar[2] + (plano[2] - plano[0].y) * tan(deg_to_rad(lugar[3] / 2.0)) / tan(deg_to_rad(plano[1] / 2.0))
+	return [Vector3(lugar[0 if de_lista else 1], lugar[2], plano[0].z), lugar[3], no_alto]
 
 
 func _enquadrar(plano: Array) -> void:
@@ -388,9 +412,10 @@ func ir_para(passo: int) -> void:
 	_mostrar(personagem)
 	_ficha.visible = nome != "aparencia"
 	_ficha.reset_size()
+	_enquadrar(_plano_do_passo())
 	var de_perto := nome == "aparencia" and _aba != "roupa"
-	_enquadrar(ROSTO if de_perto else {"raca": INTEIRO, "classe": AO_LADO, "atributos": AO_LADO, "aparencia": EM_PE}.get(nome, CORPO))
-	_giro = GIRO_DO_ROSTO if de_perto else (GIRO_DA_LISTA if nome in ["classe", "origem", "atributos"] else GIRO_INICIAL)
+	_giro_do_passo = GIRO_DO_ROSTO if de_perto else (GIRO_DA_LISTA if nome in ["classe", "origem", "atributos"] else GIRO_INICIAL)
+	_giro = _giro_do_passo if nome in ["raca", "aparencia"] else TelaInventario.giro_de_vitrine(_vista.arma, _giro_do_passo)
 	_posar(nome in ["raca", "aparencia"])
 
 
@@ -448,18 +473,21 @@ func _posar(a_vontade: bool) -> void:
 	var tocador: AnimationPlayer = _heroi.find_children("*", "AnimationPlayer", false, false)[0]
 	if not tocador.has_animation_library("moradores"):
 		tocador.add_animation_library("moradores", load("res://modelos/animacoes/moradores.res"))
-	tocador.play("moradores/parado" if a_vontade else "Sword_Idle", 0.25)
+	tocador.play("moradores/parado" if a_vontade else Jogador.espera_de(_vista.arma), 0.25)
 
 
 func _mostrar(p: Dictionary) -> void:
 	_vista = p
 	if _vista.arma != _arma_montada:
+		if _vista.arma in TelaInventario.COMPRIDAS or _arma_montada in TelaInventario.COMPRIDAS:
+			_giro = TelaInventario.giro_de_vitrine(_vista.arma, _giro_do_passo)
 		_arma_montada = _vista.arma
 		var novo := TelaInventario.heroi_de_vitrine(_vista, 1)
 		_palco.add_child(novo)
 		_heroi.queue_free()
 		_heroi = novo
 		_heroi.rotation_degrees.y = _giro
+		_enquadrar(_plano_do_passo())
 	else:
 		AparenciaHeroi.vestir(_heroi, _vista)
 	_atualizar_ficha()

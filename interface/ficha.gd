@@ -113,7 +113,7 @@ func _palco() -> SubViewport:
 	_heroi = TelaInventario.heroi_de_vitrine(_partida.personagem, _partida.inventario.espada)
 	palco.add_child(_heroi)
 	Armadura.vestir(_heroi, _partida.personagem, _partida.armaduras)
-	_heroi.rotation.y = DE_FRENTE
+	_heroi.rotation_degrees.y = TelaInventario.giro_de_vitrine(Personagem.arma(_partida.personagem), rad_to_deg(DE_FRENTE))
 	var chao := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE * 1.6
@@ -125,10 +125,17 @@ func _palco() -> SubViewport:
 	chao.position.y = -0.08 # abaixo da sola: por cima, o anel pintaria o sapato
 	palco.add_child(chao)
 	var camera := Camera3D.new()
-	camera.fov = 24.0
+	var arma := Personagem.arma(_partida.personagem)
+	var quadro := [28.0, 0.0, 0.82] # com folga para o penacho do elmo
+	if arma == "cajado": # passa da cabeça
+		quadro = [35.0, 0.0, 0.97]
+	elif arma in TelaInventario.COMPRIDAS:
+		quadro = TelaInventario.QUADRO[arma].duplicate()
+		quadro[2] -= 0.1 # aqui há um anel no chão
+	camera.fov = quadro[0]
 	palco.add_child(camera)
-	var longe := AparenciaHeroi.afastar(_heroi, 1.95) # o meio-gigante precisa caber, e a galhada também
-	camera.look_at_from_position(Vector3(0.0, 1.2, 4.9) * longe, Vector3(0.0, 0.72, 0.0) * longe)
+	var longe := TelaInventario.recuo(_heroi, quadro, 4.9)
+	camera.look_at_from_position(Vector3(quadro[1], quadro[2] + 0.3, 4.9) * longe, Vector3(quadro[1], quadro[2], 0.0) * longe)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)
 	sol.light_energy = 0.7
@@ -154,7 +161,7 @@ func _ao_confirmar() -> void:
 		return
 	var jogador: Jogador = get_tree().get_first_node_in_group("jogador")
 	if jogador:
-		jogador._sincronizar_com_partida()
+		jogador.atualizar_atributos()
 	Jogo.salvar()
 	_atualizar()
 	_distribuidor.focar()

@@ -83,7 +83,10 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
 - **Árvore:** a regra do jogo libera a habilidade pelo total de pontos já gastos, não por uma ligação entre
   duas delas. Então a tela mostra faixas separadas por portões ("1 ponto gasto", "3 pontos gastos") que
   acendem, em vez de fingir linhas que não existem. As supremas ficam à parte, seladas, com "???" e a pista.
-- **Inventário:** o herói de corpo inteiro com a espada que está usando, e os itens ao lado.
+- **Inventário:** o herói de corpo inteiro com a arma que está usando, e os itens ao lado. As oito armas usam o
+  mesmo desenho de tela: mudam o ícone, tirado do próprio modelo 3D, o nome e a descrição. A câmera do herói
+  recua só para o cajado, a espada longa, o machado e a lança, que não cabiam. A busca no 21st.dev (Filter Grid 23525, Inventory
+  Table 29962, The Item one 13273) não trouxe nada melhor que a lista com detalhe já adotada.
 - **Mapa:** a pintura ocupa a tela; painel, números e nomes são do sistema, por cima dela. Dois níveis com a
   mesma névoa: no continente o relevo se adivinha por baixo, porque todo mundo em Firstia sabe que ele existe;
   na região não se vê nada, porque ali a graça é andar. Caminho conhecido é linha, caminho de ouvir falar é
