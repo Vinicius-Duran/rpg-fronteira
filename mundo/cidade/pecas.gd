@@ -11,9 +11,19 @@ const COR_ALVO := {
 }
 const TELHA := preload("res://mundo/cidade/telha.gdshader")
 const TEXTURAS_CAIXA := {"pedra": "T_Brick", "rustica": "T_UnevenBrick", "tijolo": "T_RedBrick"}
+## Contorno do sino, da boca ao alto: [raio, altura], com 1 m de boca.
+const SINO: Array[Vector2] = [Vector2(0.40, 0.0), Vector2(0.50, 0.0), Vector2(0.505, 0.03), Vector2(0.47, 0.09), Vector2(0.43, 0.15), Vector2(0.435, 0.17), Vector2(0.41, 0.19),
+	Vector2(0.37, 0.30), Vector2(0.325, 0.45), Vector2(0.295, 0.60), Vector2(0.305, 0.62), Vector2(0.285, 0.64), Vector2(0.275, 0.74), Vector2(0.24, 0.82), Vector2(0.15, 0.87), Vector2(0.0, 0.88)]
 
 ## Superfícies lisas que brilham: brasa da forja, líquido do caldeirão, água da fonte, chama de lampião.
 const BRILHOS := {"brasa": ["ff5a14", 3.0], "caldo": ["4dff6a", 1.6], "agua": ["2f7088", 0.08], "chama": ["ffb050", 2.5]}
+
+## Superfícies lisas e foscas: pano, pão, barro, lenha. O que o kit não tem é montado com elas.
+const LISAS := {"pano_vermelho": "8a2a2c", "pano_azul": "2c4a7c", "pano_verde": "3f6b4a", "pano_creme": "e6d9bc", "pano_ocre": "c08a34",
+	"pano_roxo": "5c3a68", "pao": "b9742f", "pao_claro": "d9a45a", "farinha": "f1ead9", "barro": "a9603c", "barro_cru": "8b7565",
+	"couro": "6e4226", "ferro": "4d4a48", "ouro": "e0ac3c", "lenha": "6b4a30", "peixe": "8fa3ad", "papel_velho": "dcc596", "bronze": "b98436"}
+## Trama, veio e manchas que multiplicam a cor das superfícies lisas (ver ferramentas/gerar_tecidos.py).
+const GRAOS := {"pano": "grao_pano", "couro": "grao_couro", "lenha": "grao_madeira", "bronze": "grao_couro", "barro": "grao_couro", "pao": "grao_couro"}
 
 ## Ficam rentes à parede ou são miúdas: a sombra delas não se vê e custava metade do tempo de sombra.
 const SEM_SOMBRA := ["Window_", "Shutters", "DoorFrame", "Door_", "Corner_", "Vine", "BottomCover", "Border", "Floor_",
@@ -98,10 +108,16 @@ static func _carregar(peca: String) -> void:
 	var lista := []
 	var forma := _forma_simples(peca.get_slice("/", 0))
 	if forma:
-		forma.material = material_de_caixa(peca.get_file())
+		if forma is PrimitiveMesh:
+			forma.material = material_de_caixa(peca.get_file())
+		else:
+			forma.surface_set_material(0, material_de_caixa(peca.get_file()))
 		lista.append([forma, Transform3D.IDENTITY])
 	else:
-		var cena: Node = (load("res://modelos/%s.gltf" % peca) as PackedScene).instantiate()
+		var caminho := "res://modelos/%s.gltf" % peca
+		if peca.begins_with("traje/"): # roupa no manequim, ver ferramentas/gerar_manequins.gd
+			caminho = "res://modelos/cidade/%s.scn" % peca.replace("/", "_")
+		var cena: Node = (load(caminho) as PackedScene).instantiate()
 		_juntar(cena, Transform3D.IDENTITY, lista)
 		cena.free()
 	var alvos := []
@@ -115,7 +131,7 @@ static func _carregar(peca: String) -> void:
 
 
 ## Formas de 1 m, para alvenaria que o kit não tem. Nulo quando a peça é de um kit.
-static func _forma_simples(nome: String) -> PrimitiveMesh:
+static func _forma_simples(nome: String) -> Mesh:
 	match nome:
 		"caixa":
 			return BoxMesh.new()
@@ -127,6 +143,20 @@ static func _forma_simples(nome: String) -> PrimitiveMesh:
 			cilindro.radial_segments = 32
 			cilindro.rings = 1
 			return cilindro
+		"cone":
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.height = 1.0
+			cone.radial_segments = 16
+			cone.rings = 1
+			return cone
+		"bola":
+			var bola := SphereMesh.new()
+			bola.radial_segments = 20
+			bola.rings = 10
+			return bola
+		"sino":
+			return _torneado(SINO)
 		"anel":
 			var anel := TorusMesh.new()
 			anel.inner_radius = 0.43
@@ -135,6 +165,23 @@ static func _forma_simples(nome: String) -> PrimitiveMesh:
 			anel.ring_segments = 8
 			return anel
 	return null
+
+
+## Superfície de revolução em volta de Y.
+static func _torneado(perfil: Array[Vector2], lados := 40) -> ArrayMesh:
+	var malha := SurfaceTool.new()
+	malha.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in perfil.size():
+		for j in lados + 1:
+			malha.set_uv(Vector2(float(j) / lados, perfil[i].y))
+			malha.add_vertex(Vector3(perfil[i].x, perfil[i].y, 0.0).rotated(Vector3.UP, TAU * j / lados))
+	for i in perfil.size() - 1:
+		for j in lados:
+			var a := i * (lados + 1) + j
+			for k: int in [a, a + lados + 1, a + 1, a + 1, a + lados + 1, a + lados + 2]:
+				malha.add_index(k)
+	malha.generate_normals()
+	return malha.commit()
 
 
 static func _juntar(no: Node, acumulado: Transform3D, lista: Array) -> void:
@@ -160,11 +207,26 @@ static func material_de_caixa(nome: String) -> StandardMaterial3D:
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 0.4
-		elif nome.begins_with("aviso_"):
-			# Papel do quadro de missões (ver ferramentas/gerar_avisos.py).
+		elif LISAS.has(nome):
+			m.albedo_color = Color(LISAS[nome])
+			m.roughness = 0.35 if nome in ["ouro", "peixe", "bronze"] else 0.95
+			m.metallic = {"ouro": 0.7, "bronze": 0.45}.get(nome, 0.0)
+			if GRAOS.has(nome.get_slice("_", 0)):
+				m.albedo_texture = load("res://modelos/cidade/%s.png" % GRAOS[nome.get_slice("_", 0)])
+				m.uv1_triplanar = true
+		elif nome == "palha":
+			m.albedo_texture = load("res://mundo/terreno/palha.png")
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+		elif not BRILHOS.has(nome):
+			# Figura plana: papéis, tapetes, estandartes (ver ferramentas/gerar_avisos.py e gerar_tecidos.py).
 			m.albedo_texture = load("res://modelos/cidade/%s.png" % nome)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if nome == "vitral":
+				m.emission_enabled = true
+				m.emission_texture = m.albedo_texture
+				m.emission_energy_multiplier = 0.9
 		else:
 			m.albedo_color = Color(BRILHOS[nome][0])
 			m.roughness = 0.1
@@ -175,15 +237,12 @@ static func material_de_caixa(nome: String) -> StandardMaterial3D:
 	return _materiais[chave]
 
 
-static func vidro_aceso() -> StandardMaterial3D:
+## Vidro opaco das casas: por fora brilha à noite, por dentro deixa ver a claridade do dia. Com ele o
+## interior só precisa existir quando o herói está à porta.
+static func vidro_aceso() -> ShaderMaterial:
 	if not _materiais.has("vidro"):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.16, 0.22, 0.30)
-		m.roughness = 0.15
-		m.metallic_specular = 0.8
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.62, 0.25)
-		m.emission_energy_multiplier = 0.0
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://mundo/cidade/vidro.gdshader")
 		_materiais["vidro"] = m
 	return _materiais["vidro"]
 

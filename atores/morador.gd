@@ -214,6 +214,8 @@ func interagir(_quem: Node3D) -> void:
 
 func comecar_conversa(com: Node3D) -> void:
 	conversando = true
+	if _espera() in ["sentado", "consertando"]: # conversa sem levantar
+		return
 	var direcao := com.global_position - global_position
 	direcao.y = 0.0
 	if direcao.length() > 0.01:

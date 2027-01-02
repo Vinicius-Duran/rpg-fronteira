@@ -183,12 +183,13 @@ func _montar_regiao() -> void:
 func destino() -> Dictionary:
 	var r: Dictionary = DADOS.regiao_atual
 	var guilda := uv_de(r.guilda)
-	if not _partida.personagem.is_empty() and _partida.feitos.contar("falou", "guilda") == 0:
-		return {"nome": _textos.guilda, "texto": "", "pos": guilda, "raio": 8.0}
+	var etapa := _partida.etapa_da_missao()
+	if etapa in ["apresentar", "aceitar"]:
+		return {"nome": Conversa.TEXTOS.rastreador[etapa], "texto": "", "pos": guilda, "raio": 8.0}
 	var missao := _partida.missoes.atual()
 	if missao.is_empty():
 		return {}
-	if _partida.missoes.pronta(_partida.feitos):
+	if etapa == "pronta":
 		return {"nome": _textos.entregar, "texto": missao.nome, "pos": _quem_recebe(guilda), "raio": 8.0}
 	var area: Array = r.missoes.get(missao.id, [])
 	return {} if area.is_empty() else {"nome": missao.nome, "texto": missao.pedido, "pos": Vector2(area[0], area[1]), "raio": area[2]}

@@ -13,6 +13,8 @@ func _ready() -> void:
 			if posto:
 				var morador := Morador.criar(id)
 				morador.transform = posto.global_transform
+				if posto.has_meta("casa"):
+					morador.add_to_group("dentro_" + posto.get_meta("casa"))
 				add_child(morador)
 		var circuito := get_parent().get_node_or_null("Firstia/Rotas/" + id) as Path3D
 		if circuito:
