@@ -32,7 +32,7 @@ uniform vec4 tom = vec4(1.0); // tingimento passageiro (fúria do rei)
 // 1 = inteiro, 0 = sumido. Por malha, não por material: o herói some quando a câmera encosta nele.
 instance uniform float presenca : hint_range(0.0, 1.0) = 1.0;
 // Herói criado pelo jogador. 1 = folha do rosto, que traz pele, íris, cílios e sobrancelha em zonas do
-// mesmo mapa; 2 = pele do corpo. `cor_albedo` é a cor da pele nos dois.
+// mesmo mapa; 2 = pele do corpo. `cor_albedo` é a cor da pele nos dois. 3 = rosto de morador, só pela luz.
 uniform int zona = 0;
 // Formato do rosto, de -1 a 1: largura, queixo, abertura e inclinação dos olhos.
 uniform vec4 formato = vec4(0.0);
@@ -136,6 +136,12 @@ void light() {
 	if (!modo_contorno) {
 		float intensidade = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 		float faixa = ceil(max(intensidade, 0.08) * float(faixas)) / float(faixas);
+		if (zona == 1 || zona == 3) {
+			// A frente do rosto é um plano: a faixa muda nela toda, e de uma vez piscaria quando a cabeça vira.
+			// Adiantada, para o rosto nunca ficar uma faixa abaixo do pescoço.
+			float nivel = max(intensidade, 0.08) * float(faixas) + 0.3;
+			faixa = min((floor(nivel) + smoothstep(0.0, 0.3, fract(nivel))) / float(faixas), 1.0);
+		}
 		// LIGHT_COLOR já vem multiplicado por PI no Godot 4 (doc oficial do spatial shader, seção
 		// light(); o próprio exemplo Lambert da doc divide por PI) — sem a divisão, a faixa mais
 		// clara valia ~3,1 em vez de 1,0 e qualquer albedo acima de ~0,32 estourava (code review

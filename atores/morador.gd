@@ -77,6 +77,7 @@ func _montar() -> void:
 			_rosto = malha
 			# Rosto, olhos e boca são uma malha só: o contorno sairia por dentro da boca.
 			malha.get_surface_override_material(0).next_pass = null
+			malha.get_surface_override_material(0).set_shader_parameter("zona", 3)
 	_por_cabelo(esqueleto)
 	for acessorio: Dictionary in dados.get("acessorios", []):
 		_por_acessorio(esqueleto, acessorio)

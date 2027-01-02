@@ -5,10 +5,13 @@ Uso: python ferramentas/aparencia/rostos.py
 Os rostos são os dos corpos VRoid (CC0) dos moradores, postos no espaço do osso da cabeça e com o tom
 da pele igualado ao do corpo. Tudo o mais é desenhado aqui, no mapa que os sete rostos têm em comum.
 """
+import json
+import struct
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from trajes import MORADORES, SAIDA, Corpo
+from trajes import MORADORES, SAIDA, Corpo, suave
 from converter_vrm import Glb
 
 ROSTOS = ["capuz", "rapaz", "nobre", "moca", "agil", "criada", "longa", "dama"]
@@ -16,12 +19,27 @@ N = 1024
 
 
 def normal_de_desenho(p):
-    """Para a luz, o rosto é uma forma simples, plana na frente e que vira só nas beiras: a sombra sai numa
-    curva limpa em vez de contornar nariz, lábio e pálpebra triângulo por triângulo."""
-    x, y, z = (p - [0.0, -0.035, 0.035]).T
-    lado, alto = x / 0.1, y / 0.16
-    nor = np.stack([lado * np.abs(lado) ** 1.7, alto * np.abs(alto) * 0.7, z / 0.15], 1)
+    """Para a luz, a frente do rosto é um plano só, dos olhos à boca, e a virada cabe na beira: a borda da
+    sombra cai na lateral e sob o queixo, sem nunca cruzar a boca. A profundidade diz onde a frente acaba."""
+    vira = suave(-0.066, -0.03, p[:, 2])[:, None]
+    fora = p * [1, 1, 0] - [0, 0.03, 0]
+    fora[:, 1] *= np.where(fora[:, 1] > 0, 0.4, 1.0)
+    nor = np.array([0, 0, -1.0]) * (1 - vira) + fora / (np.linalg.norm(fora, axis=1, keepdims=True) + 1e-9) * vira
     return nor / np.linalg.norm(nor, axis=1, keepdims=True)
+
+
+def rosto_de_morador(nome, nor):
+    """Os moradores têm os mesmos rostos e a mesma luz: troca só as normais, no lugar."""
+    arquivo = MORADORES / f"corpo_{nome}.glb"
+    d = bytearray(arquivo.read_bytes())
+    n = struct.unpack("<I", d[12:16])[0]
+    j = json.loads(d[20:20 + n])
+    a = j["accessors"][next(m for m in j["meshes"] if m["name"] == "rosto")["primitives"][0]["attributes"]["NORMAL"]]
+    de = 28 + n + j["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
+    novo = nor.astype("<f4").tobytes()
+    assert a["componentType"] == 5126 and a["count"] == len(nor) and "byteStride" not in j["bufferViews"][a["bufferView"]]
+    d[de:de + len(novo)] = novo
+    arquivo.write_bytes(d)
 
 
 def rostos():
@@ -34,6 +52,7 @@ def rostos():
         escala = 0.2377 / np.ptp(m.pos[:, 1])
         m.pos = (m.pos - c.onde["J_Bip_C_Head"]) * escala
         m.nor = normal_de_desenho(m.pos)
+        rosto_de_morador(nome, m.nor)
         g.malha(nome, {"pos": m.pos.astype(np.float32), "nor": m.nor.astype(np.float32), "uv": m.uv.astype(np.float32), "ind": m.tri.ravel()}, True)
         a = np.asarray(Image.open(MORADORES / f"rosto_{nome}.png").convert("RGBA"), np.float32).copy()
         if nome == "agil":
