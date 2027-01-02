@@ -39,6 +39,18 @@ do plano.
 | `modelos/cidade/grao_*.png`, `pele_*.png`, `rede.png`, `rachadura.png` | Desenhadas neste projeto por `ferramentas/gerar_tecidos.py`. | Do projeto. |
 | `modelos/cidade/traje_*.scn` | Roupas e corpos dos moradores (VRoid Project, CC0, ver `modelos/moradores/`) parados num manequim por `ferramentas/gerar_manequins.gd`. | CC0 (Creative Commons Zero). |
 
+## Criaturas
+
+Modelos CC0 1.0 (domínio público), com a licença conferida na página de origem. Foram deformados,
+repintados e receberam peças novas e clipes próprios por `ferramentas/criaturas/` (gorro, foice, botas e
+trapos do redcap; pelagem, crina, presas e cauda dos lobos são deste projeto).
+
+| Arquivo | Origem | Licença |
+|---|---|---|
+| `modelos/criaturas/redcap.glb` | Goblin, por cdmir (https://opengameart.org/content/goblin-1) | CC0 |
+| `modelos/criaturas/lobo_jovem.glb`, `packhound.glb` | 3D Wolf, por newdlc (https://opengameart.org/content/3d-wolf) | CC0 |
+| movimento de correr, andar, respirar, apanhar e morrer dos dois | Husky, por Quaternius (https://poly.pizza/m/wcWiuEqwzq) | CC0 |
+
 ## Sons e músicas
 
 Tudo CC0 1.0 (domínio público), com a licença conferida na página de origem em 31/12/2026. Os efeitos
