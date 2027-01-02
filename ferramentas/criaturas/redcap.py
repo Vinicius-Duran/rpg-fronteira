@@ -78,17 +78,30 @@ class Corpo:
         return saida
 
 
+# A arma sobe por trás da cabeça e para ali: é a pose que avisa.
 GUARDA = {"frente": 0.0, "alto": -0.7, "curva": 12.0, "torcer": -8.0, "tombar": 0.0, "cab_x": -14.0, "cab_y": 0.0, "cab_z": 0.0,
           "maoR": (1.0, 0.9, -1.7), "maoL": (0.9, 1.6, -1.5), "cabo": (-0.35, -0.75, 0.6), "fio": (0.55, -0.6, -0.55), "peL": (0.3, 0.6, 0), "peR": (0.4, -0.5, 0)}
 
+ARMADO = {**GUARDA, "frente": -0.7, "alto": -1.5, "curva": -6.0, "torcer": -42.0, "tombar": 8.0, "cab_x": -6.0, "cab_y": -14.0,
+          "maoR": (1.5, -0.7, 2.3), "maoL": (0.7, 2.3, 0.2), "cabo": (-0.25, 0.25, 0.95), "fio": (0.15, -1.0, 0.2), "peL": (0.5, 1.3, 0), "peR": (0.7, -1.4, 0)}
+FOICADA = [(0.16, {"frente": 0.6, "alto": -0.7, "curva": 14.0, "torcer": -5.0, "tombar": 0.0, "maoR": (0.8, 2.0, 1.9), "cabo": (-0.1, -0.75, 0.65), "fio": (0.3, -0.5, -0.8), "maoL": (1.3, 0.6, -0.6), "peR": (0.5, 0.4, 0.5)}),
+           (CONTATO, {"frente": 1.6, "alto": -1.5, "curva": 32.0, "torcer": 34.0, "cab_x": -24.0, "cab_y": 8.0, "maoR": (-0.6, 2.7, -0.7), "cabo": (0.35, -0.9, -0.15), "fio": (0.75, 0.1, -0.65), "maoL": (1.9, -0.8, -0.4), "peR": (0.4, 2.2, 0)}),
+           (0.38, {"torcer": 58.0, "alto": -1.9, "maoR": (-1.6, 1.5, -1.5), "cabo": (0.95, -0.25, -0.2), "fio": (0.1, 0.9, -0.3), "maoL": (1.8, -1.4, 0.2)}),
+           (0.62, {"torcer": 52.0, "alto": -1.8})]
 
-def animar(esq, arm):
+
+def animar(esq, arm, nome="redcap", guarda=GUARDA, armado=ARMADO, golpe=FOICADA, ajustar=None):
+    """`ajustar(pose)` leva cada pose de origem para o corpo de quem mudou de proporção."""
     ler = lambda a: {b.name: limpa(a.matrix_world @ b.matrix, U) for b in a.pose.bones}
 
-    def de_origem(nome, de, ate, dur):
+    def de_origem(acao, de, ate, dur):
         n = round(dur * QPS)
-        brutas = assar(arm, nome, [de + (ate - de) * k / n for k in range(n + 1)], ler)
-        return [Pose(esq, [h.get(o, Matrix()) for o in esq.nomes]) for h in brutas]
+        brutas = assar(arm, acao, [de + (ate - de) * k / n for k in range(n + 1)], ler)
+        poses = [Pose(esq, [h.get(o, Matrix()) for o in esq.nomes]) for h in brutas]
+        for p in poses if ajustar else ():
+            ajustar(p)
+        return poses
+    gorros = [g for g in ("gorro1", "gorro2") if g in esq.i]
     parado = de_origem("Stand", 0, 0, 1 / QPS)[0]
     for k, n in enumerate(esq.nomes):  # o gorro não existe na origem
         if n.startswith("gorro"):
@@ -98,7 +111,7 @@ def animar(esq, arm):
     def completar(poses):
         for p in poses:
             m = p.g[esq.i["head"]] @ esq.repouso[esq.i["head"]].inverted()
-            for g in ("gorro1", "gorro2"):
+            for g in gorros:
                 p.g[esq.i[g]] = m @ esq.repouso[esq.i[g]]
         return poses
 
@@ -107,7 +120,7 @@ def animar(esq, arm):
         c["alto"] += 0.10 * math.sin(a); c["curva"] += 2.5 * math.sin(a - 0.5); c["cab_z"] += 14 * math.sin(a / 1.0) * abs(math.sin(a / 2)); c["cab_y"] += 6 * math.sin(a + 1)
         c["maoR"] = Vector(c["maoR"]) + Vector((0, 0.12, 0.22)) * math.sin(a - 0.7); c["maoL"] = Vector(c["maoL"]) + Vector((0.1, 0.1, 0.2)) * math.sin(a + 0.6)
         return c
-    esq.clipes[IDLE] = corpo.clipe([(0, GUARDA)], 2.4, respirar)
+    esq.clipes[IDLE] = corpo.clipe([(0, guarda)], 2.4, respirar)
 
     # A corrida de origem salta de perna aberta, com as mãos moles: os braços são refeitos.
     corrida = completar(de_origem("Run", 0, 32, 0.6))
@@ -127,32 +140,23 @@ def animar(esq, arm):
         k = suave((t - 0.2) / 0.2)
         c["maoR"] = Vector(c["maoR"]) + Vector((0, 0.08, 0.10)) * k * math.sin(t * 44); c["cab_y"] += 4 * k * math.sin(t * 38)
         return c
-    # A foice sobe por trás da cabeça e para ali: é a pose que avisa.
-    armado = {**GUARDA, "frente": -0.7, "alto": -1.5, "curva": -6.0, "torcer": -42.0, "tombar": 8.0, "cab_x": -6.0, "cab_y": -14.0,
-              "maoR": (1.5, -0.7, 2.3), "maoL": (0.7, 2.3, 0.2), "cabo": (-0.25, 0.25, 0.95), "fio": (0.15, -1.0, 0.2), "peL": (0.5, 1.3, 0), "peR": (0.7, -1.4, 0)}
-    esq.clipes[ARMAR] = corpo.clipe([(0, GUARDA), (0.24, armado), (1.5, {**armado, "alto": -1.7})], 1.5, tremer)
-    esq.clipes[GOLPE] = corpo.clipe([
-        (0.0, armado),
-        (0.16, {"frente": 0.6, "alto": -0.7, "curva": 14.0, "torcer": -5.0, "tombar": 0.0, "maoR": (0.8, 2.0, 1.9), "cabo": (-0.1, -0.75, 0.65), "fio": (0.3, -0.5, -0.8), "maoL": (1.3, 0.6, -0.6), "peR": (0.5, 0.4, 0.5)}),
-        (CONTATO, {"frente": 1.6, "alto": -1.5, "curva": 32.0, "torcer": 34.0, "cab_x": -24.0, "cab_y": 8.0, "maoR": (-0.6, 2.7, -0.7), "cabo": (0.35, -0.9, -0.15), "fio": (0.75, 0.1, -0.65), "maoL": (1.9, -0.8, -0.4), "peR": (0.4, 2.2, 0)}),
-        (0.38, {"torcer": 58.0, "alto": -1.9, "maoR": (-1.6, 1.5, -1.5), "cabo": (0.95, -0.25, -0.2), "fio": (0.1, 0.9, -0.3), "maoL": (1.8, -1.4, 0.2)}),
-        (0.62, {"torcer": 52.0, "alto": -1.8}),
-        (0.95, {**GUARDA})], 0.95)
+    esq.clipes[ARMAR] = corpo.clipe([(0, guarda), (0.24, armado), (1.5, {**armado, "alto": -1.7})], 1.5, tremer)
+    esq.clipes[GOLPE] = corpo.clipe([(0.0, armado), *golpe, (0.95, {**guarda})], 0.95)
     esq.clipes[DOR] = corpo.clipe([
-        (0, GUARDA), (0.09, {"frente": -1.0, "alto": -1.0, "curva": -26.0, "torcer": 26.0, "tombar": -12.0, "cab_x": -26.0, "cab_y": 20.0, "maoR": (2.2, 0.6, 0.4), "maoL": (2.0, 1.2, 0.9), "cabo": (-0.7, -0.2, 0.7), "fio": (0.3, -0.9, 0.0)}),
-        (0.45, GUARDA)], 0.45)
+        (0, guarda), (0.09, {"frente": -1.0, "alto": -1.0, "curva": -26.0, "torcer": 26.0, "tombar": -12.0, "cab_x": -26.0, "cab_y": 20.0, "maoR": (2.2, 0.6, 0.4), "maoL": (2.0, 1.2, 0.9), "cabo": (-0.7, -0.2, 0.7), "fio": (0.3, -0.9, 0.0)}),
+        (0.45, guarda)], 0.45)
 
     def bambo(c, t):
         a = math.tau * t / 1.2
         c["torcer"] += 16 * math.sin(a); c["tombar"] += 14 * math.cos(a); c["cab_y"] += 20 * math.sin(a + 0.6); c["cab_z"] += 16 * math.cos(a)
         return c
-    esq.clipes[TONTO] = corpo.clipe([(0, {**GUARDA, "alto": -1.6, "curva": 30.0, "cab_x": 12.0, "maoR": (0.8, 0.8, -2.8), "maoL": (0.7, 1.0, -2.8), "cabo": (-0.2, -0.95, -0.25), "fio": (0.6, 0, -0.8), "peL": (0.8, 0.7, 0), "peR": (0.9, -0.5, 0)})], 1.2, bambo)
+    esq.clipes[TONTO] = corpo.clipe([(0, {**guarda, "alto": -1.6, "curva": 30.0, "cab_x": 12.0, "maoR": (0.8, 0.8, -2.8), "maoL": (0.7, 1.0, -2.8), "cabo": (-0.2, -0.95, -0.25), "fio": (0.6, 0, -0.8), "peL": (0.8, 0.7, 0), "peR": (0.9, -0.5, 0)})], 1.2, bambo)
     queda = completar(de_origem("Die", 2, 50, 1.25))
     for k, p in enumerate(queda):
         c = p.g[esq.i["hand_R"]] @ esq.repouso[esq.i["hand_R"]].inverted()
         chao = suave(k / len(queda) * 1.6)
         corpo.empunhar(p, (c.to_3x3() @ corpo.cabo).lerp(Vector((-0.8, -0.6, 0.05)), chao), (c.to_3x3() @ corpo.fio).lerp(Vector((0.6, -0.8, 0.0)), chao))
-        for g in ("gorro1", "gorro2"):  # deitado, o pano escorre para o chão
+        for g in gorros:  # deitado, o pano escorre para o chão
             p.girar(g, (1, 0, 0), -38 * chao)
         # A cabeça maior apoia antes e deixaria as pernas no ar: o corpo inteiro tomba até deitar.
         peito = p.em("spine4")
@@ -161,10 +165,10 @@ def animar(esq, arm):
     esq.clipes[MORTE] = queda
 
     # O gorro chega sempre um pouco depois da cabeça.
-    for nome, poses in esq.clipes.items():
-        if nome == MORTE:
+    for clipe, poses in esq.clipes.items():
+        if clipe == MORTE or not gorros:
             continue
-        laco = nome in (IDLE, CORRER, TONTO)
+        laco = clipe in (IDLE, CORRER, TONTO)
         ang = Vector((0, 0)); vel = Vector((0, 0)); ant = poses[0].em("gorro2")
         for volta in range(3 if laco else 1):
             for p in poses[:-1] if laco else poses:
@@ -180,7 +184,7 @@ def animar(esq, arm):
     for o in ("foot_L", "foot_R"):
         zs = [p.em(o).z for p in corrida]; lim = min(zs) + 0.25 * (max(zs) - min(zs))
         v += [(b.em(o).y - a.em(o).y) * QPS for a, b, z in zip(corrida, corrida[1:], zs) if z < lim and b.em(o).y > a.em(o).y]
-    print(f"PASSADA redcap {CORRER}: {np.median(v):.2f} m/s")
+    print(f"PASSADA {nome} {CORRER}: {np.median(v):.2f} m/s")
     return corpo
 
 
@@ -383,6 +387,38 @@ def botas(m, esq, faces):
             m.v[i][2] = 0.02 * U
 
 
+def pintar_couro(c, t, partes, n1, n2, n3):
+    P, N = t.P / U, t.N
+    corpo = t.F < partes[0][2]
+    # Couro: marrom gasto, claro onde dobra e bate, remendo costurado, lama na sola e respingo de sangue.
+    couro = (corpo & (P[:, 2] < 2.05)) | ((t.F >= partes[-1][1]) & (t.F < partes[-1][2]))
+    c[couro] = rgb("5a3a26"); c[couro & (n1 > 0.66)] = rgb("4d3021")
+    c[couro & (P[:, 1] < P[couro, 1].min() + 0.75 + (n3 - 0.5) * 0.7)] = rgb("7c5838")
+    c[couro & (N[:, 2] > 0.6) & (n2 > 0.66)] = rgb("7a5536")
+    risco = ruido(np.stack([P[:, 0] * 3, P[:, 1] * 16, P[:, 2] * 3], 1), 9)
+    c[couro & (risco > 0.80)] = rgb("35201a")
+    remendo = couro & (P[:, 0] > 0) & (np.abs(P[:, 1] + 0.2) < 0.34) & (np.abs(P[:, 2] - 0.72) < 0.24) & (N[:, 0] > 0.2)
+    c[remendo] = rgb("6b5148"); c[remendo & (np.abs(P[:, 2] - 0.72) > 0.19) & (np.mod(P[:, 1] * 7, 1) < 0.5)] = rgb("d0b98c")
+    c[couro & (P[:, 2] > 1.72 + (n3 - 0.5) * 0.3)] = rgb("8f6f4c"); c[couro & (np.abs(P[:, 2] - 1.66) < 0.05)] = rgb("2c1a16")
+    c[couro & (P[:, 2] < 0.30)] = rgb("2b1d19"); c[couro & (P[:, 2] < 0.44 + (n2 - 0.5) * 0.4) & (P[:, 2] > 0.28)] = rgb("75604a")
+
+
+def pintar_rosto(c, t, partes, centro, olhos, sombra, lum, nariz_=("a98a66", "8a5a4a"), orelha="a0524a"):
+    P, N = t.P / U, t.N
+    corpo, ax = t.F < partes[0][2], np.abs(P[:, 0])
+    # Cabeça: orelha por dentro, olheira funda, nariz e faces avermelhados, queixo sujo.
+    cab = corpo & (P[:, 2] > centro.z / U - 2.9) & (P[:, 1] < 1.6)
+    o = olhos / U
+    for s in (-1, 1):
+        e = o[o[:, 0] * s > 0].mean(0)
+        d = np.sqrt(((P[:, 0] - e[0]) / 1.25) ** 2 + (P[:, 1] - e[1]) ** 2 * 0.4 + ((P[:, 2] - e[2]) / 0.9) ** 2)
+        c[cab & (d < 0.66)] = sombra; c[cab & (d < 0.50)] = rgb("35202a")
+    c[cab & (ax > 1.55) & (N[:, 1] < -0.25) & (lum < 0.47)] = rgb(orelha)
+    nariz = cab & (P[:, 1] < o[:, 1].min() - 0.42)
+    c[nariz] = rgb(nariz_[0]); c[nariz & (N[:, 2] < -0.1)] = rgb(nariz_[1])
+    return cab
+
+
 def pintar(t, velha, partes, esq, centro, olhos):
     P, N = t.P / U, t.N
     lum = velha.mean(1)
@@ -406,28 +442,9 @@ def pintar(t, velha, partes, esq, centro, olhos):
     z = P[:, 2] + (n3 - 0.5) * 0.9
     calca = corpo & (z < 5.5) & (z > 2.7) & (ax < 2.6)
     c[calca] = rgb("4b3a34"); c[calca & (n1 > 0.58)] = rgb("3a2b2a"); c[calca & (z < 3.05)] = rgb("2b1f20")
-    # Couro: marrom gasto, claro onde dobra e bate, remendo costurado, lama na sola e respingo de sangue.
-    couro = (corpo & (P[:, 2] < 2.05)) | ((t.F >= partes[-1][1]) & (t.F < partes[-1][2]))
-    c[couro] = rgb("5a3a26"); c[couro & (n1 > 0.66)] = rgb("4d3021")
-    c[couro & (P[:, 1] < P[couro, 1].min() + 0.75 + (n3 - 0.5) * 0.7)] = rgb("7c5838")
-    c[couro & (N[:, 2] > 0.6) & (n2 > 0.66)] = rgb("7a5536")
-    risco = ruido(np.stack([P[:, 0] * 3, P[:, 1] * 16, P[:, 2] * 3], 1), 9)
-    c[couro & (risco > 0.80)] = rgb("35201a")
-    remendo = couro & (P[:, 0] > 0) & (np.abs(P[:, 1] + 0.2) < 0.34) & (np.abs(P[:, 2] - 0.72) < 0.24) & (N[:, 0] > 0.2)
-    c[remendo] = rgb("6b5148"); c[remendo & (np.abs(P[:, 2] - 0.72) > 0.19) & (np.mod(P[:, 1] * 7, 1) < 0.5)] = rgb("d0b98c")
-    c[couro & (P[:, 2] > 1.72 + (n3 - 0.5) * 0.3)] = rgb("8f6f4c"); c[couro & (np.abs(P[:, 2] - 1.66) < 0.05)] = rgb("2c1a16")
-    c[couro & (P[:, 2] < 0.30)] = rgb("2b1d19"); c[couro & (P[:, 2] < 0.44 + (n2 - 0.5) * 0.4) & (P[:, 2] > 0.28)] = rgb("75604a")
-    c[couro & (ruido(P * 2.6, 12) > 0.90)] = rgb("6e1c1c")
-    # Cabeça: orelha por dentro, olheira funda, nariz e faces avermelhados, queixo sujo.
-    cab = corpo & (P[:, 2] > centro.z / U - 2.9) & (P[:, 1] < 1.6)
-    o = olhos / U
-    for s in (-1, 1):
-        e = o[o[:, 0] * s > 0].mean(0)
-        d = np.sqrt(((P[:, 0] - e[0]) / 1.25) ** 2 + (P[:, 1] - e[1]) ** 2 * 0.4 + ((P[:, 2] - e[2]) / 0.9) ** 2)
-        c[cab & (d < 0.66)] = sombra; c[cab & (d < 0.50)] = rgb("35202a")
-    c[cab & (ax > 1.55) & (N[:, 1] < -0.25) & (lum < 0.47)] = rgb("a0524a")
-    nariz = cab & (P[:, 1] < o[:, 1].min() - 0.42)
-    c[nariz] = rgb("a98a66"); c[nariz & (N[:, 2] < -0.1)] = rgb("8a5a4a")
+    pintar_couro(c, t, partes, n1, n2, n3)
+    c[((t.F < partes[0][2]) & (P[:, 2] < 2.05) | (t.F >= partes[-1][1])) & (ruido(P * 2.6, 12) > 0.90)] = rgb("6e1c1c")
+    cab = pintar_rosto(c, t, partes, centro, olhos, sombra, lum)
     c[cab & (P[:, 2] < centro.z / U - 1.75 + (n3 - 0.5) * 0.5) & (N[:, 1] < -0.2)] = rgb("7c2a26")
     for nome, a, b in partes[1:]:
         f = (t.F >= a) & (t.F < b)
@@ -444,4 +461,5 @@ def pintar(t, velha, partes, esq, centro, olhos):
     return c, paleta
 
 
-gerar()
+if __name__ == "__main__":
+    gerar()

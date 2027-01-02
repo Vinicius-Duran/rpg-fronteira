@@ -396,3 +396,47 @@ func test_corpo_da_serpente_segue_o_caminho_e_apanha_inteiro() -> bool:
 	if not (inteiro and atras and perto):
 		print([inteiro, atras, perto, cauda, s])
 	return inteiro and atras and perto
+
+## O combate com goblin e bruto já estava no ponto: trocar o modelo não pode mudar número, corpo nem tempo.
+func test_goblin_e_bruto_mudam_de_cara_e_nao_de_luta() -> bool:
+	var de_antes := {
+		"goblin": {"numeros": {"vida": 55, "dano": 12, "velocidade": 4.2, "alcance": 1.8, "preparacao": 0.5, "intervalo": 1.5}, "corpo": Vector2(0.3, 1.35), "variantes": 3},
+		"bruto": {"numeros": {"vida": 160, "dano": 28, "velocidade": 2.8, "alcance": 2.4, "preparacao": 0.9, "intervalo": 2.2, "atordoa_no_maximo": 1.2}, "corpo": Vector2(0.63, 2.83), "variantes": 2},
+	}
+	for id: String in de_antes:
+		var esperado: Dictionary = de_antes[id]
+		for i: int in esperado["variantes"]:
+			var cena := await _preparar()
+			var jogador: Jogador = cena["jogador"]
+			var m: GoblinComum = Grupo.CENAS[id].instantiate()
+			m.position = Vector3(0.3, 0, 1.5)
+			m.variante = i
+			cena["arena"].add_child(m)
+			var ok := Vector2(m.raio(), m.altura()).is_equal_approx(esperado["corpo"])
+			for chave: String in esperado["numeros"]:
+				ok = ok and is_equal_approx(float(m._dados[chave]), float(esperado["numeros"][chave]))
+			ok = ok and await _ate(func() -> bool: return m.estado == "preparando", 2.0)
+			var vida := jogador.vida
+			var antes := Engine.get_physics_frames()
+			ok = ok and await _ate(func() -> bool: return jogador.vida < vida, 2.0)
+			var levou := float(Engine.get_physics_frames() - antes) / Engine.physics_ticks_per_second
+			ok = ok and absf(levou - float(esperado["numeros"]["preparacao"])) < 0.05 and m._anim.current_animation == "1H_Melee_Attack_Slice_Horizontal" and m._anim.speed_scale == 1.0
+			await _destruir(cena["arena"])
+			if not ok:
+				print(id, " ", i, " levou ", levou)
+				return false
+	return true
+
+func test_vizinhos_de_grupo_nunca_saem_iguais() -> bool:
+	var cena := await _preparar()
+	var ok := true
+	for id: String in ["goblin", "bruto"]:
+		var caras: Array[int] = []
+		for i in 4:
+			var m: GoblinComum = Grupo.CENAS[id].instantiate()
+			m.position = Vector3(3.0 * i, 0, 9)
+			cena["arena"].add_child(m)
+			ok = ok and (caras.is_empty() or caras[-1] != m.variante)
+			caras.append(m.variante)
+	await _destruir(cena["arena"])
+	return ok

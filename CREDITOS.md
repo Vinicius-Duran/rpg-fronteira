@@ -48,6 +48,7 @@ trapos do redcap; pelagem, crina, presas e cauda dos lobos são deste projeto).
 | Arquivo | Origem | Licença |
 |---|---|---|
 | `modelos/criaturas/redcap.glb` | Goblin, por cdmir (https://opengameart.org/content/goblin-1) | CC0 |
+| `modelos/criaturas/goblin_1.glb`, `goblin_2.glb`, `goblin_3.glb`, `bruto_1.glb`, `bruto_2.glb` | Goblin, por cdmir (https://opengameart.org/content/goblin-1); rostos, roupas, armas e golpes deste projeto (`ferramentas/criaturas/goblins.py`) | CC0 |
 | `modelos/criaturas/lobo_jovem.glb`, `packhound.glb` | 3D Wolf, por newdlc (https://opengameart.org/content/3d-wolf) | CC0 |
 | `modelos/criaturas/javali.glb` | corpo, pintura e golpes feitos neste projeto (`ferramentas/criaturas/javali.py`) | do projeto |
 | `modelos/criaturas/pantera.glb` | corpo, pintura e golpes feitos neste projeto (`ferramentas/criaturas/felino.py`) | do projeto |

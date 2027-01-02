@@ -10,28 +10,7 @@
 		"alcance": 1.8,
 		"preparacao": 0.5,
 		"intervalo": 1.5,
-		"interrompivel": true,
-		"aparencia": {
-			"textura": "res://modelos/personagens/Rogue_rogue_texture.png",
-			"celulas_pele": ["0,0", "5,2"],
-			"peles": ["6f8f3c", "86963f", "5a7f47"],
-			"roupas": [
-				{"0,1": "5b4630", "1,1": "6e5a3a", "6,0": "4a3524", "5,0": "8a7a58", "7,1": "3d2c20", "3,2": "5e4a34"},
-				{"0,1": "4d3a44", "1,1": "5e3c3c", "6,0": "3f2f28", "5,0": "7a6a5a", "7,1": "35271f", "3,2": "4f4238"},
-				{"0,1": "3f4a3a", "1,1": "6b6338", "6,0": "54402a", "5,0": "8c8264", "7,1": "402f22", "3,2": "57503a"}
-			],
-			"pelos": "3a3428",
-			"olhos": "ffd23c",
-			"orelha": 0.62,
-			"nariz": 0.2,
-			"presa": 0.09,
-			"barba": false,
-			"ocultas": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Throwable"],
-			"proporcoes": {"head": 0.86, "hand.l": 1.25, "hand.r": 1.25},
-			"postura": {"spine": 14, "chest": 16, "head": -26},
-			"enfeites": true,
-			"variacao_tamanho": 0.09
-		}
+		"interrompivel": true
 	},
 	"coelho": {
 		"nome": "Coelho Vorpal",
@@ -58,26 +37,7 @@
 		"preparacao": 0.9,
 		"intervalo": 2.2,
 		"interrompivel": false,
-		"atordoa_no_maximo": 1.2,
-		"aparencia": {
-			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
-			"celulas_pele": ["1,1", "7,2"],
-			"peles": ["5d7a3a", "4f6e46"],
-			"roupas": [
-				{"0,1": "5a4530", "6,0": "4b3323", "2,1": "a08c6c", "3,0": "6a6a6e", "7,0": "3b2c22", "7,1": "4a392b", "3,2": "4a392b"},
-				{"0,1": "4c3a3e", "6,0": "402d22", "2,1": "8f8576", "3,0": "70665a", "7,0": "342821", "7,1": "40332a", "3,2": "40332a"}
-			],
-			"pelos": "2e2a22",
-			"olhos": "ffb02e",
-			"orelha": 0.42,
-			"nariz": 0.13,
-			"presa": 0.2,
-			"barba": false,
-			"ocultas": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "2H_Axe", "Mug", "Barbarian_Hat", "Barbarian_Cape"],
-			"proporcoes": {"head": 0.72, "upperarm.l": 1.22, "upperarm.r": 1.22},
-			"postura": {"spine": 8, "chest": 14, "head": -18},
-			"variacao_tamanho": 0.05
-		}
+		"atordoa_no_maximo": 1.2
 	},
 	"redcap": {
 		"nome": "Redcap Goblin",
