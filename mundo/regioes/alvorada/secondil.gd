@@ -167,7 +167,7 @@ func _montar_portao(pecas: Pecas) -> void:
 		_viga(pecas, base * Vector3(lado * 3.7, 3.9, 0.3), base * Vector3(lado * 2.2, 5.3, 0.3), 0.2)
 	_por(["@cranio_gigante", 0, 6.3, 0.75, 0, 1.5], base, pecas)
 	_placa(dados["nome"], base * Transform3D(Basis.from_scale(Vector3.ONE * 2.0), Vector3(0.0, 4.9, 0.85)), pecas)
-	_barreira(base, 9.0, 5.0)
+	_barreira(base, 11.0, 5.0)
 	var fundos: Array = dados["portao_fechado"]
 	var meio := Vector2(fundos[0], fundos[1])
 	var atras := Transform3D(Basis(Vector3.UP, deg_to_rad(fundos[2])), _alto(meio, chao(meio)))
@@ -238,6 +238,9 @@ func _montar_ruas() -> void:
 	var pecas := Pecas.new()
 	for item: Array in dados["objetos"]:
 		_por(item, Transform3D(Basis.IDENTITY, Vector3(0.0, chao(Vector2(item[1], item[3])), 0.0)), pecas)
+		if item[0] == "tora/costela": # só o pé barra: a caixa da peça inteira fecharia a rua por baixo do arco
+			var pe := Transform3D(Basis(Vector3.UP, deg_to_rad(item[4])), _alto(Vector2(item[1], item[3]), chao(Vector2(item[1], item[3]))))
+			_solido(CylinderShape3D.new(), Vector3(0.68, 3.4, 0.68), pe * Transform3D(Basis(Vector3.BACK, -atan2(1.5, 2.54)), Vector3(0.75, 0.86, 0.0)))
 	for varal: Array in dados["varais"]:
 		_varal(Vector3(varal[0], varal[1], varal[2]), Vector3(varal[3], varal[4], varal[5]))
 	for calha: Array in dados["calhas"]:

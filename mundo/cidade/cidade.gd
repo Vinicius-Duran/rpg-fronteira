@@ -23,7 +23,7 @@ const LUZES := {
 }
 const SEM_COLISAO := ["Banner", "Lantern", "Chandelier", "Shelf_", "Peg_Rack", "Vine", "Torch", "Shield", "Sword",
 	"Axe", "Pickaxe", "Potion", "Candle", "Bush", "Grass", "Fern", "Flower", "Clover", "Support", "Roof", "Floor",
-	"Corner", "Stair", "sino/", "HoleCover", "BookGroup", "anel/", "papel", "Peg", "Rope", "Coil"]
+	"Corner", "Stair", "sino/", "HoleCover", "BookGroup", "anel/", "papel", "Peg", "Rope", "Coil", "costela"]
 
 var dados: Dictionary
 var _corpo: StaticBody3D

@@ -7,11 +7,17 @@ const ACELERACAO := 8
 const ALCANCE_LYCAON := 38.0 # até onde o corpo dele chega, de (-27, 350)
 const LIMITE_MATA := 40.0
 
+# test_alvorada.gd reaproveita as caminhadas com a outra região.
+var cena_da_regiao := "res://mundo/mundo.tscn"
+var floresta := "res://mundo/floresta.tscn"
+var fundo := Mundo.PONTO_CLAREIRA # até a malha responder aqui, ela não está pronta
+var entrada := Vector2(0.0, 43.0)
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 func _preparar_mundo() -> Dictionary:
-	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	var mundo: Node3D = load(cena_da_regiao).instantiate()
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
@@ -22,7 +28,7 @@ func _preparar_mundo() -> Dictionary:
 	var mapa := jogador.get_world_3d().get_navigation_map()
 	for i in 300:
 		await _arvore().physics_frame
-		if NavigationServer3D.map_get_closest_point(mapa, Mundo.PONTO_CLAREIRA).distance_to(Mundo.PONTO_CLAREIRA) < 2.0:
+		if NavigationServer3D.map_get_closest_point(mapa, fundo).distance_to(fundo) < 2.0:
 			break
 	Engine.time_scale = ACELERACAO
 	Engine.physics_ticks_per_second = 60 * ACELERACAO
@@ -137,7 +143,7 @@ func test_baus_do_chao_alcancaveis_andando() -> bool:
 		quantos += 1
 		# Parte do portão no papel e anda os últimos 15 m de verdade.
 		var frente := bau.global_position + bau.global_basis.z * 1.3
-		var caminho := _caminho(cena["mapa"], _no_chao(0.0, 43.0), frente)
+		var caminho := _caminho(cena["mapa"], _no_chao(entrada.x, entrada.y), frente)
 		var k := caminho.size() - 1
 		while k > 0 and caminho[k].distance_to(bau.global_position) < 15.0:
 			k -= 1
@@ -178,8 +184,8 @@ func test_monstros_nascem_onde_da_para_andar() -> bool:
 	var cena := await _preparar_mundo()
 	var ok := true
 	# Fora da árvore: _preparar_mundo tira os grupos do mundo.
-	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
-	for no in floresta.get_children():
+	var mata: Node = load(floresta).instantiate()
+	for no in mata.get_children():
 		if not no is Grupo:
 			continue
 		for ponto in (no as Grupo).formacao():
@@ -189,7 +195,7 @@ func test_monstros_nascem_onde_da_para_andar() -> bool:
 			if desvio > (0.3 if "bruto" in (no as Grupo).ids else 0.6):
 				print("  %s nasce a %.2f m da navegação em %s" % [no.name, desvio, p])
 				ok = false
-	floresta.free()
+	mata.free()
 	await _destruir(cena["mundo"])
 	return ok
 

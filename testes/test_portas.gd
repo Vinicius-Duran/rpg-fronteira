@@ -1,11 +1,16 @@
 extends RefCounted
 ## Entra por toda porta de rua de Firstia e vai até o meio da sala. Separado de test_interiores.gd pelo tempo.
 
+# test_secondil_casas.gd reaproveita este teste com os dados da outra cidade.
+var cena_da_regiao := "res://mundo/mundo.tscn"
+var arquivo := Firstia.DADOS
+var total_de_portas := 33
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 func _preparar_mundo() -> Dictionary:
-	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	var mundo: Node3D = load(cena_da_regiao).instantiate()
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	for i in 5:
@@ -18,7 +23,7 @@ func _destruir(no: Node) -> void:
 	await _arvore().physics_frame
 
 func _predios() -> Array:
-	return JSON.parse_string(FileAccess.get_file_as_string(Firstia.DADOS))["predios"]
+	return JSON.parse_string(FileAccess.get_file_as_string(arquivo))["predios"]
 
 ## x de cada porta da fachada, em coordenadas do prédio.
 func _portas(ficha: Dictionary) -> Array[float]:
@@ -41,6 +46,8 @@ func test_entra_andando_por_toda_porta_de_rua_ate_o_meio_da_sala() -> bool:
 	var tudo := true
 	var portas := 0
 	for ficha: Dictionary in _predios():
+		if not ficha.get("aberto", false):
+			continue
 		var casa := Construtor.lugar(ficha)
 		for x in _portas(ficha):
 			portas += 1
@@ -63,4 +70,4 @@ func test_entra_andando_por_toda_porta_de_rua_ate_o_meio_da_sala() -> bool:
 				print("    %s, porta em x = %.1f: parou em %s, contra %s" % [ficha["nome"], x, onde, batida.get_collider() if batida else null])
 				tudo = false
 	await _destruir(cena["mundo"])
-	return tudo and portas == 33
+	return tudo and portas == total_de_portas

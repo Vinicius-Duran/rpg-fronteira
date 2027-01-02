@@ -68,17 +68,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F8:
 			_invocar_grupo_de_teste(["lobo_jovem", "lobo_jovem", "lobo_jovem"])
 		KEY_F9:
-			_invocar_avulso(Grupo.CENAS["packhound"])
+			_invocar_avulso(Grupo.cena_de("packhound"))
 		KEY_F10:
-			_invocar_avulso(Grupo.CENAS["javali"])
+			_invocar_avulso(Grupo.cena_de("javali"))
 		KEY_F11:
-			_invocar_avulso(Grupo.CENAS["pantera"])
+			_invocar_avulso(Grupo.cena_de("pantera"))
 		KEY_F12:
-			_invocar_avulso(Grupo.CENAS["tigre"])
+			_invocar_avulso(Grupo.cena_de("tigre"))
 		KEY_KP_1:
-			_invocar_avulso(Grupo.CENAS["slime_verde"])
+			_invocar_avulso(Grupo.cena_de("slime_verde"))
 		KEY_KP_2:
-			_invocar_avulso(Grupo.CENAS["mantis"])
+			_invocar_avulso(Grupo.cena_de("mantis"))
 		KEY_KP_3:
 			_invocar_grupo_de_teste(["serpente", "coelho", "coelho"])
 		KEY_F6:

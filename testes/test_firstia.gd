@@ -1,11 +1,21 @@
 extends RefCounted
 ## A cidade. Nada aqui toca em user://espaco_*.json (ver test_mundo.gd).
 
+# test_secondil.gd reaproveita daqui o que vale para qualquer cidade.
+var cena_da_regiao := "res://mundo/mundo.tscn"
+var cidade := "Firstia"
+var arquivo := Firstia.DADOS
+var pousada := "Firstia/PontoPousada"
+var na_rua := 10
+var separacao := 1.2
+var passantes := 6
+var longe := Vector3(0.0, 0.0, 60.0)
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 func _preparar_mundo() -> Dictionary:
-	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	var mundo: Node3D = load(cena_da_regiao).instantiate()
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	# A malha de navegação (5 polígonos) sincroniza com o NavigationServer de forma assíncrona;
@@ -31,7 +41,7 @@ func _olhar(jogador: Jogador, graus: float) -> void:
 	(jogador.find_child("CameraPivot", true, false) as Node3D).rotation = Vector3(0.0, deg_to_rad(graus), 0.0)
 
 func _dados() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(Firstia.DADOS))
+	return JSON.parse_string(FileAccess.get_file_as_string(arquivo))
 
 func test_cidade_tem_predios_em_escala_humana() -> bool:
 	var heroi := 1.75
@@ -136,7 +146,7 @@ func test_camera_nao_atravessa_parede_nem_teto_das_lojas() -> bool:
 
 func test_postos_livres_e_separados() -> bool:
 	var cena := await _preparar_mundo()
-	var firstia: Node3D = cena["mundo"].get_node("Firstia")
+	var firstia: Node3D = cena["mundo"].get_node(cidade)
 	var espaco: PhysicsDirectSpaceState3D = firstia.get_world_3d().direct_space_state
 	var corpo := CapsuleShape3D.new()
 	corpo.radius = 0.35
@@ -145,8 +155,8 @@ func test_postos_livres_e_separados() -> bool:
 	var dentro := 0
 	for ficha: Dictionary in _dados()["predios"]:
 		dentro += ficha.get("gente", {}).size()
-	var tudo := pontos.size() == 10 + dentro
-	pontos.append(firstia.get_node("PontoPousada"))
+	var tudo := pontos.size() == na_rua + dentro
+	pontos.append(cena["mundo"].get_node(pousada))
 	pontos.append(firstia.get_node("Cama"))
 	for ponto: Node3D in pontos:
 		var busca := PhysicsShapeQueryParameters3D.new()
@@ -162,7 +172,8 @@ func test_postos_livres_e_separados() -> bool:
 			print("    %s dentro de %s" % [ponto.name, toque["collider"].name])
 			tudo = false
 		for outro: Node3D in pontos:
-			if outro != ponto and outro.global_position.distance_to(ponto.global_position) < 1.2:
+			if outro != ponto and outro.global_position.distance_to(ponto.global_position) < separacao:
+				print("    %s encostado em %s" % [ponto.name, outro.name])
 				tudo = false
 	await _destruir(cena["mundo"])
 	return tudo
@@ -209,8 +220,8 @@ func test_camera_encosta_na_muralha_da_cidade() -> bool:
 
 func test_rotas_dos_passantes_livres_e_fechadas() -> bool:
 	var cena := await _preparar_mundo()
-	var firstia: Node3D = cena["mundo"].get_node("Firstia")
-	cena["jogador"].global_position = Vector3(0.0, 0.0, 60.0)
+	var firstia: Node3D = cena["mundo"].get_node(cidade)
+	cena["jogador"].global_position = longe
 	await _avancar(0.1)
 	var folga := CylinderShape3D.new()
 	folga.radius = 0.6
@@ -219,7 +230,7 @@ func test_rotas_dos_passantes_livres_e_fechadas() -> bool:
 	busca.shape = folga
 	busca.collision_mask = 3
 	var rotas: Array = firstia.get_node("Rotas").get_children()
-	var tudo := rotas.size() == 6
+	var tudo := rotas.size() == passantes
 	for rota: Path3D in rotas:
 		var curva := rota.curve
 		if curva.get_baked_length() < 30.0 or curva.get_point_position(0) != curva.get_point_position(curva.point_count - 1):

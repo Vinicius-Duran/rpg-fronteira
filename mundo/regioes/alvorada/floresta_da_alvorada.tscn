@@ -90,7 +90,7 @@ nome_grupo = "matilha_barranco"
 raio = 3.5
 
 [node name="GrupoPanteraDaSombra" type="Node3D" parent="."]
-position = Vector3(-20, 0, 202)
+position = Vector3(-23, 0, 203)
 script = ExtResource("2")
 ids = Array[String](["pantera"])
 nome_grupo = "pantera_sombra"
@@ -133,7 +133,7 @@ raio = 3.0
 
 [node name="BauDaOca" parent="." instance=ExtResource("3")]
 position = Vector3(-4.6, 0, 76.6)
-rotation = Vector3(0, 0.5236, 0)
+rotation = Vector3(0, 3.1416, 0)
 id = "alvorada_oca"
 ouro = 50
 pocoes = 1
@@ -146,15 +146,15 @@ ouro = 60
 pocoes = 1
 
 [node name="BauDoForte" parent="." instance=ExtResource("3")]
-position = Vector3(77, 0, 118)
-rotation = Vector3(0, -2.0944, 0)
+position = Vector3(75, 0, 107)
+rotation = Vector3(0, -1.5708, 0)
 id = "alvorada_forte"
 ouro = 110
 pocoes = 2
 
 [node name="BauDaCascata" parent="." instance=ExtResource("3")]
-position = Vector3(-60, 0, 228)
-rotation = Vector3(0, -1.0472, 0)
+position = Vector3(-63.5, 0, 235)
+rotation = Vector3(0, 1.5708, 0)
 id = "alvorada_cascata"
 ouro = 90
 pocoes = 2

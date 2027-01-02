@@ -16,4 +16,4 @@ func test_carroca_achada_antes_da_missao_conta() -> bool:
 	f.registrar("venceu_grupo", "trilha", "borda", 1)
 	for i in 3:
 		if m.entregar(f).is_empty(): return false
-	return m.atual().is_empty() and m.entregar(f).is_empty()
+	return m.atual().id == "javalis" and m.entregar(f).is_empty()

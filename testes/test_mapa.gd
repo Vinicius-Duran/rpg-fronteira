@@ -224,7 +224,7 @@ func test_destino_segue_a_missao() -> bool:
 	# Toda missão sabe para onde mandar.
 	var todas := true
 	for m: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://dados/missoes.json")):
-		todas = todas and TelaMapa.DADOS.mapas.firstia.missoes.has(m.id)
+		todas = todas and TelaMapa.DADOS.mapas.values().any(func(mapa: Dictionary) -> bool: return mapa.missoes.has(m.id))
 	return coelhos.nome == "Praga de coelhos" and entregar.nome == Conversa.TEXTOS.mapa.entregar and nenhum.is_empty() and todas
 
 

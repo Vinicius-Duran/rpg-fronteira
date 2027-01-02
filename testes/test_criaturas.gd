@@ -17,7 +17,7 @@ func _preparar() -> Dictionary:
 	return {"jogador": jogador, "arena": arena}
 
 func _criar(arena: Node3D, id: String, ponto: Vector3) -> Criatura:
-	var criatura: Criatura = Grupo.CENAS[id].instantiate()
+	var criatura: Criatura = Grupo.cena_de(id).instantiate()
 	criatura.position = ponto
 	arena.add_child(criatura)
 	return criatura
@@ -90,7 +90,7 @@ func test_sair_do_lugar_depois_do_lampejo_livra_do_golpe() -> bool:
 
 func test_cada_modelo_cabe_no_orcamento_e_tem_os_clipes() -> bool:
 	for id in NOVAS:
-		var c: Criatura = Grupo.CENAS[id].instantiate()
+		var c: Criatura = Grupo.cena_de(id).instantiate()
 		var triangulos := 0
 		for malha: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
 			triangulos += malha.mesh.get_faces().size() / 3
@@ -347,7 +347,7 @@ func test_serpente_ferida_engole_coelho_e_se_cura() -> bool:
 	var jogador: Jogador = cena["jogador"]
 	jogador.invulneravel = true if "invulneravel" in jogador else false
 	var s := _criar(cena["arena"], "serpente", Vector3(0, 0, 5)) as Serpente
-	var coelho: Coelho = Grupo.CENAS["coelho"].instantiate()
+	var coelho: Coelho = Grupo.cena_de("coelho").instantiate()
 	coelho.position = Vector3(6, 0, 6)
 	cena["arena"].add_child(coelho)
 	await _avancar(0.3)
@@ -366,7 +366,7 @@ func test_serpente_ferida_engole_coelho_e_se_cura() -> bool:
 func test_golpe_faz_a_serpente_cuspir_o_coelho() -> bool:
 	var cena := await _preparar()
 	var s := _criar(cena["arena"], "serpente", Vector3(0, 0, 8)) as Serpente
-	var coelho: Coelho = Grupo.CENAS["coelho"].instantiate()
+	var coelho: Coelho = Grupo.cena_de("coelho").instantiate()
 	coelho.position = Vector3(1.5, 0, 9)
 	cena["arena"].add_child(coelho)
 	await _avancar(0.2)
@@ -439,7 +439,7 @@ func test_goblin_e_bruto_mudam_de_cara_e_nao_de_luta() -> bool:
 		for i: int in esperado["variantes"]:
 			var cena := await _preparar()
 			var jogador: Jogador = cena["jogador"]
-			var m: GoblinComum = Grupo.CENAS[id].instantiate()
+			var m: GoblinComum = Grupo.cena_de(id).instantiate()
 			m.position = Vector3(0.3, 0, 1.5)
 			m.variante = i
 			cena["arena"].add_child(m)
@@ -464,7 +464,7 @@ func test_vizinhos_de_grupo_nunca_saem_iguais() -> bool:
 	for id: String in ["goblin", "bruto"]:
 		var caras: Array[int] = []
 		for i in 4:
-			var m: GoblinComum = Grupo.CENAS[id].instantiate()
+			var m: GoblinComum = Grupo.cena_de(id).instantiate()
 			m.position = Vector3(3.0 * i, 0, 9)
 			cena["arena"].add_child(m)
 			ok = ok and (caras.is_empty() or caras[-1] != m.variante)

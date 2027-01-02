@@ -4,11 +4,16 @@ extends RefCounted
 
 const ACELERACAO := 8
 
+# test_alvorada_rotas.gd reaproveita tudo que não é do rei.
+var cena_da_regiao := "res://mundo/mundo.tscn"
+var fundo := Mundo.PONTO_CLAREIRA
+var malhas := ["res://mundo/terreno/navegacao_campos.res", "res://mundo/terreno/navegacao_floresta.res"]
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 func _preparar_mundo() -> Dictionary:
-	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	var mundo: Node3D = load(cena_da_regiao).instantiate()
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
@@ -19,7 +24,7 @@ func _preparar_mundo() -> Dictionary:
 	var mapa := jogador.get_world_3d().get_navigation_map()
 	for i in 300:
 		await _arvore().physics_frame
-		if NavigationServer3D.map_get_closest_point(mapa, Mundo.PONTO_CLAREIRA).distance_to(Mundo.PONTO_CLAREIRA) < 2.0:
+		if NavigationServer3D.map_get_closest_point(mapa, fundo).distance_to(fundo) < 2.0:
 			break
 	Engine.time_scale = ACELERACAO
 	Engine.physics_ticks_per_second = 60 * ACELERACAO
@@ -71,9 +76,9 @@ func test_malha_de_rotas_encosta_no_chao() -> bool:
 	var cena := await _preparar_mundo()
 	var espaco := (cena["jogador"] as Jogador).get_world_3d().direct_space_state
 	var ok := true
-	for nome in ["campos", "floresta"]:
+	for nome: String in malhas:
 		var altos := 0
-		var vertices := (load("res://mundo/terreno/navegacao_%s.res" % nome) as NavigationMesh).get_vertices()
+		var vertices := (load(nome) as NavigationMesh).get_vertices()
 		for v in vertices:
 			var toque := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(v + Vector3.UP * 0.2, v + Vector3.DOWN * 3.0, 1))
 			if toque and v.y - toque["position"].y > 0.15:
@@ -90,8 +95,8 @@ func test_malha_de_rotas_sem_aresta_disputada() -> bool:
 	var mapa: RID = cena["mapa"]
 	var celula := NavigationServer3D.map_get_cell_size(mapa) * NavigationServer3D.map_get_merge_rasterizer_cell_scale(mapa)
 	var ok := true
-	for nome in ["campos", "floresta"]:
-		var malha: NavigationMesh = load("res://mundo/terreno/navegacao_%s.res" % nome)
+	for nome: String in malhas:
+		var malha: NavigationMesh = load(nome)
 		var vertices := malha.get_vertices()
 		var usos := {}
 		for i in malha.get_polygon_count():
@@ -111,9 +116,9 @@ func test_malha_de_rotas_sem_aresta_disputada() -> bool:
 ## aonde se chega andando, e de trechos íngremes sorteados, e espera que cada um atravesse.
 func test_monstros_atravessam_os_piores_trechos() -> bool:
 	var cena := await _preparar_mundo()
-	var mundo: Mundo = cena["mundo"]
+	var mundo: Node3D = cena["mundo"]
 	var espaco := (cena["jogador"] as Jogador).get_world_3d().direct_space_state
-	var malha: NavigationMesh = load("res://mundo/terreno/navegacao_floresta.res")
+	var malha: NavigationMesh = load(malhas[-1])
 	var vertices := malha.get_vertices()
 	var trechos := [] # [desvio do chão, meio da aresta, inclinação]
 	for i in malha.get_polygon_count():
@@ -146,7 +151,7 @@ func test_monstros_atravessam_os_piores_trechos() -> bool:
 	return ok
 
 ## Monstros de Grupo voltando para a origem por cima de cada trecho, até haver "total" andando.
-func _soltar(mundo: Mundo, mapa: RID, trechos: Array, total: int, andando: Array[Monstro], usados: Array[Vector3]) -> void:
+func _soltar(mundo: Node3D, mapa: RID, trechos: Array, total: int, andando: Array[Monstro], usados: Array[Vector3]) -> void:
 	for trecho in trechos:
 		if andando.size() == total:
 			return
@@ -154,7 +159,7 @@ func _soltar(mundo: Mundo, mapa: RID, trechos: Array, total: int, andando: Array
 		if usados.any(func(p: Vector3) -> bool: return p.distance_to(meio) < 12.0):
 			continue
 		# No alto dos paredões há malha, mas ninguém chega lá.
-		var chegada := NavigationServer3D.map_get_path(mapa, Mundo.PONTO_CLAREIRA, meio, true)
+		var chegada := NavigationServer3D.map_get_path(mapa, fundo, meio, true)
 		if chegada.is_empty() or chegada[-1].distance_to(meio) > 0.5:
 			continue
 		for i in 8:

@@ -1,11 +1,17 @@
 extends RefCounted
 ## Por dentro das casas: a câmera cabe na sala e a guilda dá as missões.
 
+# Os testes que valem para qualquer cidade são reaproveitados por test_secondil_casas.gd.
+var cena_da_regiao := "res://mundo/mundo.tscn"
+var cidade := "Firstia"
+var arquivo := Firstia.DADOS
+var minimo_de_pontos := 41
+
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
 
 func _preparar_mundo() -> Dictionary:
-	var mundo: Node3D = load("res://mundo/mundo.tscn").instantiate()
+	var mundo: Node3D = load(cena_da_regiao).instantiate()
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	for i in 5:
@@ -17,8 +23,8 @@ func _destruir(no: Node) -> void:
 	await _arvore().process_frame
 	await _arvore().physics_frame
 
-func _predios() -> Array:
-	return JSON.parse_string(FileAccess.get_file_as_string(Firstia.DADOS))["predios"]
+func _predios(de := arquivo) -> Array:
+	return JSON.parse_string(FileAccess.get_file_as_string(de))["predios"]
 
 func test_camera_fica_dentro_da_sala_e_longe_do_heroi() -> bool:
 	# Entre a porta e o meio da sala: nunca fura parede nem forro, e quase nunca gruda.
@@ -30,7 +36,7 @@ func test_camera_fica_dentro_da_sala_e_longe_do_heroi() -> bool:
 	var pivo := jogador.find_child("CameraPivot", true, false) as Node3D
 	var tudo := true
 	for ficha: Dictionary in _predios():
-		if ficha.get("vitrine", false):
+		if ficha.get("vitrine", false) or not ficha.get("aberto", false):
 			continue
 		var casa := Construtor.lugar(ficha) * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0))
 		jogador.teletransportar(casa * Vector3(Construtor.x_da_porta(ficha) / 2.0, 0.05, 0.6))
@@ -93,7 +99,7 @@ func test_interior_so_aparece_com_a_porta_aberta_ou_o_heroi_dentro() -> bool:
 
 func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 	var usados := {}
-	for ficha: Dictionary in _predios():
+	for ficha: Dictionary in _predios(Firstia.DADOS) + _predios(Secondil.DADOS):
 		for ponto: Array in ficha.get("pontos", []):
 			var dados: Variant = Conversa.TEXTOS
 			for parte: String in ponto[0].split("/"):
@@ -102,7 +108,7 @@ func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 				print("    sem texto: ", ponto[0])
 				return false
 			usados[ponto[0]] = true
-		if not ficha.get("vitrine", false) and not usados.has("casas/" + ficha["nome"]):
+		if ficha.get("aberto", false) and not ficha.get("vitrine", false) and not usados.has("casas/" + ficha["nome"]):
 			print("    nada conta quem mora em ", ficha["nome"])
 			return false
 	return usados.size() == Conversa.TEXTOS.casas.size() + 1
@@ -110,7 +116,7 @@ func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 ## De algum lugar livre no chão o aviso tem de ser o de cada ponto e de cada morador das casas.
 func test_todo_ponto_e_morador_de_casa_se_alcanca_do_chao() -> bool:
 	var cena := await _preparar_mundo()
-	var firstia: Node3D = cena["mundo"].get_node("Firstia")
+	var firstia: Node3D = cena["mundo"].get_node(cidade)
 	var jogador: Jogador = cena["jogador"]
 	jogador.process_mode = Node.PROCESS_MODE_DISABLED
 	var interacao := Interacao.new()
@@ -160,7 +166,7 @@ func test_todo_ponto_e_morador_de_casa_se_alcanca_do_chao() -> bool:
 				tudo = false
 	interacao.free()
 	await _destruir(cena["mundo"])
-	return tudo and quantos > 40
+	return tudo and quantos >= minimo_de_pontos
 
 func test_guilda_apresenta_aceita_e_paga_uma_vez() -> bool:
 	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()

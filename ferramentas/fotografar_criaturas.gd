@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var jogador: Node = get_first_node_in_group("jogador")
 	for camada: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
 		camada.visible = false
-	var goblin: Node = cenas.CENAS["goblin"].instantiate()
+	var goblin: Node = cenas.cena_de("goblin").instantiate()
 	mundo.add_child(goblin)
 	var camera := Camera3D.new()
 	camera.fov = 36
@@ -34,7 +34,7 @@ func _initialize() -> void:
 	camera.make_current()
 	for id in ids:
 		var folha := Image.create(LADO.x * POSES.size(), LADO.y * 2, false, Image.FORMAT_RGBA8)
-		var criatura: Node = cenas.CENAS[id].instantiate()
+		var criatura: Node = cenas.cena_de(id).instantiate()
 		mundo.add_child(criatura)
 		for noite in 2:
 			root.get_node("Jogo").partida.relogio.segundos = 260.0 if noite == 0 else load("res://nucleo/relogio.gd").INICIO_NOITE + 60.0

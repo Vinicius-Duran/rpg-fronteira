@@ -74,7 +74,7 @@ const PERFIL := [
 ]
 ## Chão nivelado: x, z, raio plano, transição, altura somada ao que havia.
 const PLANOS := [
-	[Vector4(68, 112, 15, 9), 4.5], [Vector4(-66, 104, 10, 8), 0.0], [Vector4(0, 72, 11, 9), 0.0], [Vector4(62, 218, 12, 9), 1.5],
+	[Vector4(68, 112, 15, 22), 3.0], [Vector4(-66, 104, 10, 8), 0.0], [Vector4(0, 72, 11, 9), 0.0], [Vector4(62, 218, 12, 9), 1.5],
 	[Vector4(0, 278, 14, 10), 0.0], [Vector4(-24, 296, 6, 6), 2.5], [Vector4(-30, 44, 7, 8), 3.5], [Vector4(-4, -72, 8, 8), 0.0],
 ]
 

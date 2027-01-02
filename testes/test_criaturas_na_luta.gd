@@ -32,7 +32,7 @@ func _preparar(arma: String, id: String, distancia: float) -> Criatura:
 	_jogador.teletransportar(Vector3(0.0, 0.05, 8.5))
 	_jogador._visual.basis = Basis()
 	await _tique(20) # a navegação da arena entra no mapa
-	var c: Criatura = Grupo.CENAS[id].instantiate()
+	var c: Criatura = Grupo.cena_de(id).instantiate()
 	c.position = Vector3(0.0, 0.05, 8.5 - distancia)
 	_arena.add_child(c)
 	await _tique(20)
