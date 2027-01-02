@@ -320,8 +320,8 @@ def raio_no_corpo(malha):
     return achar
 
 
-def assentar(esq, malha, ate):
-    """Nenhum quadro entra no chão: mede a pele do corpo já em pose e sobe o que afundou."""
+def assentar(esq, malha, ate, fora=()):
+    """Nenhum quadro entra no chão, salvo nos clipes de `fora`: mede a pele do corpo já em pose e sobe o que afundou."""
     usados = sorted({i for f in malha.f[:ate] for i in f})
     v = np.c_[np.array([malha.v[i] for i in usados]), np.ones(len(usados))]
     w = np.zeros((len(usados), len(esq.nomes)))
@@ -331,7 +331,7 @@ def assentar(esq, malha, ate):
     w /= w.sum(1)[:, None]
     antes = [np.array(r.inverted()) for r in esq.repouso]
     for clipe, poses in esq.clipes.items():
-        for p in poses:
+        for p in poses if clipe not in fora else ():
             linha = np.array([(np.array(g) @ a)[2] for g, a in zip(p.g, antes)])
             # Morto, a orelha e um dedo podem afundar: o que pousa é o corpo.
             baixo = np.percentile(((w @ linha) * v).sum(1), 6 if clipe == MORTE else 0)

@@ -40,7 +40,11 @@ func _initialize() -> void:
 			root.get_node("Jogo").partida.relogio.segundos = 260.0 if noite == 0 else load("res://nucleo/relogio.gd").INICIO_NOITE + 60.0
 			for i in POSES.size():
 				var pose: Array = POSES[i]
+				if i == 1 and criatura._anim.has_animation("Planta"):
+					pose = ["Planta", 0.5, 0.3] # a mantis disfarçada diz mais que a corrida
 				_posar(criatura, _chao(0.15, 0.5), pose[2], pose[0], pose[1])
+				if criatura._anim.has_animation("Planta"):
+					criatura._acender(float(i != 1), 1.0)
 				var alvo := _chao(0.1, 0.0) + Vector3.UP * 0.8
 				camera.global_position = alvo + Vector3(0.3, 0.9, 5.6)
 				camera.look_at(alvo)

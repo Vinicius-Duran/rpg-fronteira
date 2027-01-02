@@ -1,7 +1,7 @@
 extends RefCounted
 ## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
 
-const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre", "slime_verde"]
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre", "slime_verde", "mantis"]
 
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -49,6 +49,8 @@ func test_cada_uma_persegue_avisa_acerta_apanha_e_morre() -> bool:
 		var c := _criar(cena["arena"], id, Vector3(0, 0, 6))
 		if c is Packhound:
 			c.ja_uivou = true
+		if c is Mantis:
+			c.estado = "perseguindo"
 		var correu := await _ate(func() -> bool: return c._anim.current_animation == "Running_A", 2.0)
 		var avisou := await _ate(func() -> bool: return c._anim.current_animation == "Block", 4.0)
 		var vida := jogador.vida
@@ -71,6 +73,8 @@ func test_sair_do_lugar_depois_do_lampejo_livra_do_golpe() -> bool:
 		var c := _criar(cena["arena"], id, Vector3(0, 0, 1.7))
 		if c is Packhound:
 			c.ja_uivou = true
+		if c is Mantis:
+			c.estado = "perseguindo"
 		c.rotation.y = PI
 		var lampejo := func() -> bool: return c.estado == "preparando" and c._tempo_estado >= float(c._dados["preparacao"]) - 0.3
 		var preparou := await _ate(lampejo, 4.0)
@@ -318,3 +322,22 @@ func test_slime_sem_corte_nao_se_divide() -> bool:
 	var inteiro := _slimes(cena["arena"]).is_empty()
 	await _destruir(cena["arena"])
 	return inteiro
+
+func test_mantis_finge_ser_planta_ate_chegarem_perto() -> bool:
+	for como: String in ["perto", "golpe"]:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		var c := _criar(cena["arena"], "mantis", Vector3(0, 0, 7)) as Mantis
+		await _avancar(1.0)
+		var fingiu := c.disfarcada() and c._anim.current_animation == "Planta" and c._olhos.albedo_color.a == 0.0 # já dentro da percepção dos outros
+		if como == "perto":
+			jogador.global_position = Vector3(0, 0, 3.6)
+		else:
+			c.receber_golpe(5, jogador, true)
+		var saltou := await _ate(func() -> bool: return c._anim.current_animation == "Desperta" and c._olhos.albedo_color.a == 1.0, 0.5)
+		var atacou := await _ate(func() -> bool: return c.estado == "preparando", 4.0)
+		await _destruir(cena["arena"])
+		if not (fingiu and saltou and atacou):
+			print(como, [fingiu, saltou, atacou])
+			return false
+	return true

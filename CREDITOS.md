@@ -53,6 +53,7 @@ trapos do redcap; pelagem, crina, presas e cauda dos lobos são deste projeto).
 | `modelos/criaturas/pantera.glb` | corpo, pintura e golpes feitos neste projeto (`ferramentas/criaturas/felino.py`) | do projeto |
 | `modelos/criaturas/tigre.glb` | corpo, pintura e golpes feitos neste projeto (`ferramentas/criaturas/felino.py`) | do projeto |
 | `modelos/criaturas/slime_verde.glb` | corpo, entulho, pintura e movimento feitos neste projeto (`ferramentas/criaturas/slime_verde.py`) | do projeto |
+| `modelos/criaturas/mantis.glb` | corpo, pintura e movimento feitos neste projeto (`ferramentas/criaturas/mantis.py`) | do projeto |
 | movimento de correr, andar, apanhar e morrer de todos os quadrúpedes | Husky, por Quaternius (https://poly.pizza/m/wcWiuEqwzq) | CC0 |
 
 ## Sons e músicas

@@ -6,7 +6,7 @@ BLENDER="${BLENDER:-D:/dev/rpg-fronteira/.ferramentas/blender/blender-4.5.18-win
 ORIGEM="${ORIGEM:-D:/dev/rpg-fronteira/.ferramentas/modelos-baixados/parte-3}"
 mkdir -p modelos/criaturas
 AQUI="$(cygpath -m "$PWD" 2>/dev/null || pwd)"
-[ $# -gt 0 ] || set -- redcap lobo_jovem packhound javali pantera tigre slime_verde
+[ $# -gt 0 ] || set -- redcap lobo_jovem packhound javali pantera tigre slime_verde mantis
 for q in "$@"; do
 	case $q in lobo_jovem|packhound) s=quadrupede.py ;; pantera|tigre) s=felino.py ;; *) s=$q.py ;; esac
 	"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python "$AQUI/ferramentas/criaturas/$s" -- "$ORIGEM" "$AQUI/modelos/criaturas" "$q" 2>&1 | grep -E "PRONTO|PASSADA|Error|error|line [0-9]|assert"

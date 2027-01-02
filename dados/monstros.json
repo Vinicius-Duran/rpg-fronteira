@@ -275,5 +275,20 @@
 		"avanco": 0.5,
 		"interrompivel": true,
 		"passadas": {"Running_A": 1.2}
+	},
+	"mantis": {
+		"nome": "Mimic Mantis",
+		"vida": 110,
+		"dano": 26,
+		"xp": 48,
+		"ouro": 10,
+		"velocidade": 4.0,
+		"alcance": 2.5,
+		"preparacao": 0.7,
+		"intervalo": 1.4,
+		"avanco": 0.9,
+		"interrompivel": true,
+		"passadas": {"Running_A": 2.93, "Walking_A": 1.12},
+		"disfarce": {"perto": 4.0}
 	}
 }
