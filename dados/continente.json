@@ -25,6 +25,7 @@
 			"locais": ["borda", "fundo", "clareira"],
 			"monstros": ["Vorpal Bunny", "Goblin", "Goblin Berserker", "Redcap Goblin", "Packhound", "Executor Panther", "Twinhead Tiger", "Mimic Mantis", "Blue Bunny-Eating Serpent", "Lobo Jovem", "Javali Selvagem", "Slime Verde"],
 			"chefe": "", "chefe_texto": "Nenhum fixo. À noite, algo enorme ronda.",
+			"subareas": ["Floresta da Alvorada"],
 			"texto": "Mata fechada entre Firstia e Secondil. Nela tudo caça e tudo é caçado."
 		},
 		{
@@ -41,6 +42,7 @@
 			"area": [[0.72, 0.465, 0.04], [0.69, 0.525, 0.042], [0.715, 0.585, 0.042]],
 			"monstros": ["Mud Frog", "Toxic Eagle", "Armored Larva", "Sapo Venenoso Gigante", "Cobra de Pântano", "Golem de Lama", "Mosquito Parasita", "Zumbi do Lodo"],
 			"chefe": "Mud Digger",
+			"subareas": ["Pântano dos Sussurros"],
 			"texto": "Areia em cima, lama embaixo. Correr ali não adianta."
 		},
 		{
@@ -57,6 +59,7 @@
 			"area": [[0.675, 0.34, 0.028]],
 			"monstros": [],
 			"chefe": "Wezaemon", "chefe_texto": "Wezaemon, só na lua cheia",
+			"mecanica": "Só aparece na lua cheia.",
 			"texto": "Uma parede da gruta que para de brilhar, e flores do outro lado."
 		},
 		{
@@ -65,6 +68,7 @@
 			"area": [[0.52, 0.235, 0.04], [0.48, 0.21, 0.046], [0.445, 0.215, 0.035]],
 			"monstros": ["Wyvern Zombie", "General Dullahan", "Esqueleto Guerreiro", "Esqueleto Arqueiro", "Espectro", "Morcego Vampiro", "Carniçal"],
 			"chefe": "Humming Lich",
+			"subareas": ["Vale dos Ossos"], "subchefe": "Dullahan",
 			"texto": "Um corte na montanha onde os mortos de uma guerra esquecida não descansam."
 		},
 		{
@@ -81,6 +85,7 @@
 			"area": [[0.385, 0.125, 0.035], [0.345, 0.145, 0.035]],
 			"monstros": ["Salamandra de Fogo", "Golem de Obsidiana", "Diabrete de Cinza", "Cão Infernal", "Besouro de Magma"],
 			"chefe": "Golem de Magma Antigo",
+			"mecanica": "A arena enche de lava.",
 			"texto": "O vulcão de Eighthold dorme. As terras em volta dele, não."
 		},
 		{
@@ -97,6 +102,7 @@
 			"area": [[0.225, 0.2, 0.042], [0.19, 0.13, 0.04]],
 			"monstros": ["Armadura Viva", "Gárgula de Mana", "Espírito Arcano", "Cão de Cristal", "Feiticeiro Corrompido"],
 			"chefe": "Arcane Sentinel",
+			"mecanica": "Alterna escudos elementais.",
 			"texto": "Pedras que caíram do céu e continuam acesas. Eleventar foi erguida para vigiá-las."
 		},
 		{
@@ -113,6 +119,7 @@
 			"area": [[0.575, 0.465, 0.038], [0.54, 0.455, 0.036]],
 			"monstros": ["Golem de Pedra", "Harpia", "Escorpião de Rocha", "Wyvern Menor", "Morcego de Caverna"],
 			"chefe": "Escorpião de Cristal",
+			"subareas": ["Desfiladeiro de Cristal"], "mecanica": "Reflete magia e cede a impacto.",
 			"texto": "Dizem que há ouro no fundo da cratera. Ninguém voltou para dizer quanto."
 		},
 		{
@@ -144,7 +151,7 @@
 			"liga": ["thirdrema", "sixenveldt"], "bioma": "ferro", "nivel": [20, 30], "pos": [0.687, 0.674],
 			"area": [[0.642, 0.575, 0.034], [0.618, 0.63, 0.042], [0.605, 0.68, 0.03]],
 			"monstros": ["Suppression Drone"],
-			"chefe": "Livestide Lake Serpent",
+			"chefe": "Livestide Lake Serpent", "chefe_em": "tearlight_lake", "chefe_texto": "Nenhum à vista. Algo grande deixou rastros.",
 			"texto": "Restos de uma era que sabia fazer máquinas andarem sozinhas. Algumas ainda andam."
 		},
 		{
@@ -161,6 +168,7 @@
 			"area": [[0.57, 0.79, 0.04], [0.53, 0.84, 0.045]],
 			"monstros": ["Louva-a-Deus Gigante", "Planta Carnívora", "Macaco Guerreiro", "Pantera Sombria", "Abelha Rainha Menor"],
 			"chefe": "Elder Treant",
+			"mecanica": "Prende com raízes e se cura se não houver fogo.",
 			"texto": "As árvores aqui são mais velhas que as cidades, e algumas andam."
 		},
 		{
@@ -177,6 +185,7 @@
 			"area": [[0.43, 0.85, 0.04], [0.385, 0.865, 0.042], [0.345, 0.85, 0.034]],
 			"monstros": ["Cavaleiro Caído", "Besta de Guerra", "Golem de Ferro Enferrujado", "Espectro de Batalha", "Wyvern de Trovão"],
 			"chefe": "Death Knight",
+			"mecanica": "Apara e contra-ataca, em duas fases.",
 			"texto": "Espadas fincadas até o horizonte. Nem todos os donos foram embora."
 		},
 		{
@@ -185,6 +194,7 @@
 			"area": [[0.41, 0.645, 0.036], [0.37, 0.65, 0.042], [0.34, 0.645, 0.03]],
 			"monstros": ["Demônio Menor", "Caçador das Sombras", "Morcego Abissal", "Quimera", "Cavaleiro do Vazio"],
 			"chefe": "Abyssal Chimera",
+			"mecanica": "Três cabeças independentes.",
 			"texto": "Uma rachadura que a luz não alcança. O que mora nela sobe à noite."
 		},
 		{
@@ -193,6 +203,7 @@
 			"area": [[0.24, 0.815, 0.04], [0.205, 0.735, 0.042], [0.165, 0.64, 0.034]],
 			"monstros": ["Caranguejo Blindado", "Sereia Guerreira", "Tubarão de Recife", "Esqueleto Pirata", "Elemental de Água"],
 			"chefe": "Caranguejo-Rei",
+			"mecanica": "Quebra escudo e é fraco pelos lados.",
 			"texto": "Praia de cascos partidos. Aqui a tempestade não passa, ela mora."
 		},
 		{

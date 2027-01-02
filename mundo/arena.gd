@@ -33,6 +33,7 @@ func _ready() -> void:
 	regiao.navigation_mesh = malha
 	add_child(regiao)
 	_hud.vincular(get_tree().get_first_node_in_group("jogador"))
+	add_to_group("arena") # ver Tela.pode_abrir
 	# Só quando a arena é a cena de verdade em jogo (run/main_scene, ou o jogo exportado) — nunca
 	# quando um teste instancia a cena na mão (ver testes/test_golpes.gd, test_jogador.gd,
 	# test_habilidades.gd): um goblin extra perseguindo o jogador sem ninguém chamar `paralisar()`

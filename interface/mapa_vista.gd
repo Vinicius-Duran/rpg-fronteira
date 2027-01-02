@@ -4,6 +4,7 @@ extends Control
 
 const APROXIMACAO_MAXIMA := 3.5
 const PASSO_DA_RODA := 1.2
+const ARRASTO_MINIMO := 6.0 # antes disso é clique de mão trêmula
 const MAXIMO_ABERTOS := 96 # igual ao do shader
 
 var proporcao: float = 1.6
@@ -25,6 +26,7 @@ var _frente := Control.new()
 var _aproximacao: float = 1.0
 var _centro := Vector2(0.5, 0.5)
 var _arrastando: bool = false
+var _arrasto: float = 0.0 # quanto o mouse andou desde que apertou
 var _tempo: float = 0.0
 
 
@@ -76,6 +78,7 @@ func marcar(marca: MarcaMapa) -> MarcaMapa:
 	_marcas.add_child(marca)
 	marca.focus_entered.connect(_mostrar.bind(marca))
 	marca.pressed.connect(aproximar_em.bind(marca))
+	marca.mouse_filter = Control.MOUSE_FILTER_PASS # a roda e o arraste em cima de um nome também valem
 	return marca
 
 
@@ -148,9 +151,28 @@ func aproximar_em(marca: MarcaMapa) -> void:
 	_arrumar()
 
 
-## Andando pelo teclado com o mapa aproximado, o lugar escolhido nunca fica fora da vista.
+## Cada tecla leva ao lugar mais perto naquele quarto da tela. A escolha automática do Godot mede pelas
+## bordas dos nomes, e deixava lugares aonde nenhuma tecla levava.
+func ligar_vizinhas() -> void:
+	var todas: Array = marcas().filter(func(m: MarcaMapa) -> bool: return m.focus_mode != Control.FOCUS_NONE)
+	var lados := {SIDE_LEFT: Vector2.LEFT, SIDE_TOP: Vector2.UP, SIDE_RIGHT: Vector2.RIGHT, SIDE_BOTTOM: Vector2.DOWN}
+	for marca: MarcaMapa in todas:
+		for lado: Side in lados:
+			var melhor: MarcaMapa = null
+			var menor := INF
+			for outra: MarcaMapa in todas:
+				var ate := (outra.uv - marca.uv) * Vector2(proporcao, 1.0)
+				var frente := ate.dot(lados[lado])
+				if outra != marca and frente >= absf(ate.cross(lados[lado])) and ate.length() < menor:
+					menor = ate.length()
+					melhor = outra
+			marca.set_focus_neighbor(lado, marca.get_path_to(melhor) if melhor else NodePath("."))
+
+
+## Andando pelo teclado com o mapa aproximado, o lugar escolhido nunca fica fora da vista. Com o mouse em cima
+## dele o mapa não se mexe: fugiria de baixo do ponteiro.
 func _mostrar(marca: MarcaMapa) -> void:
-	if size.x > 120.0 and size.y > 120.0 and not Rect2(Vector2.ZERO, size).grow(-60.0).has_point(na_tela(marca.uv)):
+	if not marca.is_hovered() and size.x > 120.0 and size.y > 120.0 and not Rect2(Vector2.ZERO, size).grow(-60.0).has_point(na_tela(marca.uv)):
 		_centro = marca.uv
 	_arrumar()
 
@@ -159,10 +181,19 @@ func _gui_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseButton:
 		if evento.button_index == MOUSE_BUTTON_LEFT:
 			_arrastando = evento.pressed
+			_arrasto = 0.0
 		elif evento.pressed and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var vezes := PASSO_DA_RODA if evento.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / PASSO_DA_RODA
 			mudar_aproximacao(_aproximacao * vezes, evento.position)
 	elif evento is InputEventMouseMotion and _arrastando:
+		_arrasto += evento.relative.length()
+		if _arrasto < ARRASTO_MINIMO:
+			return
+		# Arrastar a partir de um nome não é clicar nele: desligar e religar o botão esquece o aperto.
+		var marca := get_viewport().gui_get_focus_owner() as MarcaMapa
+		if marca:
+			marca.disabled = true
+			marca.disabled = false
 		_centro -= evento.relative / _pintura.size
 		_arrumar()
 

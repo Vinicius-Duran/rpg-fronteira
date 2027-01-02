@@ -61,6 +61,7 @@ func mostrar(regiao: bool) -> void:
 	else:
 		_montar_continente()
 	vista._arrumar()
+	vista.ligar_vizinhas()
 	_focar_onde_estou()
 
 
@@ -253,6 +254,9 @@ func _mostrar_detalhe(marca: MarcaMapa) -> void:
 		if not d.monstros.is_empty():
 			_campo(_textos.monstros, ", ".join(d.monstros))
 		var chefe: String = d.get("chefe_texto", d.chefe)
+		# O chefe que mora numa área secreta só ganha nome depois que ela é achada.
+		if d.has("chefe_em") and aberta(_lugar(d.chefe_em)):
+			chefe = d.chefe
 		if chefe != "":
 			_campo(_textos.chefe, chefe)
 
@@ -298,3 +302,6 @@ func _input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed("arvore"):
 		get_viewport().set_input_as_handled()
 		trocar_por("res://interface/arvore.tscn")
+	elif evento.is_action_pressed("ficha"):
+		get_viewport().set_input_as_handled()
+		trocar_por("res://interface/ficha.tscn")

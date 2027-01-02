@@ -170,7 +170,7 @@ func _pode_sair() -> bool:
 
 
 func _input(evento: InputEvent) -> void:
-	for par: Array in [["pausa", ""], ["ficha", ""], ["arvore", "res://interface/arvore.tscn"], ["inventario", "res://interface/inventario.tscn"]]:
+	for par: Array in [["pausa", ""], ["ficha", ""], ["arvore", "res://interface/arvore.tscn"], ["inventario", "res://interface/inventario.tscn"], ["mapa", "res://interface/mapa.tscn"]]:
 		if evento.is_action_pressed(par[0]):
 			get_viewport().set_input_as_handled()
 			if _pode_sair():

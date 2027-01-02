@@ -249,3 +249,166 @@ func test_tab_troca_e_aproximar_nao_sai_da_pintura() -> bool:
 	var cobre := canto.x <= 0.5 and canto.y <= 0.5 and fim.x >= tela.vista.size.x - 0.5 and fim.y >= tela.vista.size.y - 0.5
 	tela.fechar()
 	return trocou and cobre
+
+
+func _mouse(onde: Vector2, anda := Vector2.ZERO) -> void:
+	var evento := InputEventMouseMotion.new()
+	evento.position = onde
+	evento.global_position = onde
+	evento.relative = anda
+	_arvore().root.push_input(evento, true)
+
+
+func _botao(onde: Vector2, apertado: bool, qual := MOUSE_BUTTON_LEFT) -> void:
+	var evento := InputEventMouseButton.new()
+	evento.position = onde
+	evento.global_position = onde
+	evento.button_index = qual
+	evento.pressed = apertado
+	_arvore().root.push_input(evento, true)
+
+
+func _com_zoom(vista: VistaMapa, centro: Vector2) -> void:
+	vista.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	vista.size = Vector2(1296, 861)
+	vista._aproximacao = 2.2
+	vista._centro = centro
+	vista._arrumar()
+
+
+## Lugares na beira da vista, onde o teclado recentralizaria, e o ponto da janela em que o mouse os toca.
+func _na_beira(vista: VistaMapa) -> Array:
+	var saida := []
+	for m: MarcaMapa in vista.marcas():
+		var c := vista.na_tela(m.uv)
+		if m.focus_mode != Control.FOCUS_NONE and not m.has_focus() and Rect2(Vector2.ZERO, vista.size).grow(-4.0).has_point(c) and not Rect2(Vector2.ZERO, vista.size).grow(-60.0).has_point(c):
+			saida.append([m, vista.get_global_transform() * c])
+	return saida
+
+
+func test_mouse_com_zoom_nao_puxa_o_mapa() -> bool:
+	_partida(_tudo())
+	var tela := await _abrir(false)
+	var vista := tela.vista
+	var ok := true
+	var provas := 0
+	for centro: Vector2 in [Vector2(0.35, 0.4), Vector2(0.5, 0.6), Vector2(0.65, 0.45), Vector2(0.4, 0.5), Vector2(0.6, 0.6)]:
+		_com_zoom(vista, centro)
+		await _arvore().process_frame
+		for par: Array in _na_beira(vista):
+			_com_zoom(vista, centro)
+			var marca: MarcaMapa = par[0]
+			var antes := vista._pintura.position
+			_mouse(par[1] - Vector2(2, 0), Vector2(3, 0))
+			_mouse(par[1], Vector2(2, 0))
+			if not marca.has_focus(): # outro nome por cima
+				continue
+			provas += 1
+			ok = ok and vista._pintura.position.is_equal_approx(antes)
+			# Pelo teclado, sem o mouse em cima, o mapa vai até o lugar.
+			_mouse(Vector2(-50, -50), Vector2(-5, 0))
+			marca.release_focus()
+			marca.grab_focus()
+			ok = ok and not vista._pintura.position.is_equal_approx(antes)
+	tela.fechar()
+	if provas < 3:
+		print("  só %d lugares na beira" % provas)
+	return ok and provas >= 3
+
+
+func test_arrastar_em_cima_de_um_nome_move_o_mapa() -> bool:
+	_partida(_tudo())
+	var tela := await _abrir(false)
+	var vista := tela.vista
+	_com_zoom(vista, Vector2(0.5, 0.6))
+	await _arvore().process_frame
+	var onde: Vector2 = _na_beira(vista)[0][1]
+	_mouse(onde, Vector2(1, 0))
+	var antes := vista._pintura.position
+	_botao(onde, true)
+	for i in 4:
+		onde += Vector2(10, 5)
+		_mouse(onde, Vector2(10, 5))
+	_botao(onde, false)
+	var moveu := (vista._pintura.position - antes).distance_to(Vector2(40, 20)) < 0.1
+	var sem_clique := is_equal_approx(vista._aproximacao, 2.2)
+	# Clique parado ainda aproxima ou afasta, e a roda vale em cima do nome.
+	_botao(onde, true, MOUSE_BUTTON_WHEEL_UP)
+	var rodou := vista._aproximacao > 2.3
+	_botao(onde, true)
+	_botao(onde, false)
+	var clicou := is_equal_approx(vista._aproximacao, 1.0)
+	tela.fechar()
+	if not (moveu and sem_clique and rodou and clicou):
+		print("  moveu, sem_clique, rodou, clicou: ", [moveu, sem_clique, rodou, clicou])
+	return moveu and sem_clique and rodou and clicou
+
+
+func test_teclado_chega_a_todo_lugar() -> bool:
+	var ok := true
+	for descobertos: Array in [[], ["firstia"], _tudo()]:
+		for regiao in [false, true]:
+			_partida(descobertos)
+			var tela := await _abrir(regiao)
+			var todas := tela.vista.marcas().filter(func(m: MarcaMapa) -> bool: return m.focus_mode != Control.FOCUS_NONE)
+			for inicio: MarcaMapa in todas:
+				var vistas: Array = [inicio]
+				for m: MarcaMapa in vistas: # cresce enquanto anda
+					for lado: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+						var outra := m.find_valid_focus_neighbor(lado)
+						if outra and not outra in vistas:
+							vistas.append(outra)
+				if vistas.size() != todas.size():
+					print("  de ", inicio.nome, " não se chega a ", todas.filter(func(m: MarcaMapa) -> bool: return not m in vistas).map(func(m: MarcaMapa) -> String: return m.nome))
+					ok = false
+			tela.fechar()
+	return ok
+
+
+func test_na_arena_o_mapa_nao_abre() -> bool:
+	_partida(["firstia"])
+	await _arvore().process_frame
+	var arena: Node3D = load("res://mundo/arena.tscn").instantiate()
+	_arvore().root.add_child(arena)
+	var direto := Tela.abrir_cena("res://interface/mapa.tscn")
+	var inventario := Tela.abrir_cena("res://interface/inventario.tscn")
+	inventario._input(_tecla("mapa"))
+	var ficou := Jogo.tela_aberta and not inventario.is_queued_for_deletion()
+	inventario.fechar()
+	arena.free()
+	await _arvore().process_frame
+	return direto == null and ficou
+
+
+func test_telas_trocam_entre_si() -> bool:
+	_partida(["firstia"])
+	var ok := true
+	var cenas := {"inventario": "", "arvore": "", "ficha": "", "mapa": ""}
+	for de: String in cenas:
+		for para: String in cenas:
+			if de == para:
+				continue
+			await _arvore().process_frame
+			var tela := Tela.abrir_cena("res://interface/%s.tscn" % de)
+			tela._input(_tecla(para))
+			var nova := _arvore().root.get_child(-1) as Tela
+			if nova == null or nova.scene_file_path != "res://interface/%s.tscn" % para:
+				print("  de ", de, " não se vai a ", para)
+				ok = false
+			if Jogo.tela_aberta and nova:
+				nova.fechar()
+	await _arvore().process_frame
+	return ok
+
+
+func test_chefe_do_lago_fica_em_segredo() -> bool:
+	var ok := true
+	for achou in [false, true]:
+		_partida(["ruina_ferro_divindade"] + (["tearlight_lake"] if achou else []))
+		var tela := await _abrir(false)
+		for m: MarcaMapa in tela.vista.marcas():
+			if m.dados.get("id", "") == "ruina_ferro_divindade":
+				m.grab_focus()
+				ok = ok and ("Livestide Lake Serpent" in _texto(tela)) == achou
+		tela.fechar()
+	return ok
