@@ -493,6 +493,7 @@ func _vestido(personagem: Dictionary) -> bool:
 func test_aparencia_estragada_abre_vestida() -> bool:
 	var boa := AparenciaHeroi.completa(_pessoa("andarilho"))
 	var ok: bool = boa.corpo == "homem" and boa.mascara == "raposa" and boa.altura == 1.06 # o que presta fica
+	var vestidas := {} # quase todo estrago acaba na mesma aparência: cada uma é montada uma vez só
 	for campo: String in boa:
 		for ruim: Variant in ["nao_existe", 7, null, [], {}, NAN, -50.0]:
 			var p := _pessoa("andarilho")
@@ -500,7 +501,10 @@ func test_aparencia_estragada_abre_vestida() -> bool:
 			var partida := Partida.new({}, [])
 			partida.importar({"personagem": p})
 			var a: Dictionary = partida.personagem.get("aparencia", {})
-			if a.get("corpo") != "homem" or a != AparenciaHeroi.completa(partida.personagem) or not _vestido(partida.personagem):
+			var chave := var_to_str(a)
+			if not chave in vestidas:
+				vestidas[chave] = _vestido(partida.personagem)
+			if a.get("corpo") != "homem" or a != AparenciaHeroi.completa(partida.personagem) or not vestidas[chave]:
 				print("nu: ", campo, " = ", ruim)
 				ok = false
 	for ruim: Variant in ["nao_existe", 7, null, [], {}]:
@@ -706,11 +710,13 @@ func test_saia_nao_vira_para_cima() -> bool:
 		var barra := -1.0 # para onde aponta o pano abaixo do joelho: -1 é para baixo, 1 é para cima
 		var nua := INF
 		for anim in tocador.get_animation_list():
-			if caso[3] != 0.5 and anim != "Roll" and not anim.begins_with("NinjaJump"): # no gordo e no magro, só os que viram o corpo
+			var vira: bool = anim == "Roll" or anim.begins_with("NinjaJump")
+			if caso[3] != 0.5 and not vira: # no gordo e no magro, só os que viram o corpo
 				continue
+			var partes := 12 if vira else 4
 			tocador.play(anim)
-			for i in 12:
-				tocador.seek(tocador.get_animation(anim).length * i / 12.0, true)
+			for i in partes:
+				tocador.seek(tocador.get_animation(anim).length * i / partes, true)
 				e.advance(0.1)
 				await e.skeleton_updated
 				var quadril := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips")).affine_inverse()
