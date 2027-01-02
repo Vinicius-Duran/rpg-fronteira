@@ -304,10 +304,13 @@ func test_cada_raca_mostra_os_proprios_tracos() -> bool:
 		p["raca"] = r
 		var heroi := AparenciaHeroi.corpo(p)
 		var nomes: Array = _esqueleto(heroi).find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> String: return String(m.name).get_slice("__", 0))
-		for traco: String in ["orelhas_longas", "orelhas_fera", "cauda", "chifres"]:
-			ok = ok and (traco in nomes) == (traco in Personagem.raca(p).tracos)
+		var tracos: Array = Personagem.raca(p).tracos
+		ok = ok and (r == "humano" or not tracos.is_empty()) # só o humano não tem nada de seu
+		for traco: String in ["orelhas_longas", "orelhas_fera", "cauda", "chifres", "presas"]:
+			ok = ok and (traco in nomes) == (traco in tracos)
 		var rosto: MeshInstance3D = _esqueleto(heroi).get_node("Cabeca/rosto")
-		ok = ok and (rosto.get_surface_override_material(0).get_shader_parameter("escamas") != null) == (r == "draconiano")
+		var pintado := tracos.any(func(t: String) -> bool: return t in AparenciaHeroi.COUROS)
+		ok = ok and (rosto.get_surface_override_material(0).get_shader_parameter("escamas") != null) == pintado
 		heroi.free()
 	return ok
 
@@ -410,3 +413,166 @@ func test_peso_e_musculos_mudam_so_a_malha() -> bool:
 		alturas.append(e.get_bone_global_rest(e.find_bone("J_Bip_C_Head")).origin.y)
 		heroi.free()
 	return larguras[1] > larguras[0] * 1.2 and is_equal_approx(alturas[0], alturas[1])
+
+
+func test_corpo_escolhido_antes_da_raca_fica() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	await _arvore().process_frame
+	var corpo: Seletor = criacao._conteudo.find_children("*", "Seletor", true, false)[0]
+	corpo.grab_focus()
+	await _tecla(KEY_D)
+	var ok: bool = criacao.personagem.aparencia.corpo == "mulher"
+	for b: Button in criacao._cartoes.duplicate():
+		b.grab_focus() # só olhar
+		ok = ok and criacao._vista.aparencia.corpo == "mulher" and _esqueleto(criacao._heroi).get_meta("corpo") == "mulher"
+	for r: String in ["anao", "elfo", "meio_gigante"]:
+		ok = ok and _apertar(criacao, Personagem.DADOS.racas[r].nome)
+		ok = ok and criacao.personagem.raca == r and criacao.personagem.aparencia.corpo == "mulher" and criacao.personagem.aparencia.barba == ""
+	criacao.free()
+	return ok
+
+
+## Corpo, roupa e cabeça no lugar: nada do que a aparência pede ficou sem malha.
+func _vestido(personagem: Dictionary) -> bool:
+	var heroi := AparenciaHeroi.corpo(personagem)
+	var e := _esqueleto(heroi)
+	var nomes := e.find_children("*", "MeshInstance3D", false, false).filter(func(m: MeshInstance3D) -> bool: return m.visible).map(func(m: Node) -> String: return String(m.name))
+	var ok := "pele" in nomes and e.has_node("Cabeca/rosto")
+	for lugar in ["cima_", "baixo_", "calcado_"]:
+		ok = ok and nomes.any(func(n: String) -> bool: return n.begins_with(lugar))
+	heroi.free()
+	return ok
+
+
+func test_aparencia_estragada_abre_vestida() -> bool:
+	var boa := AparenciaHeroi.completa(_pessoa("andarilho"))
+	var ok: bool = boa.corpo == "homem" and boa.mascara == "raposa" and boa.altura == 1.06 # o que presta fica
+	for campo: String in boa:
+		for ruim: Variant in ["nao_existe", 7, null, [], {}, NAN, -50.0]:
+			var p := _pessoa("andarilho")
+			p.aparencia = boa.merged({campo: ruim}, true)
+			var partida := Partida.new({}, [])
+			partida.importar({"personagem": p})
+			var a: Dictionary = partida.personagem.get("aparencia", {})
+			if a.get("corpo") != "homem" or a != AparenciaHeroi.completa(partida.personagem) or not _vestido(partida.personagem):
+				print("nu: ", campo, " = ", ruim)
+				ok = false
+	for ruim: Variant in ["nao_existe", 7, null, [], {}]:
+		var p := _pessoa("andarilho")
+		p.raca = ruim
+		ok = ok and Personagem.valido(p) and _vestido(p)
+	for cima: String in Personagem.DADOS.aparencia.so_mulher:
+		var p := _pessoa("andarilho")
+		p.aparencia.merge({"corpo": "homem", "cima": cima}, true)
+		ok = ok and _vestido(p)
+	return ok
+
+
+func test_heroi_mais_alto_cabe_em_todo_quadro() -> bool:
+	var ok := true
+	var antes := 0.0
+	for altura: float in [0.78, 1.0, 1.16, 1.2]:
+		var p := _pessoa("andarilho")
+		p.raca = "draconiano"
+		p.aparencia.merge({"altura": altura, "mascara": "cervo"}, true)
+		var heroi := AparenciaHeroi.corpo(p)
+		var topo := AparenciaHeroi.topo(heroi)
+		ok = ok and topo > antes and AparenciaHeroi.afastar(heroi, 1.95) >= 1.0
+		antes = topo
+		var palco := TelaInventario.montar_palco(heroi)
+		_arvore().root.add_child(palco)
+		await _arvore().process_frame
+		var camera: Camera3D = palco.find_children("*", "Camera3D", true, false)[0]
+		var ponta := camera.unproject_position(heroi.global_position + Vector3.UP * topo).y
+		var pes := camera.unproject_position(heroi.global_position).y
+		if ponta < 0.0 or pes > palco.size.y:
+			print("fora do quadro: ", altura, " ", ponta, " ", pes, " de ", palco.size.y)
+			ok = false
+		palco.free()
+	return ok
+
+
+func test_arrastar_cor_e_altura_nao_remonta_o_heroi() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	criacao._mostrar(criacao.personagem)
+	var e := _esqueleto(criacao._heroi)
+	var malhas := func() -> Array: return e.find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> int: return m.get_instance_id())
+	var antes: Array = malhas.call()
+	var ok := true
+	var altura: Seletor = criacao._conteudo.find_children("*", "Seletor", true, false)[1]
+	altura.mudou.emit(1.1)
+	ok = ok and malhas.call() == antes and is_equal_approx(e.scale.y, 1.1)
+	criacao.ir_para(Criacao.PASSOS.find("aparencia"))
+	criacao._mostrar(criacao.personagem)
+	antes = malhas.call()
+	var linha: Seletor = criacao._conteudo.find_children("*", "Seletor", false, false).filter(func(s: Seletor) -> bool: return s.eh_cor())[0]
+	linha.definir_cor(Color.RED)
+	var rosto: MeshInstance3D = e.get_node("Cabeca/rosto")
+	ok = ok and malhas.call() == antes and rosto.get_surface_override_material(0).get_shader_parameter("cor_olhos") == Color.RED
+	criacao.free()
+	return ok
+
+
+func test_cor_livre_fecha_quando_o_foco_sai_da_linha() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	criacao.ir_para(Criacao.PASSOS.find("aparencia"))
+	await _arvore().process_frame
+	var linha: Seletor = criacao._conteudo.find_children("*", "Seletor", false, false).filter(func(s: Seletor) -> bool: return s.eh_cor())[0]
+	linha.grab_focus()
+	var ok: bool = criacao._cor.visible
+	var seguir: Button = criacao._conteudo.find_children("*", "Button", true, false)[-1]
+	seguir.grab_focus()
+	ok = ok and not criacao._cor.visible
+	linha.grab_focus()
+	ok = ok and criacao._cor.visible
+	criacao.free()
+	return ok
+
+
+func test_adorno_corta_o_cabelo_e_sai_com_o_elmo() -> bool:
+	var ok := true
+	for penteado: String in Personagem.DADOS.aparencia.penteado:
+		for mascara: String in ["chapeu", "capuz", "tiara"]:
+			var p := _pessoa("andarilho")
+			p.aparencia.merge({"penteado": penteado, "mascara": mascara}, true)
+			var heroi := AparenciaHeroi.corpo(p)
+			var adornos := _esqueleto(heroi).get_node("Cabeca").get_children().filter(func(n: Node) -> bool: return n.is_in_group("adorno"))
+			ok = ok and adornos.size() == 1
+			if mascara == "chapeu": # nada do cabelo passa da copa
+				for m: MeshInstance3D in _esqueleto(heroi).get_node("Cabeca").find_children("*", "MeshInstance3D", true, false):
+					if m.visible and m.name != "rosto" and not adornos[0].is_ancestor_of(m):
+						for v: Vector3 in m.mesh.get_faces(): # a caixa da malha ainda conta os vértices sem uso
+							ok = ok and v.y * m.get_parent().scale.y < 0.19
+			heroi.free()
+	return ok
+
+
+## Em cada quadro das corridas, os joelhos ficam do lado de dentro do pano da frente e do de trás.
+func test_perna_nao_atravessa_o_pano() -> bool:
+	await _arvore().process_frame
+	var heroi := TelaInventario.heroi_de_vitrine(AparenciaHeroi.completa(_pessoa("andarilho")).merged(_pessoa("andarilho")), 1)
+	_arvore().root.add_child(heroi)
+	var e := _esqueleto(heroi)
+	var tocador: AnimationPlayer = heroi.find_children("*", "AnimationPlayer", false, false)[0]
+	var pior := INF
+	var quadros := 0
+	for anim: String in ["Sword_Idle", "Walk", "Jog_Fwd", "Sprint", "Sword_Attack"]:
+		tocador.play(anim)
+		for i in 12:
+			tocador.seek(tocador.get_animation(anim).length * i / 12.0, true)
+			e.advance(0.1)
+			await e.skeleton_updated
+			for lado in ["L", "R"]:
+				var pano := e.get_bone_global_pose(e.find_bone("J_Bip_%s_PanoAtras" % lado)).basis
+				var coxa := e.get_bone_global_pose(e.find_bone("J_Bip_%s_LowerLeg" % lado)).origin - e.get_bone_global_pose(e.find_bone("J_Bip_%s_UpperLeg" % lado)).origin
+				pior = minf(pior, -(pano.inverse() * coxa).normalized().z)
+			quadros += 1
+	heroi.free()
+	print("joelho contra o pano de trás: ", pior, " em ", quadros)
+	return quadros == 60 and pior > -0.05
