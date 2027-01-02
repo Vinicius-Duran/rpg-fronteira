@@ -11,6 +11,7 @@ const PEITO := Vector3(-0.02, 1.37, 0.0)
 const MAO_DA_CORDA := Vector3(0.055, 1.40, -0.05)
 const ALTURA_DO_OMBRO := 1.4046 # do herói em que as duas medidas acima foram tiradas
 const RITMO_MIRA := 9.0
+const RODA := Vector2(0.3, 0.6) # quanto a saia abre, em radianos (`Panos.aberta`), de justa a rodada
 
 ## 0 solta, 1 puxada até o rosto.
 var puxada: float = 0.0
@@ -22,6 +23,9 @@ var rumo_das_pernas: float = 0.0
 
 var _mira: float = 0.0
 var postura := Postura.new()
+## Saia rodada passa da mão em repouso: o braço se afasta e o arco pende mais deitado.
+var afasta := Postura.new()
+var _panos: Panos
 var _esqueleto: Skeleton3D
 var _bracos: Array[Node3D] = []
 var _cordas: Array[MeshInstance3D] = []
@@ -37,6 +41,9 @@ func _ready() -> void:
 	_mao_direita = _esqueleto.find_bone("J_Bip_R_Hand")
 	_mao_esquerda = _esqueleto.find_bone("J_Bip_L_Hand")
 	postura.influence = 0.0
+	afasta.giros = {"J_Bip_L_UpperArm": Vector3(0.0, 0.0, -22.0)}
+	for p: Panos in _esqueleto.find_children("*", "Panos", false, false):
+		_panos = p
 	_esqueleto.skeleton_updated.connect(_segurar)
 
 func montar(nivel: int) -> void:
@@ -86,6 +93,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	_mira = move_toward(_mira, 1.0 if mirando else 0.0, delta * (RITMO_MIRA if mirando else 4.0))
 	postura.influence = smoothstep(0.0, 1.0, _mira)
+	afasta.influence = _roda() * (1.0 - postura.influence)
 	if _mira == 0.0:
 		puxada = 0.0
 		return
@@ -109,6 +117,9 @@ func _process(delta: float) -> void:
 	}
 	postura.mirar = {"J_Bip_L_Hand": frente + Vector3(0.0, 0.25, 0.0), "J_Bip_R_Hand": Vector3(-0.55, 0.05, -0.8)}
 
+func _roda() -> float:
+	return smoothstep(RODA.x, RODA.y, _panos.aberta.PanoFrente) if _panos else 0.0
+
 ## Depois da pose pronta: o arco fica de pé na mira e pende ao lado do corpo no resto do tempo.
 func _segurar() -> void:
 	if not is_inside_tree() or _flecha == null:
@@ -118,7 +129,7 @@ func _segurar() -> void:
 	var frente := Vector3(0.0, sin(inclinacao), -cos(inclinacao))
 	var de_pe := Basis.looking_at(frente, Vector3.UP) * Basis(Vector3.BACK, deg_to_rad(-12.0))
 	# A ponta de baixo sai para o lado: para trás, ela atravessaria a saia e a capa.
-	var pendente := Basis.looking_at(Vector3(-0.5, -0.5, -0.7), Vector3(0.45, 0.6, -0.66))
+	var pendente := Basis.looking_at(Vector3(-0.5, -0.5, -0.7), Vector3(0.45, 0.6, -0.66).lerp(Vector3(0.8, 0.35, -0.5), _roda()))
 	var palma := esquerda * Vector3(-0.065, -0.012, 0.0)
 	var aqui := Transform3D(pendente.slerp(de_pe, t), palma)
 	transform = esquerda.affine_inverse() * aqui

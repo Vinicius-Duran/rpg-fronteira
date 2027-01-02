@@ -75,12 +75,20 @@ func test_pano_da_armadura_segue_os_ossos_de_pano() -> bool:
 			var peca := _peca(heroi, nome + "_tronco")
 			var dados := peca.mesh.surface_get_arrays(0)
 			var no_pano := 0.0
+			var nos_dois := 0 # pontos presos à frente e às costas: a costura do lado esticaria em vez de abrir
+			var por: int = dados[Mesh.ARRAY_BONES].size() / dados[Mesh.ARRAY_VERTEX].size()
+			for v in range(0, dados[Mesh.ARRAY_BONES].size(), por):
+				var partes := {}
+				for k in por:
+					if dados[Mesh.ARRAY_WEIGHTS][v + k] > 0.05:
+						partes[String(peca.skin.get_bind_name(dados[Mesh.ARRAY_BONES][v + k])).trim_suffix("2").substr(8)] = true
+				nos_dois += int(partes.has("PanoFrente") and partes.has("PanoAtras"))
 			for i in dados[Mesh.ARRAY_BONES].size():
 				if "_PanoAtras" in peca.skin.get_bind_name(dados[Mesh.ARRAY_BONES][i]):
 					no_pano += dados[Mesh.ARRAY_WEIGHTS][i]
 			panos._medir(esqueleto)
-			if no_pano < 50.0 or peca.get_meta(Panos.VALE_POR, "") == "" or (nome == "manto" and panos._barra < 0.2):
-				print("  ", nome, " em ", corpo, ": peso no pano ", no_pano, ", barra ", panos._barra)
+			if no_pano < 50.0 or (nome == "manto" and nos_dois > 0) or peca.get_meta(Panos.VALE_POR, "") == "" or (nome == "manto" and panos._barra < 0.2):
+				print("  ", nome, " em ", corpo, ": peso no pano ", no_pano, ", ", nos_dois, " pontos nos dois lados, barra ", panos._barra)
 				ok = false
 		heroi.free()
 	return ok
@@ -191,6 +199,93 @@ func test_pano_abre_para_o_pe_recolhido_no_salto() -> bool:
 	await _arvore().process_frame
 	heroi.free()
 	return abriu > 0.25
+
+
+## Pontos da malha na pose do momento, no espaço do quadril.
+func _na_pose(esqueleto: Skeleton3D, malha: MeshInstance3D) -> PackedVector3Array:
+	var dados := malha.mesh.surface_get_arrays(0)
+	var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var ossos: PackedInt32Array = dados[Mesh.ARRAY_BONES]
+	var pesos: PackedFloat32Array = dados[Mesh.ARRAY_WEIGHTS]
+	var quadril := esqueleto.get_bone_global_pose(esqueleto.find_bone("J_Bip_C_Hips")).affine_inverse()
+	var poses: Array[Transform3D] = []
+	for i in malha.skin.get_bind_count():
+		poses.append(quadril * esqueleto.get_bone_global_pose(esqueleto.find_bone(malha.skin.get_bind_name(i))) * malha.skin.get_bind_pose(i))
+	var por := ossos.size() / pontos.size()
+	for i in pontos.size():
+		var p := Vector3.ZERO
+		for k in por:
+			if pesos[i * por + k] > 0.0:
+				p += poses[ossos[i * por + k]] * pontos[i] * pesos[i * por + k]
+		pontos[i] = p
+	return pontos
+
+
+## No pulo comum o pé sobe por trás do corpo: a bota fica por dentro do manto e da capa, sem furar as costas.
+func test_bota_nao_fura_o_pano_no_pulo() -> bool:
+	await _arvore().process_frame
+	var ok := true
+	for caso: Array in [["mulher", {"cima": "manto", "extra": "", "peso": 0.0}, "cima_manto__cor"], ["homem", {"cima": "camisa", "extra": "capa", "peso": 0.5}, "extra_capa*"]]:
+		var mais: Dictionary = caso[1].merged({"calcado": "bota_alta", "baixo": "justa"})
+		var heroi := TelaInventario.heroi_de_vitrine(_pessoa(caso[0], mais), 1)
+		_arvore().root.add_child(heroi)
+		var esqueleto: Skeleton3D = heroi.find_child("Skeleton3D", true, false)
+		var tocador: AnimationPlayer = heroi.find_children("*", "AnimationPlayer", false, false)[0]
+		tocador.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		var pano: MeshInstance3D = esqueleto.find_children(caso[2], "MeshInstance3D", false, false)[0]
+		var bota: MeshInstance3D = esqueleto.find_children("calcado_*", "MeshInstance3D", false, false)[0]
+		var indices: PackedInt32Array = pano.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		tocador.play("Sword_Idle")
+		tocador.advance(0.3)
+		tocador.play("Jump_Start", 0.15)
+		var fura := -INF
+		var medidos := 0
+		for q in 24:
+			await _arvore().process_frame # fora do aviso do esqueleto: dentro dele, a pose não anda
+			tocador.advance(1.0 / 40.0)
+			esqueleto.advance(1.0 / 40.0)
+			await esqueleto.skeleton_updated
+			if q < 6 or q % 2:
+				continue
+			var p := _na_pose(esqueleto, pano)
+			var sola := _na_pose(esqueleto, bota)
+			var atras := [] # triângulos das costas, com a caixa de cada um
+			for i in range(0, indices.size(), 3):
+				var t := [p[indices[i]], p[indices[i + 1]], p[indices[i + 2]]]
+				var caixa := AABB(t[0], Vector3.ZERO).expand(t[1]).expand(t[2])
+				if caixa.end.z > 0.05:
+					atras.append([t, Rect2(caixa.position.x, caixa.position.y, caixa.size.x, caixa.size.y).grow(0.0001)])
+			for i in range(0, sola.size(), 4):
+				var v := sola[i]
+				var fundo := -INF
+				if v.z > 0.05:
+					for par: Array in atras:
+						if (par[1] as Rect2).has_point(Vector2(v.x, v.y)):
+							var bate: Variant = Geometry3D.ray_intersects_triangle(Vector3(v.x, v.y, -3.0), Vector3.BACK, par[0][0], par[0][1], par[0][2])
+							if bate != null:
+								fundo = maxf(fundo, bate.z)
+				if fundo > -INF:
+					medidos += 1
+					fura = maxf(fura, v.z - fundo)
+		print("  bota em ", caso[2], ": ", fura, " m para fora do pano, em ", medidos, " pontos")
+		ok = ok and medidos > 30 and fura < 0.005
+		await _arvore().process_frame
+		heroi.free()
+	return ok
+
+
+## A saia rodada passa da mão: só com ela o braço do arco se afasta do corpo.
+func test_arco_se_afasta_da_saia_rodada() -> bool:
+	var afastou := []
+	for cima in ["vestido", "camisa"]:
+		var heroi := AparenciaHeroi.corpo(_pessoa("mulher", {"cima": cima, "baixo": "justa"}))
+		_arvore().root.add_child(heroi)
+		var arco: Arco = Jogador.montar_arma(heroi, "arco")
+		for i in 3:
+			await _arvore().process_frame
+		afastou.append(arco.afasta.influence)
+		heroi.free()
+	return afastou[0] > 0.9 and afastou[1] == 0.0
 
 
 ## A arma escolhida na criação está na mão assim que o mundo abre, sem nada gravado.

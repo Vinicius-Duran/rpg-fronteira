@@ -855,7 +855,7 @@ def manto_tronco(p, m):
         d = P - [m.meio, 0, m.zc]
         d[..., 1] = 0
         P = P + d / np.linalg.norm(d, axis=-1, keepdims=True) * (0.016 * v * np.cos(k * np.pi * 2 * (n // 10)))[..., None]
-        p.chapa(P, m.w_pano(P), aba_longa, False, 0.005, 1.0, par, fora=[m.meio, m.coxa[1], m.zc])
+        p.chapa(P, m.w_pano(P, atras=0 if par else 1), aba_longa, False, 0.005, 1.0, par, fora=[m.meio, m.coxa[1], m.zc])
     # Túnica clara por dentro, na frente
     P, _ = m.saia(y, m.joelho[1] - 0.06, -24, 24, 0.014, 0.075, 16, 13, lambda th: 0.06 * (np.abs(th) / 24) ** 1.4)
     def tunica(t):

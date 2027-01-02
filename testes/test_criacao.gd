@@ -685,8 +685,12 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 	return manto.size() > 0 and quadros >= 150 and falta < 0.25 and chao > -0.12 and vinco > 0.0
 
 
+## Nestes golpes o pano sobe menos: o limite geral deixaria passar a saia que subia 0,18 m no chute.
+const TETO_DO_PANO := {"Chute": 0.145, "OverhandThrow": 0.25}
+
+
 ## Em toda animação do herói, saia, manto e capa abrem e balançam, mas não viram do avesso: nenhum ponto do pano
-## passa de 30 cm acima do quadril ou do joelho mais alto daquele lado, a barra não aponta para cima, e a coxa erguida segue coberta.
+## passa de 30 cm (menos nos golpes de `TETO_DO_PANO`) acima do quadril ou do joelho mais alto daquele lado, a barra não aponta para cima, e a coxa erguida segue coberta.
 func test_saia_nao_vira_para_cima() -> bool:
 	await _arvore().process_frame
 	var ok := true
@@ -735,8 +739,9 @@ func test_saia_nao_vira_para_cima() -> bool:
 					var v := Vector3.ZERO
 					for par: Array in ponto[1]:
 						v += par[1] * (poses[par[0]] * par[2])
-					if v.y - teto[-1.0 if ponto[0] else 1.0] > pior and (quadril.affine_inverse() * v).y > 0.3:
-						pior = v.y - teto[-1.0 if ponto[0] else 1.0]
+					var passa: float = v.y - teto[-1.0 if ponto[0] else 1.0] - TETO_DO_PANO.get(anim, 0.3)
+					if passa > pior and (quadril.affine_inverse() * v).y > 0.3:
+						pior = passa
 						onde = "%s %d" % [anim, i]
 					for k in 2:
 						var coxa: Vector3 = joelhos[k] - coxas[k]
@@ -748,8 +753,8 @@ func test_saia_nao_vira_para_cima() -> bool:
 						nua = minf(nua, coberta[k])
 			await _arvore().process_frame
 		heroi.free()
-		print("pano ", caso, ": ", pior, " m acima da perna em ", onde, "; coxa a ", nua, " m do pano; barra a ", barra, "; ", pontos.size(), " pontos")
-		ok = ok and pontos.size() > 50 and pior < 0.3 and barra < 0.1 and nua > 0.05
+		print("pano ", caso, ": ", pior, " m além do limite em ", onde, "; coxa a ", nua, " m do pano; barra a ", barra, "; ", pontos.size(), " pontos")
+		ok = ok and pontos.size() > 50 and pior < 0.0 and barra < 0.1 and nua > 0.05
 	return ok
 
 

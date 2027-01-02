@@ -34,6 +34,7 @@ static func montar(modelo: Node3D, arma: String, nivel: int) -> Array[Espada]:
 			esqueleto.add_child(_marcado(DuasMaos.new(pecas[0], arma)))
 		"arco":
 			pecas = [Arco.new()]
+			esqueleto.add_child(_marcado((pecas[0] as Arco).afasta))
 			esqueleto.add_child(_marcado((pecas[0] as Arco).postura))
 			_anexo(esqueleto, "J_Bip_L_Hand").add_child(pecas[0])
 		"punhos":

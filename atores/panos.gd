@@ -10,7 +10,8 @@ const LIMITE := 2.5
 const SENTIDOS := {"PanoFrente": -1.0, "PanoAtras": 1.0} # a frente do modelo é -Z
 const GROSSURA := {"PanoFrente": 0.1, "PanoAtras": 0.2} # do osso da coxa até a pele, com a folga do pano
 const SOLA := 0.6 # em radianos, com a canela a meio caminho
-const CALCANHAR := 0.2 # do tornozelo ao fim do sapato, com a folga do pano
+const CALCANHAR := 0.27 # do tornozelo ao fim do sapato, com a folga do pano
+const PUXA := 0.9 # quanto a mais o pé recolhido leva o pano do outro lado
 const FOLGA := 0.08 # a barra é mais rodada que o osso
 const LADOS := {"L": -1.0, "R": 1.0}
 ## Na malha de armadura que tem pano comprido: a peça de roupa que ela faz as vezes, "cima" ou "extra".
@@ -57,7 +58,9 @@ func _process_modification_with_delta(delta: float) -> void:
 			if s > 0.0: # pé recolhido sob o corpo, no salto: acima da dobra, é a parte de cima do pano que ele empurra
 				var pe: Vector3 = pontos[2] - pontos[0]
 				var empurra: float = atan2(pe.z + CALCANHAR - GROSSURA[parte], maxf(-pe.y, 0.05)) - aberta[parte]
-				cima = maxf(cima, clampf(empurra, 0.0, 1.2) * smoothstep(-0.05, 0.1, pe.y + coxa.length()))
+				var recolhe := clampf(empurra, 0.0, 1.2) * smoothstep(-0.15, 0.0, pe.y + coxa.length())
+				cima = maxf(cima, recolhe)
+				cruza[lado].x = maxf(cruza[lado].x, PUXA * recolhe)
 			var dobra: Vector3 = pontos[0] + Vector3(coxa.x, -cos(cima) * coxa.length(), sin(cima) * s * coxa.length())
 			# Só o quanto o pé sai para fora empurra a barra: recolhido, mais alto que a dobra, ele já está dentro do pano.
 			var canela: Vector3 = pontos[2] - dobra
