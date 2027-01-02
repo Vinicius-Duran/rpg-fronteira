@@ -56,7 +56,7 @@ func _montar(nome: String) -> void:
 	_nome.custom_minimum_size.x = 172.0
 	if _barra:
 		_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_barra.mouse_filter = Control.MOUSE_FILTER_STOP
+		_barra.mouse_filter = Control.MOUSE_FILTER_PASS # a linha também precisa saber que o mouse chegou
 		_barra.draw.connect(_desenhar_barra)
 		_barra.gui_input.connect(_arrastar)
 		linha.add_child(_barra)
@@ -98,6 +98,7 @@ func _acender(aceso: bool) -> void:
 func _seta(pai: Control, texto: String, passo: int) -> void:
 	var b := Tela.botao(pai, texto, andar.bind(passo))
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	for estado in ["normal", "hover", "pressed"]: # a margem do botão comum não cabe na linha
 		var caixa: StyleBox = b.get_theme_stylebox(estado).duplicate()
 		caixa.content_margin_top = 0.0
@@ -108,6 +109,7 @@ func _seta(pai: Control, texto: String, passo: int) -> void:
 func _amostra(pai: Control, i: int) -> Panel:
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(LADO_DA_COR, LADO_DA_COR)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pai.add_child(p)
 	if i == valores.size() - 1:

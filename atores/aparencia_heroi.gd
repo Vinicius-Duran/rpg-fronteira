@@ -18,8 +18,8 @@ const CORES_FIXAS := {
 	"osso": Color("#eee6cf"), "ouro": Color("#d9b45a"), "joia": Color("#7fd9cc"),
 }
 const CORTAM_O_CABELO := ["chapeu", "capuz"]
-## Adorno que toma o lugar de um traço da raça: galhada com chifre vira um emaranhado.
-const TOMAM_O_LUGAR := {"cervo": ["chifres", "chifres_pedra"], "chapeu": ["chifres", "chifres_pedra", "orelhas_fera"], "raposa": ["orelhas_fera"]}
+## Adorno que toma o lugar de um traço da raça: galhada ou orelha com chifre vira um emaranhado.
+const TOMAM_O_LUGAR := {"cervo": ["chifres", "chifres_pedra"], "chapeu": ["chifres", "chifres_pedra", "orelhas_fera"], "raposa": ["chifres", "orelhas_fera"]}
 ## Na malha de cabelo ou barba aparada: ela inteira. O elmo esconde o adorno e volta a contar com o pelo todo.
 const SEM_CORTE := &"sem_corte"
 ## Feitos para cabeças um pouco menores que a dos rostos daqui.

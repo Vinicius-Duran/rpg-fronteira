@@ -284,9 +284,9 @@ def tracos():
     dentro = folha([([w[0] * 0.62, w[1] * 0.62, w[2] * 0.62], [0, 0, o[2] - 0.0045]) for w, o in forma[:8]], eixo[:8], [0, 0, 0.001])
     por("orelhas_fera__cabelo", fera, espelhar(fera))
     por("orelhas_fera__dentro", dentro, espelhar(dentro))
-    # Chifres: sobem da testa, vão para trás e viram para cima.
+    # Chifres: sobem da testa e só no alto vão para trás: o meio passa pela frente do rabo de cavalo.
     k = np.linspace(0, 1, 16)
-    pts = np.stack([0.056 + 0.06 * np.sin(k * 2.1), 0.172 + 0.09 * k + 0.073 * k ** 2.2, -0.055 + 0.13 * k], 1)
+    pts = np.stack([0.056 + 0.06 * np.sin(k * 2.1), 0.172 + 0.09 * k + 0.073 * k ** 2.2, -0.058 + 0.115 * k ** 2.6], 1)
     raio = 0.021 * (1 - k) ** 0.75 * (1 + 0.1 * (np.arange(16) % 2)) + 0.0008
     chifre = tubo(pts, raio, 10)
     por("chifres__chifre", chifre, espelhar(chifre))

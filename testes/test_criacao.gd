@@ -697,23 +697,25 @@ func test_previa_acaba_quando_o_foco_sai_do_cartao() -> bool:
 	for i in criacao._cartoes.size(): # desce até sair da lista
 		await _tecla(KEY_DOWN)
 		var foco := _arvore().root.gui_get_focus_owner()
-		ok = ok and (foco in criacao._cartoes) != is_same(criacao._vista, criacao.personagem)
-	ok = ok and not _arvore().root.gui_get_focus_owner() in criacao._cartoes
+		ok = ok and (foco is Button and foco in criacao._cartoes) != is_same(criacao._vista, criacao.personagem)
+	ok = ok and _arvore().root.gui_get_focus_owner() is Seletor
 	var mouse := InputEventMouseMotion.new()
 	mouse.relative = Vector2.ONE
 	var outra: Button = criacao._cartoes[-1]
 	outra.gui_input.emit(mouse)
 	ok = ok and outra.has_focus() and criacao._vista.raca != criacao.personagem.raca
-	var seguir: Button = criacao._conteudo.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.visible and not b in criacao._cartoes)[-1]
-	seguir.gui_input.emit(mouse)
-	ok = ok and seguir.has_focus() and is_same(criacao._vista, criacao.personagem)
+	var altura: Seletor = criacao._conteudo.find_children("*", "Seletor", true, false).filter(func(s: Seletor) -> bool: return s._barra != null)[0]
+	mouse.position = altura._barra.get_global_transform_with_canvas() * (altura._barra.size / 2.0) # em cima da barra, e não da beira da linha
+	mouse.global_position = mouse.position
+	_arvore().root.push_input(mouse, true)
+	ok = ok and altura.has_focus() and is_same(criacao._vista, criacao.personagem)
 	criacao.free()
 	return ok
 
 
 func test_adorno_toma_o_lugar_do_traco_que_atravessaria() -> bool:
 	var ok := true
-	for caso: Array in [["draconiano", "cervo", "chifres", false], ["draconiano", "raposa", "chifres", true], ["draconiano", "", "chifres", true]]:
+	for caso: Array in [["draconiano", "cervo", "chifres", false], ["draconiano", "raposa", "chifres", false], ["draconiano", "tiara", "chifres", true], ["draconiano", "", "chifres", true]]:
 		var p := _pessoa("andarilho")
 		p["raca"] = caso[0]
 		p.aparencia["mascara"] = caso[1]
@@ -741,3 +743,39 @@ func test_roupa_larga_cabe_no_palco_do_inventario() -> bool:
 		ok = ok and camera.position.x + camera.position.z * tan(deg_to_rad(camera.fov / 2.0)) * 475.0 / 640.0 >= caso[2]
 		palco.free()
 	return ok
+
+
+## As animações dobram a coluna toda no osso do peito: a roupa só não se atravessa se esse peso subir por
+## igual e for o mesmo na pele, no pano e no cinto.
+func test_tronco_curva_por_igual_em_todas_as_camadas() -> bool:
+	var certo := true
+	for corpo: String in ["homem", "mulher"]:
+		var roupas: Node3D = load(AparenciaHeroi.PASTA + "traje_%s.glb" % corpo).instantiate()
+		var esqueleto := _esqueleto(roupas)
+		var baixo := esqueleto.get_bone_global_rest(esqueleto.find_bone("J_Bip_C_Hips")).origin.y
+		var alto := esqueleto.get_bone_global_rest(esqueleto.find_bone("J_Bip_C_UpperChest")).origin.y
+		for malha: MeshInstance3D in roupas.find_children("*", "MeshInstance3D", true, false):
+			if malha.name != "pele" and not String(malha.name).begins_with("cima_"):
+				continue
+			var v := malha.mesh.surface_get_arrays(0)
+			var pontos: PackedVector3Array = v[Mesh.ARRAY_VERTEX]
+			for i in pontos.size():
+				var p := pontos[i]
+				if absf(p.x) > 0.08 or p.y < baixo or p.y > alto:
+					continue
+				var peso := 0.0
+				for k in 4:
+					if _osso_do_peso(malha, v[Mesh.ARRAY_BONES][i * 4 + k], esqueleto) == "J_Bip_C_UpperChest":
+						peso += v[Mesh.ARRAY_WEIGHTS][i * 4 + k]
+				var esperado := clampf((p.y - baixo - 0.05) / (alto - baixo + 0.025), 0.0, 1.0)
+				if absf(peso - esperado) > 0.1:
+					print("    %s %s: peso %.2f a %.2f m, esperado %.2f" % [corpo, malha.name, peso, p.y, esperado])
+					certo = false
+					break
+		roupas.free()
+	return certo
+
+
+func _osso_do_peso(malha: MeshInstance3D, i: int, esqueleto: Skeleton3D) -> String:
+	var nome := String(malha.skin.get_bind_name(i))
+	return nome if nome != "" else esqueleto.get_bone_name(malha.skin.get_bind_bone(i))

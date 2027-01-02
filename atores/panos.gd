@@ -7,6 +7,8 @@ extends SkeletonModifier3D
 const VOLTA := 9.0 # por segundo: quanto da queda o pano faz
 const LIMITE := 1.9
 const SENTIDOS := {"PanoFrente": -1.0, "PanoAtras": 1.0} # a frente do modelo é -Z
+## A saia já nasce aberta à frente da coxa: sem descontar isso, o joelho alto jogava o pano por cima do cinto.
+const ABERTA := {"PanoFrente": 0.25, "PanoAtras": 0.0}
 const LADOS := {"L": -1.0, "R": 1.0}
 
 var _angulos: Dictionary = {} # "L_PanoAtras": coxa e canela, em radianos
@@ -26,7 +28,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		abertura[lado] = clampf(atan2(coxa.x * LADOS[lado], Vector2(coxa.y, coxa.z).length()), 0.0, 0.9)
 		for parte: String in SENTIDOS:
 			var s: float = SENTIDOS[parte]
-			var cima := clampf(atan2(coxa.z * s, -coxa.y), 0.0, LIMITE)
+			var cima := clampf(atan2(coxa.z * s, -coxa.y) - ABERTA[parte], 0.0, LIMITE)
 			var dobra: Vector3 = pontos[0] + Vector3(coxa.x, -cos(cima) * coxa.length(), sin(cima) * s * coxa.length())
 			var canela: Vector3 = pontos[2] - dobra
 			alvos["%s_%s" % [lado, parte]] = Vector2(cima, clampf(atan2(canela.z * s, -canela.y), 0.0, LIMITE))

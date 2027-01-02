@@ -30,6 +30,9 @@ def suave(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+COLUNA = ("C_Hips", "C_Spine", "C_Chest", "C_UpperChest")
+
+
 class Corpo:
     def __init__(self, nome):
         d = (MORADORES / f"corpo_{nome}.glb").read_bytes()
@@ -128,20 +131,6 @@ class Malha:
         _, grupo = np.unique(np.round(self.pos, 5), axis=0, return_inverse=True)
         return grupo.ravel()
 
-    def alisar_pesos(self, onde, vezes=8):
-        g = self.solda()
-        n = g.max() + 1
-        ar = np.concatenate([g[self.tri[:, [0, 1]]], g[self.tri[:, [1, 2]]], g[self.tri[:, [2, 0]]]])
-        ar = np.concatenate([ar, ar[:, ::-1]])
-        grau = np.maximum(np.bincount(ar[:, 0], minlength=n), 1)[:, None]
-        w, k = np.zeros((n, self.pes.shape[1])), np.zeros((n, 1))
-        w[g], k[g] = self.pes, onde[:, None]
-        for _ in range(vezes):
-            viz = np.zeros_like(w)
-            np.add.at(viz, ar[:, 0], w[ar[:, 1]])
-            w += (viz / grau - w) * 0.6 * k
-        self.pes = w[g]
-
     def afastar(self, folga, alisar=0):
         """Casca a `folga` da pele. Alisada, ela passa por cima das reentrâncias em vez de colar nelas."""
         g = self.solda()
@@ -212,7 +201,7 @@ class Alfaiate:
         self.sapato = Corpo(CORPOS[sexo][1])
         self.pele = self.c.malha("pele")
         o = self.c.onde
-        self.y_quadril, self.y_cintura = o["J_Bip_C_Hips"][1], o["J_Bip_C_Spine"][1] + 0.05
+        self.y_quadril, self.y_cintura = o["J_Bip_C_Hips"][1], o["J_Bip_C_Spine"][1] + (0.05 if sexo == "homem" else 0.09)  # onde o corpo é mais fino
         self.y_peito, self.y_pescoco = o["J_Bip_C_UpperChest"][1], o["J_Bip_C_Neck"][1]
         self.ombro, self.cotovelo = abs(o["J_Bip_L_UpperArm"][0]), abs(o["J_Bip_L_LowerArm"][0])
         self.pulso, self.y_braco = abs(o["J_Bip_L_Hand"][0]), o["J_Bip_L_LowerArm"][1]
@@ -221,8 +210,21 @@ class Alfaiate:
         f = self.corte([0, 1, 0], self.y_pescoco + 0.03)
         self.pescoco = f[:, 0].max(), (f[:, 2].max() + f[:, 2].min()) / 2  # meia largura e onde fica o meio dele
         self.pecas = {}
-        # Embaixo do busto o modelo passa de um osso ao outro de uma vez, e o tronco curvado rasgaria a roupa ali.
-        self.pele.alisar_pesos(suave(self.y_cintura - 0.06, self.y_cintura, self.pele.pos[:, 1]) * suave(self.y_peito + 0.04, self.y_peito, self.pele.pos[:, 1]) * suave(self.ombro + 0.03, self.ombro, np.abs(self.pele.pos[:, 0])))
+        # O modelo passa de um osso da coluna ao outro em degraus, e cada degrau rasga a roupa na guarda e no golpe.
+        coluna = [self.c.osso[f"J_Bip_{k}"] for k in COLUNA]
+        parte = self.pele.pes[:, coluna].sum(1)
+        for k, v in zip(coluna, self.tronco(self.pele.pos[:, 1]).values()):
+            self.pele.pes[:, k] = parte * v
+
+    def tronco(self, y):
+        """Quanto cada osso da coluna leva nesta altura. Pele, roupa e cinto usam a mesma conta: na mesma altura
+        andam juntos, e um não atravessa o outro quando o corpo se curva."""
+        peito = self.c.onde["J_Bip_C_Chest"][1]
+        # As animações dobram a coluna inteira no osso do peito, até 66 graus: a curva só não vira do avesso na
+        # frente se for repartida por igual do quadril ao ombro.
+        c = np.clip((y - self.y_quadril - 0.05) / (self.y_peito - self.y_quadril + 0.025), 0, 1)
+        a, b = suave(self.y_quadril, self.y_cintura + 0.02, y), suave(peito - 0.11, peito + 0.06, y)
+        return dict(zip(COLUNA, ((1 - c) * (1 - a), (1 - c) * a * (1 - b), (1 - c) * a * b, c)))
 
     def _por_ossos_de_pano(self):
         """Saia e capa pendem do quadril, não da perna: dois panos de cada lado, um na frente e um atrás,
@@ -249,8 +251,9 @@ class Alfaiate:
         solto = suave(self.y_quadril, self.y_quadril - 0.13, y)
         dobra = suave(self.y_joelho + 0.09, self.y_joelho - 0.09, y)
         esq = suave(0.085, -0.085, x)
-        alto = suave(self.y_quadril, self.y_cintura + 0.02, y) if cima == "C_Spine" else suave(self.y_cintura, self.y_peito, y)
-        ossos = {"C_Hips": (1 - solto) * (1 - alto), cima: (1 - solto) * alto}
+        alto = suave(self.y_cintura, self.y_peito, y)
+        ossos = self.tronco(y) if cima == "C_Spine" else {"C_Hips": 1 - alto, cima: alto}
+        ossos = {k: (1 - solto) * v for k, v in ossos.items()}
         for lado, l in (("L", esq), ("R", 1 - esq)):
             for parte, q in (("PanoFrente", 1 - atras), ("PanoAtras", atras)):
                 ossos[f"{lado}_{parte}"] = solto * l * q * (1 - dobra)
@@ -374,6 +377,9 @@ class Alfaiate:
         s = np.linspace(0, 1, linhas)[:, None]
         y = y0 + (y1 - y0) * s - atras * s * suave(-0.2, 1.0, d[:, 1])[None, :]
         base = r + (np.maximum(rq, r) - r) * suave(y0, self.y_quadril - 0.02, y)
+        for k, h in enumerate(np.linspace(y0, y1, linhas)):  # entre a cintura e o quadril, a volta do próprio corpo ali
+            if h > self.y_quadril - 0.11:
+                base[k] = np.maximum(base[k], self.raio(h, n)[3] + 0.012 * suave(y0, y0 - 0.06, h))
         raio = base + folga + abre * s ** curva + funda * s * np.cos(ang * dobras)[None, :]
         pts = np.stack([d[:, 0] * raio, y, eixo[1] + d[:, 1] * raio], -1)
         pes = self.pendurar(pts, np.tile(suave(-0.35, 0.35, d[:, 1]), linhas), "C_Spine")
@@ -393,10 +399,10 @@ class Alfaiate:
         return m
 
     def correia(self, roupa, y, altura=0.022):
-        """Cinto fino sobre o colete: segue o contorno e os ossos dele."""
+        """Cinto fino sobre o colete: segue o contorno dele."""
         ang, eixo, d, r = self.raio(y, 48, 0.02, roupa)
         pts = np.stack([np.stack([d[:, 0] * (r + g), np.full(48, y + altura / 2 * h), eixo[1] + d[:, 1] * (r + g)], -1) for g, h in ((0, 1), (0.009, 0.8), (0.009, -0.8), (0, -1))])
-        return self.grade(pts, np.tile(self.pesos_perto(pts[1], 0.08), (4, 1)), np.full((4, 48, 2), 0.12), True)
+        return self.grade(pts, self.pesos(4 * 48, **self.tronco(pts[..., 1].ravel())), np.full((4, 48, 2), 0.12), True)
 
     def cinto(self, y, altura=0.045, folga=0.012, grossura=0.008, n=48, torto=0.0):
         ang, eixo, d, _ = self.raio(y, n)
@@ -404,8 +410,7 @@ class Alfaiate:
         perfil = [(0, 1), (grossura, 0.8), (grossura, -0.8), (0, -1)]
         pts = np.stack([np.stack([d[:, 0] * (r + g), y + altura / 2 * h + torto * d[:, 0], eixo[1] + d[:, 1] * (r + g)], -1) for g, h in perfil])
         q = len(perfil) * n
-        sobe = suave(self.y_quadril, self.y_cintura + 0.02, np.full(q, y))
-        return self.grade(pts, self.pesos(q, C_Hips=1 - sobe + 1e-6, C_Spine=sobe), np.full((len(perfil), n, 2), 0.12), True)
+        return self.grade(pts, self.pesos(q, **self.tronco(pts[..., 1].ravel())), np.full((len(perfil), n, 2), 0.12), True)
 
     def caixa(self, centro, meia, osso, giro=0.0):
         """Fivela, bolsa: caixa de cantos chanfrados presa a um osso, ou com os pesos dados."""
@@ -483,7 +488,9 @@ class Alfaiate:
         return np.array([x, y, min(z, *[self.tocar(m, x + l * meia, y)[0] for l in (-1, 1)])]), pes
 
     def fivela(self, cinto, y, tam):
-        return self.metal(self.forma_de_fivela(tam), *self.encostar(cinto, 0, y, tam * 0.8))
+        m = self.metal(self.forma_de_fivela(tam), *self.encostar(cinto, 0, y, tam * 0.8))
+        m.pes = self.pesos(len(m.pos), **self.tronco(m.pos[:, 1]))  # inclina junto com o cinto
+        return m
 
     def broche(self, m, x, y, raio):
         return self.metal(self.forma_de_broche(raio), *self.encostar(m, x, y, raio * 0.6))
@@ -554,12 +561,15 @@ class Alfaiate:
         base = np.linalg.norm(f[:, [0, 2]] - eixo, axis=1).max()
         ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
         pts = []
-        for s in np.linspace(0, 1, 5):
-            r = base + folga + 0.022 * (1 - s) ** 2 + abre * s ** 2
+        sobe = np.r_[-1.0, np.linspace(0, 1, 5)]  # a primeira volta entra no casaco, e o pé da gola anda com ele
+        for s in sobe:
+            r = base + folga + 0.022 * min(1 - s, 1) ** 2 + abre * max(s, 0) ** 2
             pts.append(np.stack([eixo[0] + np.sin(ang) * r, np.full(n, y + altura * s) + 0.018 * np.cos(ang) * (1 - s * 0.3), eixo[1] + np.cos(ang) * r * 1.02], -1))
         pts = np.array(pts)
+        alto = np.clip(sobe, 0, 1)[:, None, None]
+        pes = np.stack([self.pesos_perto(v, 0.05) for v in pts]) * (1 - alto) + self.pesos(n, C_UpperChest=0.7, C_Neck=0.3) * alto
         pular = np.abs(ang + np.pi / n - np.pi) < fenda if fenda else None
-        return self.grade(pts, self.pesos(pts.shape[0] * n, C_UpperChest=0.7, C_Neck=0.3), np.full(pts.shape[:2] + (2,), 0.12), True, pular, virar=True)
+        return self.grade(pts, pes.reshape(-1, pes.shape[-1]), np.full(pts.shape[:2] + (2,), 0.12), True, pular, virar=True)
 
     def capa(self, comprimento=0.36, larga=0.3, folga=0.046):
         """Manta que passa por cima dos ombros, da clavícula às costas, e cai até `comprimento` do chão."""
@@ -646,7 +656,14 @@ class Alfaiate:
             f = f[(f[:, 0] < self.ombro * 1.05) & (f[:, 0] > -self.ombro * 1.25)]
             p = np.stack([(f[:, :2] - a) @ v, f[:, 2]], 1)
             eixo, r, d = contorno(p, ang)
-            q = eixo + d * (r + folga + sobe)[:, None]
+            # A casca convexa passaria longe da curva das costas: a correia acompanha o corpo, em média larga.
+            perto = np.cos(np.arctan2(*(p - eixo).T)[None] - ang[:, None]) > np.cos(0.3)
+            r = np.minimum(r, np.where(perto, np.linalg.norm(p - eixo, axis=1), 0).max(1))
+            r = np.mean([np.roll(r, k) for k in range(-2, 3)], axis=0)
+            q = eixo + d * r[:, None]
+            # Nas costas, abaixo do pano dos ombros, não há o que saltar: folga ali seria correia no ar.
+            costas = suave(0.0, 0.06, q[:, 1]) * suave(self.y_pescoco - 0.06, self.y_pescoco - 0.13, (a + v * q[:, :1])[:, 1])
+            q += d * (folga + (min(folga, 0.032) - folga) * costas + sobe)[:, None]
             voltas.append(np.concatenate([a + nor * onde * largura + v * q[:, :1], q[:, 1:]], 1))
         pts = np.array(voltas)
         return self.por_fora(self.grade(pts, self.pesos_perto(pts, 0.05), np.full(pts.shape[:2] + (2,), 0.12), True))
@@ -666,7 +683,7 @@ class Alfaiate:
             voltas = []
             for t, sobe in ((0, -0.012), (0, 0), (0.3, 0.005), (0.7, 0.006), (0.86, 0.006), (0.9, 0.011), (0.97, 0.011), (1, 0.005), (1, -0.004)):
                 x = self.ombro + de + (ate - de) * t
-                ang = np.linspace(-1.5, 1.5, n) * (0.78 + 0.22 * np.sin(np.pi / 2 * min(1, t * 1.25)))  # cantos redondos
+                ang = np.linspace(-1.25, 1.25, n) * (0.78 + 0.22 * np.sin(np.pi / 2 * min(1, t * 1.25)))  # cantos redondos
                 f = self.corte([s, 0, 0], x)
                 f = f[(f[:, 1] > self.y_braco - 0.06) & (f[:, 1] < self.y_pescoco + 0.03)][:, [2, 1]]
                 eixo, r, d = contorno(f, ang, [f[:, 0].mean(), self.y_braco - 0.03])
