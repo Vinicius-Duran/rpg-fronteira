@@ -233,9 +233,10 @@ static func montar_espada(modelo: Node3D) -> Espada:
 
 ## Montada num modelo do herói, com `nivel` de 1 a 3 escolhendo o modelo da arma. Serve também para um
 ## herói que é só imagem (inventário, criação de personagem).
-static func montar_arma(modelo: Node3D, _arma: String, nivel_arma: int = 1) -> Node3D:
+static func montar_arma(modelo: Node3D, arma: String, nivel_arma: int = 1) -> Node3D:
 	var nova := montar_espada(modelo)
 	nova.vestir(Loja.ITENS.espadas[nivel_arma - 1])
+	nova.visible = arma == "espada" # as outras ainda não têm modelo: melhor a mão vazia que a arma errada
 	return nova
 
 func _exit_tree() -> void:

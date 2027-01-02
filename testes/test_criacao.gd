@@ -211,9 +211,12 @@ func _nascer(origem: String) -> Dictionary:
 	jogador._anim.seek(jogador._anim.current_animation_length, true)
 	var esqueleto: Skeleton3D = jogador.get_node("Heroi").find_child("Skeleton3D", true, false)
 	r["folga"] = INF
-	for osso in ["J_Bip_C_Head", "J_Bip_C_Chest", "J_Bip_L_Hand", "J_Bip_R_Hand", "J_Bip_L_Foot", "J_Bip_R_Foot"]:
-		var p := esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(osso)).origin
-		r.folga = minf(r.folga, p.y - Mundo.altura_em(p.x, p.z))
+	for raca: String in ["anao", "meio_gigante", "humano"]:
+		for corpo: String in ["homem", "mulher"]:
+			var medidas: Dictionary = Personagem.DADOS.racas[raca].corpo
+			AparenciaHeroi.vestir(jogador.get_node("Heroi"), {"raca": raca, "aparencia": {"corpo": corpo}.merged(medidas)})
+			jogador._anim.seek(jogador._anim.current_animation_length, true)
+			r.folga = minf(r.folga, _folga_do_chao(esqueleto))
 	abertura.pular()
 	for i in 30:
 		await _arvore().physics_frame
@@ -223,6 +226,14 @@ func _nascer(origem: String) -> Dictionary:
 	mundo.free()
 	_limpar()
 	return r
+
+
+func _folga_do_chao(esqueleto: Skeleton3D) -> float:
+	var folga := INF
+	for osso in ["J_Bip_C_Head", "J_Bip_C_Chest", "J_Bip_L_Hand", "J_Bip_R_Hand", "J_Bip_L_Foot", "J_Bip_R_Foot"]:
+		var p := esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(osso)).origin
+		folga = minf(folga, p.y - Mundo.altura_em(p.x, p.z))
+	return folga
 
 
 func test_andarilho_nasce_na_mata_e_os_outros_na_estrada() -> bool:

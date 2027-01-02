@@ -336,9 +336,9 @@ class Alfaiate:
             ond = 0.016 * s * np.cos(t * np.pi * 4)
             pts[i, :, 0] = t * meia
             pts[i, :, 1] = y0 - 0.055 * np.abs(t) ** 2 * (1 - s) - (y0 - comprimento) * s
-            fundo = rz + 0.045 + 0.07 * s + 0.035 * np.sin(np.pi * s) ** 2
+            fundo = rz + 0.045 + 0.12 * s + 0.07 * np.sin(np.pi * s) ** 2  # por fora da saia
             frente = 0.02 * (1 - s) + 0.05 * s
-            pts[i, :, 2] = fundo - (fundo - frente) * np.abs(t) ** 3 + ond
+            pts[i, :, 2] = fundo - (fundo - frente) * np.abs(t) ** 5 + ond
         pts[0, :, 2] = 0.055 - 0.05 * np.abs(t) ** 2
         y = pts[..., 1].ravel()
         alto = suave(self.y_cintura, self.y_peito, y)

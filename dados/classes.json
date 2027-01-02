@@ -307,7 +307,7 @@
 			"cacador": {"nome": "Caçador de estrada", "corpos": ["homem", "mulher"], "cima": "casaco", "baixo": "reforcada", "calcado": "bota_alta", "maos": "luva", "extra": "bolsa", "cor_cima": "#4a3a34", "cor_baixo": "#3b4038", "cor_calcado": "#3a2a20", "cor_detalhe": "#8a3030"},
 			"corsaria": {"nome": "Corsária", "corpos": ["mulher"], "cima": "corpete", "baixo": "justa", "calcado": "bota_alta", "maos": "luva", "extra": "", "cor_cima": "#7a2f3a", "cor_baixo": "#2f2c34", "cor_calcado": "#3c2b22", "cor_detalhe": "#d8c48a"},
 			"aldea": {"nome": "Vestido de festa", "corpos": ["mulher"], "cima": "vestido", "baixo": "curta", "calcado": "bota_curta", "maos": "", "extra": "", "cor_cima": "#4d7a68", "cor_baixo": "#e0d3b4", "cor_calcado": "#6a4428", "cor_detalhe": "#e0b65c"},
-			"clerigo": {"nome": "Saiote do templo", "corpos": ["homem", "mulher"], "cima": "tunica", "baixo": "saia", "calcado": "perneira", "maos": "bracadeira", "extra": "capa", "cor_cima": "#e4ddca", "cor_baixo": "#5a6b8a", "cor_calcado": "#6a4a30", "cor_detalhe": "#c9a24a"}
+			"clerigo": {"nome": "Saiote do templo", "corpos": ["homem", "mulher"], "cima": "camisa", "baixo": "saia", "calcado": "perneira", "maos": "bracadeira", "extra": "capa", "cor_cima": "#e4ddca", "cor_baixo": "#5a6b8a", "cor_calcado": "#6a4a30", "cor_detalhe": "#c9a24a"}
 		}
 	},
 	"atributo_da_arma": {

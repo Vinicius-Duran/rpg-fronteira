@@ -73,7 +73,9 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 	var roupas: Node3D = load(PASTA + "traje_%s.glb" % a.corpo).instantiate()
 	var medidas: Skeleton3D = roupas.find_child("Skeleton3D", true, false)
 	_ajustar_ossos(esqueleto, medidas, a)
-	var volumes := _volumes(a)
+	# Quem põe mais malhas no corpo, como a armadura, lê o corpo daqui e chama `dar_volume`.
+	esqueleto.set_meta("corpo", a.corpo)
+	esqueleto.set_meta("volumes", _volumes(a))
 	var escamas: bool = "escamas" in Personagem.raca(personagem).tracos
 	for malha: MeshInstance3D in medidas.find_children("*", "MeshInstance3D", false, false):
 		var nome := String(malha.name)
@@ -83,7 +85,7 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 		medidas.remove_child(malha)
 		malha.owner = null
 		malha.add_to_group("aparencia")
-		malha.skin = _pele_com_volume(malha.skin, volumes)
+		dar_volume(malha, esqueleto)
 		esqueleto.add_child(malha)
 		malha.skeleton = NodePath("..")
 		if nome == "pele":
@@ -115,6 +117,7 @@ static func _pintar_peca(malha: MeshInstance3D, material: String, lugar: String,
 	if material == "cor":
 		cor = _cor(a, "cor_detalhe" if lugar == "extra" else "cor_" + lugar)
 	_pintar(malha, load(PASTA + ("couro" if material in ["couro", "metal"] or lugar == "calcado" else "pano") + ".png"), cor)
+	malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo_contorno", 0.04)
 
 
 # --- Corpo ---
@@ -160,13 +163,16 @@ static func _volumes(a: Dictionary) -> Dictionary:
 	return v
 
 
-## Engrossa na ligação da malha com o osso: não passa para os ossos filhos nem custa nada por quadro.
-static func _pele_com_volume(pele: Skin, volumes: Dictionary) -> Skin:
+## Peso e músculos de um herói já vestido numa malha com pele, uma vez só por malha. Engrossa na ligação
+## com o osso: não passa para os ossos filhos nem custa nada por quadro.
+static func dar_volume(malha: MeshInstance3D, esqueleto: Skeleton3D) -> void:
+	var volumes: Dictionary = esqueleto.get_meta("volumes", {})
+	var pele := malha.skin
 	var nova: Skin = pele.duplicate()
 	for i in nova.get_bind_count():
 		var escala: Vector3 = volumes.get(String(nova.get_bind_name(i)).trim_prefix("J_Bip_"), Vector3.ONE)
 		nova.set_bind_pose(i, Transform3D(Basis.from_scale(escala), Vector3.ZERO) * pele.get_bind_pose(i))
-	return nova
+	malha.skin = nova
 
 
 # --- Cabeça e traços ---
