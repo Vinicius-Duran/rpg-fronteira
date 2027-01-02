@@ -162,6 +162,7 @@ class Alfaiate:
     def __init__(self, sexo):
         self.sexo = sexo
         self.c = Corpo(CORPOS[sexo][0])
+        self._por_ossos_de_pano()
         self.sapato = Corpo(CORPOS[sexo][1])
         self.pele = self.c.malha("pele")
         o = self.c.onde
@@ -172,6 +173,39 @@ class Alfaiate:
         self.y_joelho, self.y_tornozelo = o["J_Bip_L_LowerLeg"][1], o["J_Bip_L_Foot"][1]
         self.x_perna = abs(o["J_Bip_L_LowerLeg"][0])
         self.pecas = {}
+
+    def _por_ossos_de_pano(self):
+        """Saia e capa pendem do quadril, não da perna: dois panos de cada lado, um na frente e um atrás,
+        com dobra no joelho. atores/panos.gd os empurra quando a perna encosta."""
+        nos = self.c.j["nodes"]
+        for lado in "LR":
+            for parte in ("PanoFrente", "PanoAtras"):
+                pai = "J_Bip_C_Hips"
+                for dono, nome in (("UpperLeg", parte), ("LowerLeg", parte + "2")):
+                    de, nome = self.c.osso[f"J_Bip_{lado}_{dono}"], f"J_Bip_{lado}_{nome}"
+                    nos.append({"name": nome, "translation": nos[self.c.juntas[de]]["translation"]})
+                    nos[self.c.juntas[self.c.osso[pai]]].setdefault("children", []).append(len(nos) - 1)
+                    self.c.osso[nome], self.c.onde[nome] = len(self.c.juntas), self.c.onde[f"J_Bip_{lado}_{dono}"]
+                    self.c.juntas.append(len(nos) - 1)
+                    pai = nome
+        nos.append({"name": "Cauda", "translation": [0, 0, 0.1]})
+        nos[self.c.juntas[self.c.osso["J_Bip_C_Hips"]]]["children"].append(len(nos) - 1)
+        self.c.osso["Cauda"], self.c.onde["Cauda"] = len(self.c.juntas), self.c.onde["J_Bip_C_Hips"] + [0, 0, 0.1]
+        self.c.juntas.append(len(nos) - 1)
+
+    def pendurar(self, pts, atras, cima):
+        """Pesos de um pano que cai do quadril. `atras` vai de 0, na frente, a 1; `cima` é o osso de onde ele vem."""
+        x, y = pts[..., 0].ravel(), pts[..., 1].ravel()
+        solto = suave(self.y_quadril, self.y_quadril - 0.13, y)
+        dobra = suave(self.y_joelho + 0.09, self.y_joelho - 0.09, y)
+        esq = suave(0.085, -0.085, x)
+        alto = suave(self.y_quadril, self.y_cintura + 0.02, y) if cima == "C_Spine" else suave(self.y_cintura, self.y_peito, y)
+        ossos = {"C_Hips": (1 - solto) * (1 - alto), cima: (1 - solto) * alto}
+        for lado, l in (("L", esq), ("R", 1 - esq)):
+            for parte, q in (("PanoFrente", 1 - atras), ("PanoAtras", atras)):
+                ossos[f"{lado}_{parte}"] = solto * l * q * (1 - dobra)
+                ossos[f"{lado}_{parte}2"] = solto * l * q * dobra
+        return self.pesos(len(x), **ossos)
 
     def por(self, nome, material, *malhas):
         self.pecas[f"{nome}__{material}"] = juntar(*malhas)
@@ -260,15 +294,7 @@ class Alfaiate:
         base = r + (np.maximum(rq, r) - r) * suave(y0, self.y_quadril - 0.02, y)
         raio = base + folga + abre * s ** curva + funda * s * np.cos(ang * dobras)[None, :]
         pts = np.stack([d[:, 0] * raio, y, eixo[1] + d[:, 1] * raio], -1)
-        x = pts[..., 0].ravel()
-        desce = suave(self.y_quadril + 0.03, self.y_quadril - 0.2, pts[..., 1].ravel())
-        canela = suave(self.y_joelho + 0.05, self.y_tornozelo, pts[..., 1].ravel()) * 0.55
-        esq = suave(0.09, -0.09, x)
-        perna = desce * 0.9
-        sobe = suave(self.y_quadril, self.y_cintura + 0.02, pts[..., 1].ravel())
-        pes = self.pesos(len(x), C_Hips=(1 - perna) * (1 - sobe), C_Spine=(1 - perna) * sobe,
-                         L_UpperLeg=perna * esq * (1 - canela), R_UpperLeg=perna * (1 - esq) * (1 - canela),
-                         L_LowerLeg=perna * esq * canela, R_LowerLeg=perna * (1 - esq) * canela)
+        pes = self.pendurar(pts, np.tile(suave(-0.35, 0.35, d[:, 1]), linhas), "C_Spine")
         u = np.abs(np.linspace(-1, 1, n)) * 0.2 + 0.015
         uvs = np.stack([np.tile(u, (linhas, 1)), np.tile(0.53 + 0.42 * s, (1, n))], -1)
         # A frente fica em -Z, o meio da grade.
@@ -340,11 +366,7 @@ class Alfaiate:
             frente = 0.02 * (1 - s) + 0.05 * s
             pts[i, :, 2] = fundo - (fundo - frente) * np.abs(t) ** 5 + ond
         pts[0, :, 2] = 0.055 - 0.05 * np.abs(t) ** 2
-        y = pts[..., 1].ravel()
-        alto = suave(self.y_cintura, self.y_peito, y)
-        perna = suave(self.y_quadril, self.y_joelho, y) * 0.45
-        esq = suave(0.12, -0.12, pts[..., 0].ravel())
-        pes = self.pesos(len(y), C_UpperChest=alto, C_Hips=(1 - alto) * (1 - perna), L_UpperLeg=(1 - alto) * perna * esq, R_UpperLeg=(1 - alto) * perna * (1 - esq))
+        pes = self.pendurar(pts, np.ones(lin * col), "C_UpperChest")
         uvs = np.stack(np.meshgrid(np.abs(t) * 0.2 + 0.015, np.linspace(0.52, 0.97, lin)), -1)
         return self.grade(pts, pes, uvs)
 
@@ -425,7 +447,7 @@ class Alfaiate:
 
         # Túnica até o meio da coxa, com barra bordada.
         tun = self.alargar_manga(self.casca(0.016, 14, de=cin - 0.05, ate=aberto, decote=0.055, largura=0.05, manga=self.cotovelo + 0.02), self.ombro, self.cotovelo, 0.35, 0.01)
-        sai = self.saia(cin - 0.02, q - 0.27, 0.018, 0.1, 10, 0.012, 0.0)
+        sai = self.saia(cin - 0.02, q - 0.27, 0.026, 0.1, 10, 0.012, 0.0)
         self.por("cima_tunica", "cor", tun, sai)
         self.por("cima_tunica", "linho", self.casca(0.007, 4, ate=self.y_braco + 0.2, de=self.y_braco - 0.2, manga_de=self.cotovelo - 0.03, manga=longa))
         self.por("cima_tunica", "detalhe", self.barra(sai, q - 0.27, q - 0.232), self.barra(tun, self.cotovelo - 0.012, self.cotovelo + 0.02, 0.004, 0), self._decote(tun, aberto, 0.055, 0.05))
@@ -488,7 +510,7 @@ class Alfaiate:
         curto = self.alargar_perna(self.casca(0.012, 8, ate=cos, de=self.y_joelho + 0.06), q - 0.06, self.y_joelho, 0.16)
         self.por("baixo_curta", "cor", curto)
         self.por("baixo_curta", "detalhe", self.barra(curto, self.y_joelho + 0.06, self.y_joelho + 0.09), self.casca(0.005, 4, ate=self.y_joelho - 0.02, de=self.y_tornozelo))
-        sai = self.saia(cos, self.y_joelho + (0.14 if mulher else 0.04), 0.014, 0.11, 18, 0.014, 0.0, 10)
+        sai = self.saia(cos, self.y_joelho + (0.14 if mulher else 0.04), 0.003, 0.05 if mulher else 0.07, 18, 0.008, 0.0, 12, curva=2.6)  # justa no alto: cabe sob a aba da túnica
         fim = self.y_joelho + (0.14 if mulher else 0.04)
         self.por("baixo_saia", "cor", sai)
         self.por("baixo_saia", "detalhe", self.barra(sai, fim, fim + 0.035), self.casca(0.005, 4, ate=q - 0.05, de=self.y_tornozelo))
@@ -566,8 +588,7 @@ class Alfaiate:
         ms = []
         for x0, fim in ((-0.05, y1), (-0.095, y1 + 0.06)):
             pts = np.array([[[x0 + k * 0.02 * (1 + 0.3 * s) - 0.02 * s, y0 + (fim - y0) * s, self._frente(self.y_quadril) - 0.03 - 0.035 * s] for k in t] for s in np.linspace(0, 1, 6)])
-            d = suave(0, 1, np.repeat(np.linspace(0, 1, 6), 5)) * 0.6
-            ms.append(self.grade(pts, self.pesos(30, C_Hips=1 - d, L_UpperLeg=d), np.full((6, 5, 2), 0.12), virar=True))
+            ms.append(self.grade(pts, self.pendurar(pts, np.zeros(30), "C_Spine"), np.full((6, 5, 2), 0.12), virar=True))
         return juntar(*ms)
 
     def _ponta_cachecol(self):

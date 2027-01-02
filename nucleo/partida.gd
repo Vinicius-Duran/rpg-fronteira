@@ -115,9 +115,10 @@ func importar(d: Dictionary) -> void:
 	relogio.segundos = float(d.get("segundos", 0.0))
 	equipadas = d.get("equipadas", ["", "", "", ""])
 	suprema = d.get("suprema", "")
-	personagem = d.get("personagem", {})
-	if not Personagem.valido(personagem):
-		personagem = {}
+	var salvo: Variant = d.get("personagem")
+	personagem = salvo if salvo is Dictionary and Personagem.valido(salvo) else {}
+	if not personagem.is_empty():
+		personagem["aparencia"] = AparenciaHeroi.completa(personagem)
 	descobertos = d.get("descobertos", [])
 	pontos = {}
 	for id: String in d.get("pontos", {}):

@@ -291,7 +291,7 @@
 		"barba": {"": "Nenhuma", "curta": "Curta", "longa": "Cheia"},
 		"pintura": {"": "Nenhuma", "guerra": "Riscos de guerra", "faixa": "Faixa", "presas": "Presas", "lua": "Lua", "lagrima": "Lágrima"},
 		"cicatriz": {"": "Nenhuma", "olho": "No olho", "nariz": "No nariz", "garras": "Garras", "boca": "Na boca"},
-		"mascara": {"": "Nada", "raposa": "Máscara de raposa", "cervo": "Máscara de cervo", "vigia": "Máscara de vigia"},
+		"mascara": {"": "Nada", "raposa": "Máscara de raposa", "cervo": "Máscara de cervo", "vigia": "Máscara de vigia", "chapeu": "Chapéu de estrada", "capuz": "Capuz", "tiara": "Tiara"},
 		"cima": {"camisa": "Camisa de linho", "gibao": "Gibão de couro", "tunica": "Túnica", "casaco": "Casaco longo", "manto": "Manto", "cruzado": "Pano cruzado", "corpete": "Corpete", "vestido": "Vestido"},
 		"so_mulher": ["corpete", "vestido"],
 		"baixo": {"justa": "Calça justa", "larga": "Calça larga", "reforcada": "Calça reforçada", "curta": "Calção e meia", "saia": "Saia"},
@@ -421,12 +421,12 @@
 		},
 		"meio_gigante": {
 			"nome": "Meio-Gigante",
-			"texto": "As portas de Firstia não foram feitas pensando nele.",
+			"texto": "Tem presas e pedra na pele. As portas de Firstia não contavam com ele.",
 			"forte": "Vida e força bruta",
 			"fraco": "Lento e fácil de acertar",
 			"efeito": {"vida": 1.1, "dano": 1.04, "defesa": 0.91, "velocidade": 0.95},
 			"corpo": {"altura": 1.16, "peso": 0.7, "musculos": 0.85},
-			"tracos": []
+			"tracos": ["presas", "pedra"]
 		},
 		"draconiano": {
 			"nome": "Draconiano",
