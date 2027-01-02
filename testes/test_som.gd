@@ -37,7 +37,9 @@ func _parar_de_anotar() -> void:
 func test_todo_som_tem_arquivo_e_todo_arquivo_tem_som() -> bool:
 	var esperados := []
 	for nome: String in _som()._dados["efeitos"]:
-		esperados.append_array(_som().arquivos(nome))
+		for arquivo: String in _som().arquivos(nome): # dois efeitos podem usar a mesma gravação
+			if not esperados.has(arquivo):
+				esperados.append(arquivo)
 	for nome: String in _som()._dados["musicas"]:
 		esperados.append("res://sons/musica/%s.ogg" % nome)
 	var achados := []
