@@ -11,6 +11,8 @@ size = Vector3(9, 4, 9)
 
 [node name="Alvorada" type="Node3D"]
 script = ExtResource("1")
+cor_do_sol = Color(1, 0.95, 0.82, 1)
+neblina_aberta = Vector2(30, 330)
 
 [node name="GrupoCoelhosDaLagoa" type="Node3D" parent="."]
 position = Vector3(-36, 0, -40)
