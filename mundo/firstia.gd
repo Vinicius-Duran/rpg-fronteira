@@ -62,7 +62,7 @@ func _ready() -> void:
 	var alvenaria := Pecas.new()
 	_montar_muralha(alvenaria)
 	_montar_portao(alvenaria)
-	alvenaria.montar(self)
+	alvenaria.montar(self, 0.0, true, ["/"])
 	_montar_predios()
 	_montar_ruas()
 	_espalhar_mato()
@@ -162,6 +162,7 @@ func _montar_chao() -> void:
 	plano.size = MAX - MIN
 	plano.material = material
 	($Chao/MeshInstance3D as MeshInstance3D).mesh = plano
+	($Chao/MeshInstance3D as MeshInstance3D).layers = Pecas.CAMADA_RUA
 
 
 # --- Muralha e portão ---
@@ -261,7 +262,7 @@ func _montar_predios() -> void:
 		_mobiliar(ficha, base * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0)), dentro, vitrine)
 		if not vitrine:
 			_casas[-1]["portas"] = get_children().slice(antes).filter(func(no: Node) -> bool: return no is Porta)
-	pecas.montar(self)
+	pecas.montar(self, 0.0, true, Pecas.FACHADA)
 
 
 ## Móveis, luzes, moradores e o que se lê ou se usa ali dentro, em coordenadas do piso do prédio.
@@ -298,6 +299,7 @@ func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool
 		var luzes := interior.find_children("*", "OmniLight3D", true, false)
 		for luz: OmniLight3D in luzes:
 			luz.light_energy = 0.0
+			luz.light_cull_mask &= ~Pecas.CAMADA_RUA
 			luz.set_meta("brilho", 0.0)
 		_casas.append({"nome": nome, "no": interior, "volta": base.affine_inverse(), "meia": Vector2(ficha["larg"], ficha["comp"]) / 2.0,
 			"luzes": luzes, "brilho": 0.0, "aceso": true})
@@ -338,7 +340,7 @@ func _montar_ruas() -> void:
 	_placa(dados["titulo_do_quadro"], quadro * Transform3D(Basis.from_scale(Vector3.ONE * 0.6), Vector3(0.0, 2.22, 0.08)), pecas)
 	for varal: Array in dados["varais"]:
 		_varal(Vector3(varal[0], varal[1], varal[2]), Vector3(varal[3], varal[4], varal[5]))
-	pecas.montar(self)
+	pecas.montar(self, 0.0, true, ["/"])
 
 
 ## Além das peças dos kits: "@nome" (conjunto de dados.conjuntos), "caixa/material", "papel/aviso_nome",
@@ -493,6 +495,7 @@ func _varal(a: Vector3, b: Vector3) -> void:
 		multi.set_instance_color(i * 2 + 1, Color("4a3520"))
 	var no := MultiMeshInstance3D.new()
 	no.multimesh = multi
+	no.layers = Pecas.CAMADA_RUA
 	add_child(no)
 
 
@@ -521,4 +524,4 @@ func _espalhar_mato() -> void:
 			canteiros[canteiro] = Pecas.new()
 		canteiros[canteiro].por(peca, Transform3D(Basis(Vector3.UP, sorte.randf() * TAU) * Basis.from_scale(Vector3.ONE * escala), Vector3(ponto.x, 0.0, ponto.y)))
 	for canteiro in canteiros:
-		canteiros[canteiro].montar(self, ALCANCE_MATO, false)
+		canteiros[canteiro].montar(self, ALCANCE_MATO, false, ["/"])

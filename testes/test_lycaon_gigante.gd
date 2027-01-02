@@ -218,6 +218,7 @@ func test_acabar_no_meio_da_divisao() -> bool:
 		await _base._avancar(0.1)
 		var acabou := _nevoa.estado in ["encerrado", "esperando"] and _clone_sumiu()
 		await _base._avancar(5.0)
+		acabou = acabou and _nevoa._divisao_apresentada != com_cena # interrompida, a cena volta na próxima
 		acabou = acabou and _clone_sumiu() and _lycaon.estado == "ausente" and _base._arvore().root.get_camera_3d() == _jogador._camera
 		await _base._entrar(Vector3(0.0, 0.0, -40.0))
 		_jogador.curar_completamente()
