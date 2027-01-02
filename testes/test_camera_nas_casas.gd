@@ -92,6 +92,29 @@ func test_porta_aberta_nao_tapa_a_camera() -> bool:
 	await _destruir(mundo)
 	return tudo and some > 20
 
+## As folhas do portão da cidade ficam abertas, ao lado da Estalagem: a câmera para nelas em vez de entrar.
+func test_portao_da_cidade_nao_tapa_a_camera() -> bool:
+	var mundo := await _preparar_mundo()
+	mundo.get_node("Moradores").free()
+	var jogador: Jogador = _arvore().get_first_node_in_group("jogador")
+	var tudo := true
+	var espaco := mundo.get_world_3d().direct_space_state
+	for lado: float in [-1.0, 1.0]:
+		var toque := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0.0, 1.5, 36.5), Vector3(lado * 3.5, 1.5, 36.5), 1))
+		if toque.is_empty():
+			print("    a folha do lado %d não é sólida" % lado)
+			tudo = false
+	var folha := AABB(Vector3(2.75, 0.0, 35.5), Vector3(0.15, 5.5, 2.85))
+	for vista: Array in [[5, 34, 14], [4, 33, 15], [4, 34, 15], [0, 33, 2]]: # x, z e giro em 16 avos de volta
+		jogador.teletransportar(Vector3(vista[0], 0.05, vista[1]))
+		jogador._pivot.rotation = Vector3(deg_to_rad(-12.0), TAU * vista[2] / 16.0, 0.0)
+		await _tique(4)
+		if folha.grow(0.2).has_point(jogador._camera.global_position) or folha.intersects_segment(jogador._pivot.global_position, jogador._camera.global_position) != null:
+			print("    de %s a câmera entra na folha do portão" % [vista])
+			tudo = false
+	await _destruir(mundo)
+	return tudo
+
 ## Fração da tela coberta pela folha a menos de COLADO metros da câmera.
 func _parte_tapada(camera: Camera3D, porta: Porta) -> float:
 	var tapados := 0

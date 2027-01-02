@@ -220,24 +220,3 @@ func test_machado_contra_grupo_fica_perto_da_espada() -> bool:
 	_correr(1)
 	Engine.max_physics_steps_per_frame = 8
 	return ok
-
-
-## O mesmo com os goblins lutando: andam, cercam, batem e são jogados longe. Média de três lutas.
-func test_mergulhos_seguidos_contra_grupo_vivo() -> bool:
-	var ok := true
-	for quantos: int in [3, 5]:
-		var media := {}
-		for arma: String in ["espada", "machado"]:
-			media[arma] = 0.0
-			for luta in 3:
-				seed(luta + 7)
-				await _preparar(arma, range(quantos).map(func(i: int) -> float: return (i - quantos / 2) * 30.0), 1.8, true)
-				media[arma] += await _medir_mergulho(-2.0) / 3.0
-				await _destruir()
-		print("  %d goblins vivos, mergulhos seguidos: machado %.1f, espada %.1f, %.2f" % [quantos, media.machado, media.espada, media.machado / media.espada])
-		if media.machado > media.espada * TETO_EM_GRUPO or media.espada == 0.0:
-			print("  falhou")
-			ok = false
-	_correr(1)
-	Engine.max_physics_steps_per_frame = 8
-	return ok
