@@ -641,6 +641,7 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 	var manto: Array = e.find_children("cima_manto*", "MeshInstance3D", false, false)
 	var canela: float = e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin.y
 	var desce: float = canela - manto.reduce(func(menor: float, m: MeshInstance3D) -> float: return minf(menor, m.mesh.get_aabb().position.y), INF)
+	var panos: Panos = e.find_children("*", "Panos", false, false)[0]
 	var falta := 0.0
 	var chao := INF
 	var quadros := 0
@@ -659,7 +660,7 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 				for parte: String in Panos.SENTIDOS:
 					var s: float = Panos.SENTIDOS[parte]
 					var pano: Vector3 = (ponto.call("R_%s2" % parte) - ponto.call("R_UpperLeg")).lerp(ponto.call("L_%s2" % parte) - ponto.call("L_UpperLeg"), esquerda)
-					var subiu: float = atan2(coxa.z * s, -coxa.y) - Panos.ABERTA[parte]
+					var subiu: float = atan2(coxa.z * s, -coxa.y) - panos.aberta[parte]
 					if subiu > 0.0 and absf(coxa.z) > 0.05:
 						falta = maxf(falta, minf(subiu, Panos.LIMITE) - atan2(pano.z * s, -pano.y))
 					var dobra := e.get_bone_global_pose(e.find_bone("J_Bip_%s_%s2" % [lado, parte]))
@@ -669,6 +670,110 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 	heroi.free()
 	print("perna além do pano: ", falta, " rad; barra: ", chao, " em ", quadros, " quadros")
 	return manto.size() > 0 and quadros >= 150 and falta < 0.25 and chao > -0.12
+
+
+## Em toda animação do herói, saia, manto e capa abrem e balançam, mas não viram do avesso: nenhum ponto do pano
+## passa de 30 cm acima do quadril ou do joelho mais alto daquele lado, a barra não aponta para cima, e a coxa erguida segue coberta.
+func test_saia_nao_vira_para_cima() -> bool:
+	await _arvore().process_frame
+	var ok := true
+	for caso: Array in [["homem", "cima", "manto"], ["mulher", "cima", "manto"], ["mulher", "cima", "vestido"], ["homem", "baixo", "saia"],
+			["mulher", "baixo", "saia"], ["homem", "cima", "tunica"], ["homem", "cima", "casaco"], ["homem", "extra", "capa"], ["mulher", "extra", "capa"]]:
+		var p := _pessoa("andarilho")
+		p.aparencia.merge({"corpo": caso[0], "cima": "camisa", "baixo": "justa", "extra": ""}, true)
+		p.aparencia[caso[1]] = caso[2]
+		var heroi := TelaInventario.heroi_de_vitrine(AparenciaHeroi.completa(p).merged(p), 1)
+		_arvore().root.add_child(heroi)
+		var e := _esqueleto(heroi)
+		var tocador: AnimationPlayer = heroi.find_children("*", "AnimationPlayer", false, false)[0]
+		var pontos := _pontos_de_pano(e, "%s_%s__cor" % [caso[1], caso[2]])
+		var pior := -INF
+		var onde := ""
+		var barra := -1.0 # para onde aponta o pano abaixo do joelho: -1 é para baixo, 1 é para cima
+		var nua := INF
+		for anim in tocador.get_animation_list():
+			tocador.play(anim)
+			for i in 8:
+				tocador.seek(tocador.get_animation(anim).length * i / 8.0, true)
+				e.advance(0.1)
+				await e.skeleton_updated
+				var bacia := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips"))
+				if bacia.basis.y.y < 0.7: # rolando ou caído, o pano fica estendido no chão
+					continue
+				var quadril := bacia.affine_inverse()
+				var poses := range(e.get_bone_count()).map(func(b: int) -> Transform3D: return quadril * e.get_bone_global_pose(b))
+				var junta := func(nome: String) -> Vector3: return poses[e.find_bone("J_Bip_" + nome)].origin
+				for osso in ["L_PanoFrente2", "R_PanoFrente2", "L_PanoAtras2", "R_PanoAtras2"]:
+					barra = maxf(barra, -poses[e.find_bone("J_Bip_" + osso)].basis.y.y)
+				var coxas := [junta.call("L_UpperLeg"), junta.call("R_UpperLeg")]
+				var joelhos := [junta.call("L_LowerLeg"), junta.call("R_LowerLeg")]
+				var teto := {-1.0: coxas[0].y, 1.0: coxas[0].y} # na frente e atrás
+				for ponta: Vector3 in joelhos + [junta.call("L_Foot"), junta.call("R_Foot")]:
+					teto[signf(ponta.z)] = maxf(teto[signf(ponta.z)], ponta.y)
+				var coberta := [-INF, -INF] # quanto o pano passa por fora do meio de cada coxa erguida
+				for ponto: Array in pontos:
+					var v := Vector3.ZERO
+					for par: Array in ponto[1]:
+						v += par[1] * (poses[par[0]] * par[2])
+					if v.y - teto[-1.0 if ponto[0] else 1.0] > pior:
+						pior = v.y - teto[-1.0 if ponto[0] else 1.0]
+						onde = anim
+					for k in 2:
+						var coxa: Vector3 = joelhos[k] - coxas[k]
+						var meio: Vector3 = v - coxas[k].lerp(joelhos[k], 0.5)
+						if ponto[0] and absf(meio.x) < 0.1 and absf(meio.dot(coxa.normalized())) < 0.1:
+							coberta[k] = maxf(coberta[k], meio.dot(Vector3(0, -coxa.z, coxa.y).normalized()))
+				for k in 2:
+					if caso[2] in ["manto", "vestido"] and joelhos[k].z < coxas[k].z - 0.15:
+						nua = minf(nua, coberta[k])
+			await _arvore().process_frame
+		heroi.free()
+		print("pano ", caso, ": ", pior, " m acima da perna em ", onde, "; coxa a ", nua, " m do pano; barra a ", barra, "; ", pontos.size(), " pontos")
+		ok = ok and pontos.size() > 50 and pior < 0.3 and barra < 0.5 and nua > 0.05
+	return ok
+
+
+## Na criação o mesmo herói troca de traje: o pano tem de medir a roupa nova.
+func test_pano_mede_a_roupa_trocada() -> bool:
+	await _arvore().process_frame
+	var p := _pessoa("andarilho")
+	p.aparencia.merge({"corpo": "mulher", "cima": "manto"}, true)
+	var heroi := TelaInventario.heroi_de_vitrine(AparenciaHeroi.completa(p).merged(p), 1)
+	_arvore().root.add_child(heroi)
+	var panos: Panos = _esqueleto(heroi).find_children("*", "Panos", false, false)[0]
+	var medidas := []
+	for cima in ["manto", "vestido", "manto"]:
+		p.aparencia.cima = cima
+		AparenciaHeroi.vestir(heroi, p)
+		for i in 3:
+			await _arvore().process_frame
+		_esqueleto(heroi).advance(0.1)
+		await _esqueleto(heroi).skeleton_updated
+		medidas.append(panos.aberta.PanoFrente)
+		await _arvore().process_frame
+	heroi.free()
+	return medidas[1] > medidas[0] + 0.2 and is_equal_approx(medidas[0], medidas[2])
+
+
+## Uns 250 pontos do pano que pende dos ossos dele: se são da frente, e [osso, peso, lugar no osso] de cada um.
+func _pontos_de_pano(e: Skeleton3D, peca: String) -> Array:
+	var saida := []
+	for m: MeshInstance3D in e.find_children(peca, "MeshInstance3D", false, false):
+		for s in m.mesh.get_surface_count():
+			var v := m.mesh.surface_get_arrays(s)
+			var por: int = v[Mesh.ARRAY_BONES].size() / v[Mesh.ARRAY_VERTEX].size()
+			for i in v[Mesh.ARRAY_VERTEX].size():
+				var ponto: Vector3 = v[Mesh.ARRAY_VERTEX][i]
+				var partes := []
+				for k in por:
+					var peso: float = v[Mesh.ARRAY_WEIGHTS][i * por + k]
+					var osso := _osso_do_peso(m, v[Mesh.ARRAY_BONES][i * por + k], e)
+					if peso > 0.0 and osso.contains("Pano"):
+						partes.append([e.find_bone(osso), peso, m.skin.get_bind_pose(v[Mesh.ARRAY_BONES][i * por + k]) * ponto])
+				if partes.reduce(func(soma: float, par: Array) -> float: return soma + par[1], 0.0) > 0.99:
+					saida.append([ponto.z < 0.0, partes])
+	var passo := maxi(1, saida.size() / 250)
+	return range(0, saida.size(), passo).map(func(i: int) -> Array: return saida[i])
 
 
 ## Com o tronco e as pernas cobertos não sobra saia, e o elmo esconde o adorno; tirar devolve tudo.

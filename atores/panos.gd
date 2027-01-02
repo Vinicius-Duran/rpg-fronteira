@@ -7,13 +7,19 @@ extends SkeletonModifier3D
 const VOLTA := 9.0 # por segundo: quanto da queda o pano faz
 const LIMITE := 2.5
 const SENTIDOS := {"PanoFrente": -1.0, "PanoAtras": 1.0} # a frente do modelo é -Z
-## A saia já nasce aberta à frente da coxa: sem descontar isso, o joelho alto jogava o pano por cima do cinto.
-const ABERTA := {"PanoFrente": 0.25, "PanoAtras": 0.0}
+const GROSSURA := {"PanoFrente": 0.1, "PanoAtras": 0.2} # do osso da coxa até a pele, com a folga do pano
 const FOLGA := 0.08 # a barra é mais rodada que o osso
 const LADOS := {"L": -1.0, "R": 1.0}
 
 var _angulos: Dictionary = {} # "L_PanoAtras": coxa e canela, em radianos
+## Quanto a peça já nasce aberta além da coxa. Sem descontar isso, o joelho alto jogava a saia rodada por cima
+## do cinto, do avesso.
+var aberta := {"PanoFrente": 0.0, "PanoAtras": 0.0}
 var _barra := -1.0 # quanto a peça mais comprida desce do joelho
+
+
+func _ready() -> void:
+	get_skeleton().child_order_changed.connect(set.bind("_barra", -1.0)) # trocou de roupa: mede de novo
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -21,10 +27,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	if e.find_bone("J_Bip_L_PanoAtras") < 0:
 		return
 	if _barra < 0.0:
-		_barra = 0.05
-		for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", false, false):
-			if String(m.name).get_slice("_", 0) in ["cima", "extra"]:
-				_barra = maxf(_barra, e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin.y - m.mesh.get_aabb().position.y)
+		_medir(e)
 	var bacia := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips"))
 	var quadril := bacia.affine_inverse()
 	var abertura := {}
@@ -41,10 +44,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		cruza[lado] = Vector2(smoothstep(largura, 0.0, pontos[1].x * LADOS[lado]), smoothstep(largura, 0.0, pontos[2].x * LADOS[lado]))
 		for parte: String in SENTIDOS:
 			var s: float = SENTIDOS[parte]
-			var cima := clampf(atan2(coxa.z * s, -coxa.y) - ABERTA[parte], 0.0, LIMITE)
+			var cima := clampf(atan2(coxa.z * s, -coxa.y) - aberta[parte], 0.0, LIMITE)
 			var dobra: Vector3 = pontos[0] + Vector3(coxa.x, -cos(cima) * coxa.length(), sin(cima) * s * coxa.length())
+			# Só o quanto o pé sai para fora empurra a barra: recolhido, mais alto que a dobra, ele já está dentro do pano.
 			var canela: Vector3 = pontos[2] - dobra
-			alvos["%s_%s" % [lado, parte]] = Vector2(cima, clampf(atan2(canela.z * s, -canela.y), 0.0, LIMITE))
+			alvos["%s_%s" % [lado, parte]] = Vector2(cima, asin(clampf(canela.z * s / canela.length(), 0.0, 1.0)))
 	for nome: String in alvos:
 		var lado := nome[0]
 		var vizinho := "R" if lado == "L" else "L"
@@ -63,6 +67,27 @@ func _process_modification_with_delta(delta: float) -> void:
 		e.set_bone_pose_rotation(e.find_bone("J_Bip_%s2" % nome), aberto.inverse() * Quaternion(Vector3.RIGHT, (alvo.x - alvo.y) * s) * aberto)
 	if e.find_bone("Cauda") >= 0: # a cauda sai por fora da capa e sobe com ela
 		e.set_bone_pose_rotation(e.find_bone("Cauda"), Quaternion(Vector3.RIGHT, -0.9 * maxf(_angulos.L_PanoAtras.x, _angulos.R_PanoAtras.x)))
+
+
+func _medir(e: Skeleton3D) -> void:
+	_barra = 0.05
+	var coxa := e.get_bone_global_rest(e.find_bone("J_Bip_L_UpperLeg")).origin
+	var joelho := e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin
+	var medidas := {"PanoFrente": INF, "PanoAtras": INF}
+	for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", false, false):
+		var peca := String(m.name).get_slice("_", 0)
+		if not peca in ["cima", "extra"] and not String(m.name).begins_with("baixo_saia__cor"):
+			continue
+		var caixa := m.mesh.get_aabb()
+		_barra = maxf(_barra, joelho.y - caixa.position.y)
+		var desce := coxa.y - caixa.position.y
+		if desce < 0.1: # não passa do quadril
+			continue
+		medidas.PanoAtras = minf(medidas.PanoAtras, atan2(caixa.end.z - coxa.z - GROSSURA.PanoAtras, desce))
+		if peca != "extra": # a capa só tem costas
+			medidas.PanoFrente = minf(medidas.PanoFrente, atan2(coxa.z - caixa.position.z - GROSSURA.PanoFrente, desce))
+	for parte: String in medidas:
+		aberta[parte] = maxf(medidas[parte], 0.0) if medidas[parte] < INF else 0.0
 
 
 ## Para onde aponta, no quadril, um pano caído que subiu `cima` e abriu `lado`.
