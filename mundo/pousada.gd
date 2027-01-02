@@ -28,7 +28,6 @@ static func devolver_pontos() -> String:
 	var jogador: Jogador = Engine.get_main_loop().get_first_node_in_group("jogador")
 	if jogador:
 		jogador.reequipar()
-		jogador._sincronizar_com_partida()
-		jogador.vida = mini(jogador.vida, jogador.vida_maxima) # a que vinha dos pontos foi embora
+		jogador.atualizar_atributos()
 	Jogo.salvar()
 	return ""

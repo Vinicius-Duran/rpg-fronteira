@@ -13,6 +13,7 @@ const CONTORNO := 0.006
 ## Abertura do rosto em qualquer elmo, a partir do osso da cabeça.
 const MEIA_ABERTURA := 0.095
 const QUEIXO := -0.01
+const RECORTES_GUARDADOS := 40
 
 static var DADOS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/armaduras.json"))
 static var _recortes: Dictionary = {} # malha e peças -> a malha sem o que elas cobrem
@@ -226,11 +227,14 @@ static func _esconder(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 	# O caminho, e não o número: a mesma roupa carregada de novo é outro objeto.
 	var caminho := malha.mesh.resource_path
 	var chave := "%s %s" % [caminho if caminho else str(malha.mesh.get_instance_id()), " ".join(vestidas)]
-	if not _recortes.has(chave):
-		_recortes[chave] = _recortar(malha, esqueleto, vestidas)
-	if _recortes[chave] != malha.mesh:
+	var recorte: Mesh = _recortes[chave] if _recortes.has(chave) else _recortar(malha, esqueleto, vestidas)
+	_recortes.erase(chave) # volta para o fim da fila: sai primeiro o que há mais tempo não se usa
+	_recortes[chave] = recorte
+	if _recortes.size() > RECORTES_GUARDADOS:
+		_recortes.erase(_recortes.keys()[0])
+	if recorte != malha.mesh:
 		malha.set_meta(INTEIRA, malha.mesh)
-		malha.mesh = _recortes[chave]
+		malha.mesh = recorte
 
 
 ## Trechos de osso cobertos pelas peças vestidas: osso -> [de, até], em fração do comprimento dele.

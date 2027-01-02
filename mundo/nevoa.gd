@@ -122,8 +122,8 @@ func _comecar() -> void:
 	ponto = global_position + (ponto - global_position).slide(Vector3.UP).limit_length(RAIO - Lycaon.FOLGA_BORDA)
 	lycaon.aparecer(ponto)
 	if not _apresentado:
-		_apresentado = true
 		await _apresentar(direcao)
+		_apresentado = estado == "chegando" # interrompida, ela volta na próxima
 		await _fechar_cena()
 	else: # sem a cena, é o uivo que avisa que a caçada começou
 		Som.tocar("lycaon_uivo", ponto)

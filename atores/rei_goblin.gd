@@ -5,6 +5,8 @@ extends Monstro
 ## Quem começa, abandona e termina a luta é mundo/clareira_rei.gd.
 
 signal rugiu
+## Golpe recebido enquanto está no trono: a clareira decide se começa a luta.
+signal provocado
 signal golpeou(nome: String)
 
 const ANIMACOES := {"Idle": "2H_Melee_Idle", "Running_A": "Walking_B"}
@@ -27,8 +29,6 @@ const COR_LAMINA_CALMA := Color(1.0, 0.85, 0.6)
 const COR_LAMINA_FURIA := Color(1.0, 0.3, 0.08)
 const COR_FURIA := Color("ff2a14")
 
-## Golpe recebido enquanto está no trono: a clareira usa para começar a luta.
-var provocado: bool = false
 var fase: int = 1
 var ritmo: float = 1.0
 
@@ -149,7 +149,6 @@ func recomecar() -> void:
 	vida = vida_maxima
 	fase = 1
 	ritmo = 1.0
-	provocado = false
 	_indice_sequencia = 0
 	_recarga_investida = 0.0
 	_espera = 0.0
@@ -482,9 +481,12 @@ func _ficar_atordoado(animacao: String) -> void:
 	_anim.play(animacao, 0.08)
 	_anim.speed_scale = 0.9
 
+func intocavel() -> bool:
+	return estado in ["trono", "entrada"]
+
 func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
-	if estado in ["trono", "entrada"]:
-		provocado = true
+	if intocavel():
+		provocado.emit()
 		return
 	if estado == "morto":
 		return
