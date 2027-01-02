@@ -42,7 +42,10 @@ func _initialize() -> void:
 				var pose: Array = POSES[i]
 				if i == 1 and criatura._anim.has_animation("Planta"):
 					pose = ["Planta", 0.5, 0.3] # a mantis disfarçada diz mais que a corrida
-				_posar(criatura, _chao(0.15, 0.5), pose[2], pose[0], pose[1])
+				var comprida: bool = criatura._anim.has_animation("Engolir") # a serpente só cabe na folha quase de frente
+				if comprida:
+					criatura._corpo.tombo = float(i == 4)
+				_posar(criatura, _chao(0.0 if comprida else 0.15, 0.5), pose[2] * (0.5 if comprida else 1.0), pose[0], pose[1])
 				if criatura._anim.has_animation("Planta"):
 					criatura._acender(float(i != 1), 1.0)
 				var alvo := _chao(0.1, 0.0) + Vector3.UP * 0.8

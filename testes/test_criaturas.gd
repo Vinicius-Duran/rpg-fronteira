@@ -1,7 +1,7 @@
 extends RefCounted
 ## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
 
-const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre", "slime_verde", "mantis"]
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre", "slime_verde", "mantis", "serpente"]
 
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -341,3 +341,58 @@ func test_mantis_finge_ser_planta_ate_chegarem_perto() -> bool:
 			print(como, [fingiu, saltou, atacou])
 			return false
 	return true
+
+func test_serpente_ferida_engole_coelho_e_se_cura() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	jogador.invulneravel = true if "invulneravel" in jogador else false
+	var s := _criar(cena["arena"], "serpente", Vector3(0, 0, 5)) as Serpente
+	var coelho: Coelho = Grupo.CENAS["coelho"].instantiate()
+	coelho.position = Vector3(6, 0, 6)
+	cena["arena"].add_child(coelho)
+	await _avancar(0.3)
+	s.receber_golpe(s.vida_maxima / 2, jogador, false)
+	var ferida := s.vida
+	var cacou := await _ate(func() -> bool: return s.estado == "cacando", 2.0)
+	var pegou := await _ate(func() -> bool: return is_instance_valid(coelho) and coelho.estado == "morto", 8.0)
+	var curou := await _ate(func() -> bool: return s.vida > ferida and s._corpo.caroco > -8.0, 2.0)
+	await _avancar(0.1)
+	var sumiu := not is_instance_valid(coelho)
+	await _destruir(cena["arena"])
+	if not (cacou and pegou and curou and sumiu):
+		print([cacou, pegou, curou, sumiu])
+	return cacou and pegou and curou and sumiu
+
+func test_golpe_faz_a_serpente_cuspir_o_coelho() -> bool:
+	var cena := await _preparar()
+	var s := _criar(cena["arena"], "serpente", Vector3(0, 0, 8)) as Serpente
+	var coelho: Coelho = Grupo.CENAS["coelho"].instantiate()
+	coelho.position = Vector3(1.5, 0, 9)
+	cena["arena"].add_child(coelho)
+	await _avancar(0.2)
+	s.vida = 50
+	s.estado = "perseguindo"
+	var pegou := await _ate(func() -> bool: return s.estado == "engolindo" and coelho.estado == "morto", 6.0)
+	s.receber_golpe(5, cena["jogador"], true)
+	var parou := s.estado == "ferido" and s.vida == 45
+	await _avancar(1.5)
+	var ficou := is_instance_valid(coelho) and s.vida == 45
+	await _destruir(cena["arena"])
+	return pegou and parou and ficou
+
+func test_corpo_da_serpente_segue_o_caminho_e_apanha_inteiro() -> bool:
+	var cena := await _preparar()
+	var s := _criar(cena["arena"], "serpente", Vector3(0, 0, 9)) as Serpente
+	await _avancar(1.2)
+	await _arvore().process_frame
+	var nos := s._corpo._nos
+	var cauda := nos[nos.size() - 1]
+	var inteiro := nos.size() == 16
+	for k in nos.size() - 1:
+		inteiro = inteiro and absf(nos[k].distance_to(nos[k + 1]) - CorpoSerpente.ANEL * s._esqueleto.global_basis.get_scale().x) < 0.01
+	var atras := cauda.z > s.global_position.z + 0.8
+	var perto := s.ponto_perto(cauda).distance_to(cauda) < 1.1
+	await _destruir(cena["arena"])
+	if not (inteiro and atras and perto):
+		print([inteiro, atras, perto, cauda, s])
+	return inteiro and atras and perto

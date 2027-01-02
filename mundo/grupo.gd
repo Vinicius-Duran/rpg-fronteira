@@ -18,6 +18,7 @@ const CENAS := {
 	"tigre": preload("res://atores/tigre.tscn"),
 	"slime_verde": preload("res://atores/slime_verde.tscn"),
 	"mantis": preload("res://atores/mantis.tscn"),
+	"serpente": preload("res://atores/serpente.tscn"),
 }
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0

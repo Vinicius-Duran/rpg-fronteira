@@ -290,5 +290,20 @@
 		"interrompivel": true,
 		"passadas": {"Running_A": 2.93, "Walking_A": 1.12},
 		"disfarce": {"perto": 4.0}
+	},
+	"serpente": {
+		"nome": "Serpente Azul",
+		"vida": 130,
+		"dano": 22,
+		"xp": 50,
+		"ouro": 9,
+		"velocidade": 4.3,
+		"alcance": 2.6,
+		"preparacao": 0.75,
+		"intervalo": 1.5,
+		"avanco": 0.9,
+		"interrompivel": true,
+		"passadas": {"Running_A": 4.3},
+		"caca": {"ferida": 0.6, "faro": 18.0, "faro_parada": 10.0, "alcance": 1.7, "pressa": 1.25, "desiste": 8.0, "cura": 0.4, "descanso": 20.0}
 	}
 }

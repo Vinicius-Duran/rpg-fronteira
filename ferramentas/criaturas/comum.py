@@ -522,6 +522,8 @@ def exportar(nome, esq, malha, imagem, pasta, olhos=None, marcas=None):
                 antes[n] = r
                 pb.rotation_quaternion = r; pb.location = m.to_translation()
                 pb.keyframe_insert("rotation_quaternion", frame=q); pb.keyframe_insert("location", frame=q)
+                if n in getattr(esq, "escalam", ()):
+                    pb.scale = m.to_scale(); pb.keyframe_insert("scale", frame=q)
         faixa_nla = arm.animation_data.nla_tracks.new(); faixa_nla.name = clipe
         s = faixa_nla.strips.new(clipe, 0, acao); s.name = clipe
         if acao.slots:
