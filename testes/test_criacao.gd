@@ -739,7 +739,7 @@ func test_previa_acaba_quando_o_foco_sai_do_cartao() -> bool:
 
 func test_adorno_toma_o_lugar_do_traco_que_atravessaria() -> bool:
 	var ok := true
-	for caso: Array in [["draconiano", "cervo", "chifres", false], ["draconiano", "raposa", "chifres", false], ["draconiano", "tiara", "chifres", true], ["draconiano", "", "chifres", true]]:
+	for caso: Array in [["draconiano", "cervo", "chifres", false], ["draconiano", "raposa", "chifres", false], ["meio_gigante", "raposa", "chifres_pedra", false], ["fera", "cervo", "orelhas_fera", false], ["fera", "tiara", "orelhas_fera", true], ["draconiano", "tiara", "chifres", true], ["draconiano", "", "chifres", true]]:
 		var p := _pessoa("andarilho")
 		p["raca"] = caso[0]
 		p.aparencia["mascara"] = caso[1]
