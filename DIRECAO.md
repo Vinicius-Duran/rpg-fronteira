@@ -82,6 +82,8 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   na região não se vê nada, porque ali a graça é andar. Caminho conhecido é linha, caminho de ouvir falar é
   pontilhado. O ouro marca só a missão. As pinturas são próprias, geradas por `ferramentas/mapa`, e a da região
   sai do terreno do jogo em escala real. Vale a mesma exceção do Refero (issue #57).
+- **Ficha do herói:** quem ele é à esquerda, de corpo inteiro sobre anéis projetados no chão, e os pontos à
+  direita. Os anéis giram devagar porque são o holograma ligado, não enfeite de canto.
 - **Pontos de atributo:** nove linhas em trios, com a sigla do anime numa placa. O que já é do herói tem a cor
   do atributo; o que está entrando é ouro, até confirmar. Ao lado, cada valor de agora, o novo e a diferença,
   e o feitio do herói comparado ao de um herói comum, que é o anel claro. É um componente só

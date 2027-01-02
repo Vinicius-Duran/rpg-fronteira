@@ -87,6 +87,7 @@ for x, y, r in MORDIDAS:
     costa = np.minimum(costa, np.hypot(xx - x * LARGURA, yy - y * ALTURA) / LARGURA - r + (ruido(LARGURA, ALTURA, 120, 5, 12) - .5) * .05)
 ilhas = bolhas(ILHAS, .01) + (ruido(LARGURA, ALTURA, 60, 5, 13) - .5) * .022
 costa = np.maximum(costa, ilhas)
+contorno = costa.copy()  # sem os lagos
 for x, y, rx, ry in LAGOS:
     lago = (np.hypot((xx / LARGURA - x) / rx, (yy / ALTURA - y) / ry / 1.6) - 1) * ry
     costa = np.minimum(costa, lago + (ruido(LARGURA, ALTURA, 60, 5, 14) - .5) * .014)
@@ -907,7 +908,10 @@ for a, b, raio, cinza, forca in fumaca:
     nuvem.alpha_composite(bola.filter(ImageFilter.GaussianBlur(raio * .28)), (int(a - raio * 2), int(b - raio * 2)))
 nuvem = nuvem.resize(pronta.size, Image.LANCZOS)
 pronta.paste(nuvem, (0, 0), nuvem)
-alfa = Image.fromarray((128 + 127 * borrar(suave(-.006, .004, costa), 3)).astype(np.uint8))
+# O alfa diz à tela o que a névoa cobre: a terra, os lagos dela, e o cais, o farol e as copas que passam da beira.
+pecas = np.asarray(T.cores.getchannel("A").resize(pronta.size, Image.BOX), np.float32) / 255
+coberto = np.maximum(suave(-.006, .004, np.maximum(costa, contorno)), pecas * suave(.0, .06, perto_da_costa[60]))
+alfa = Image.fromarray((128 + 127 * borrar(coberto, 3)).astype(np.uint8))
 pronta.putalpha(alfa)
 destino = os.path.join(RAIZ, "interface", "mapas", "continente.webp")
 pronta.save(destino, quality=90, method=6, exact=True)
