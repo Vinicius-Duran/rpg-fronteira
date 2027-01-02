@@ -9,8 +9,8 @@ const LADO_LUGAR := 108.0
 const COMPRIDAS := {"espada_longa": 152.0, "machado": 168.0, "lanca": 176.0}
 ## Abertura, lado e altura da câmera: o herói mais alto e a arma do último nível cabem inteiros.
 const QUADRO := {
-	"espada": [30.0, -0.42, 0.92], "laminas": [28.0, -0.18, 0.92], "espada_longa": [38.0, -0.1, 1.38], "machado": [34.0, -0.33, 1.05],
-	"lanca": [32.0, 0.05, 0.9], "arco": [28.0, 0.0, 0.92], "cajado": [34.0, -0.2, 1.1], "punhos": [26.0, -0.2, 0.92],
+	"espada": [32.0, -0.24, 0.92], "laminas": [28.0, -0.03, 0.92], "espada_longa": [38.0, -0.1, 1.38], "machado": [34.0, -0.33, 1.05],
+	"lanca": [32.0, 0.05, 0.9], "arco": [28.0, 0.0, 0.92], "cajado": [34.0, -0.2, 1.1], "punhos": [26.0, 0.05, 0.92],
 }
 
 var _textos: Dictionary = Conversa.TEXTOS.inventario
@@ -93,8 +93,7 @@ static func giro_de_vitrine(arma: String, normal: float) -> float:
 
 ## O herói como imagem, com a aparência e a arma dele; a criação de personagem usa o mesmo.
 static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
-	var heroi: Node3D = load("res://modelos/personagens/heroi.glb").instantiate()
-	AparenciaHeroi.vestir(heroi, personagem)
+	var heroi := AparenciaHeroi.corpo(personagem)
 	var anim := AnimationPlayer.new()
 	heroi.add_child(anim)
 	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
@@ -103,6 +102,13 @@ static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
 	Jogador.montar_arma(heroi, arma, nivel_arma)
 	heroi.rotation_degrees.y = giro_de_vitrine(arma, 230.0) # o modelo olha para -Z
 	return heroi
+
+
+## Quantas vezes a câmera de `quadro` se afasta: a arma cresce com o herói, a roupa alarga com o peso dele e a
+## galhada passa do alto.
+static func recuo(heroi: Node3D, quadro: Array, distancia: float) -> float:
+	var no_alto: float = 0.97 * (quadro[2] + distancia * tan(deg_to_rad(quadro[0] / 2.0)))
+	return AparenciaHeroi.afastar(heroi, no_alto, maxf(1.0, AparenciaHeroi.largura(heroi)))
 
 
 ## Um palco só dele: não depende da luz nem das paredes de onde ele está. A câmera enquadra a `arma` inteira.
@@ -115,7 +121,7 @@ static func montar_palco(heroi: Node3D, arma: String = "espada") -> SubViewport:
 	var camera := Camera3D.new()
 	var quadro: Array = QUADRO[arma]
 	camera.fov = quadro[0]
-	camera.position = Vector3(quadro[1], quadro[2], 4.6)
+	camera.position = Vector3(quadro[1], quadro[2], 4.6) * recuo(heroi, quadro, 4.6)
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfo4i2v1e12l3"
-path="res://.godot/imported/iris.png-835449806e14eb481e1a1405532ca661.ctex"
+uid="uid://duosmfxnfwkrj"
+path="res://.godot/imported/pintura_presas.png-271a3df9f7419d2e9ab58477b4310d8f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelos/personagens/aparencia/iris.png"
-dest_files=["res://.godot/imported/iris.png-835449806e14eb481e1a1405532ca661.ctex"]
+source_file="res://modelos/personagens/aparencia/pintura_presas.png"
+dest_files=["res://.godot/imported/pintura_presas.png-271a3df9f7419d2e9ab58477b4310d8f.ctex"]
 
 [params]
 

@@ -93,6 +93,9 @@ static func vestir(modelo: Node3D, personagem: Dictionary, equipadas: Dictionary
 			malha.set_meta(ESCONDIDA, true)
 			malha.visible = false
 			continue
+		if "adorno" in somem and malha.has_meta(AparenciaHeroi.SEM_CORTE):
+			malha.set_meta(INTEIRA, malha.mesh) # o corte era para o adorno, que sai
+			malha.mesh = malha.get_meta(AparenciaHeroi.SEM_CORTE)
 		if malha.name == "pele" and malha.skin:
 			volumes = _volumes(malha.skin)
 		_esconder(malha, esqueleto, vestidas)
@@ -210,15 +213,19 @@ static func _somem(vestidas: Array[String]) -> Array:
 	var nomes := []
 	for id in vestidas:
 		nomes.append_array(DADOS.conjuntos[peca(id).conjunto].get("some", {}).get(peca(id).lugar, []))
+		if peca(id).lugar == "cabeca":
+			nomes.append("adorno") # chapéu, capuz, tiara ou máscara: nenhum elmo os comporta
 	return nomes
 
 
-## "orelhas", "chifres", "cauda" ou "barba", ou o começo do nome da malha.
+## "orelhas", "chifres", "cauda", "barba" ou "adorno", ou o começo do nome da malha.
 static func _traco(malha: MeshInstance3D, esqueleto: Skeleton3D) -> String:
 	var no: Node = malha
 	while no != esqueleto:
 		if String(no.name).begins_with("barba"):
 			return "barba"
+		if no.is_in_group("adorno"):
+			return "adorno"
 		no = no.get_parent()
 	return String(malha.name).get_slice("_", 0)
 
@@ -233,7 +240,8 @@ static func _esconder(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 	if _recortes.size() > RECORTES_GUARDADOS:
 		_recortes.erase(_recortes.keys()[0])
 	if recorte != malha.mesh:
-		malha.set_meta(INTEIRA, malha.mesh)
+		if not malha.has_meta(INTEIRA):
+			malha.set_meta(INTEIRA, malha.mesh)
 		malha.mesh = recorte
 
 
@@ -268,6 +276,7 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 			da_blusa.erase(osso)
 	var regras_da_blusa := _regras(malha, esqueleto, da_blusa)
 	var parte := String(malha.name).get_slice("_", 0)
+	var barba := _traco(malha, esqueleto) == "barba"
 	# Capa, cachecol e ombreira ficam por baixo do tronco; o rosto, por baixo do elmo fechado.
 	var tudo: bool = (parte == "extra" and cobertura.has("J_Bip_C_UpperChest")) \
 		or (parte in ["rosto", "Face"] and not elmo.is_empty() and float(elmo.testa) < -1.0)
@@ -299,7 +308,7 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 		elif malha.skin == null or "hair" in nome or "cabelo" in nome:
 			if not elmo.is_empty():
 				for v in pontos.size():
-					coberto[v] = int(_no_elmo(ate_cabeca * pontos[v] - centro, elmo))
+					coberto[v] = int(_no_elmo(ate_cabeca * pontos[v] - centro, elmo, barba))
 		elif not regras.is_empty():
 			_cobrir(coberto, pontos, dados[Mesh.ARRAY_BONES], dados[Mesh.ARRAY_WEIGHTS], regras_da_blusa if "tops" in nome or nome == "roupa" or parte == "cima" else regras)
 		var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
@@ -332,6 +341,8 @@ static func _regras(malha: MeshInstance3D, esqueleto: Skeleton3D, cobertura: Dic
 		# Osso de saia, busto ou manga vale pelo osso do corpo em que está preso.
 		while osso >= 0 and not esqueleto.get_bone_name(osso).begins_with("J_Bip"):
 			osso = esqueleto.get_bone_parent(osso)
+		if osso >= 0 and "_Pano" in esqueleto.get_bone_name(osso): # o pano da saia vale pela coxa (atores/panos.gd)
+			osso = esqueleto.find_bone(esqueleto.get_bone_name(osso).left(8) + "UpperLeg")
 		var nome := _sem_dedo(esqueleto.get_bone_name(osso)) if osso >= 0 else ""
 		if not cobertura.has(nome):
 			regras.append(null)
@@ -371,7 +382,10 @@ static func _cobrir(coberto: PackedByteArray, pontos: PackedVector3Array, ossos:
 
 
 ## `p` a partir do osso da cabeça. Com a cabeça coberta, do cabelo só fica o que se vê pela abertura do
-## rosto: a franja e as mechas da testa ao queixo. O resto, solto ou preso, está dentro do elmo.
-static func _no_elmo(p: Vector3, elmo: Dictionary) -> bool:
+## rosto: a franja e as mechas da testa ao queixo. O resto, solto ou preso, está dentro do elmo. A barba
+## que o elmo comporta perde só a costeleta: do queixo para baixo ela cai por fora.
+static func _no_elmo(p: Vector3, elmo: Dictionary, barba: bool) -> bool:
 	var na_abertura := absf(rad_to_deg(atan2(p.x, -p.z))) < float(elmo.abre) and absf(p.x) < MEIA_ABERTURA
-	return not na_abertura or p.y > float(elmo.testa) or p.y < QUEIXO
+	if p.y < QUEIXO:
+		return not barba
+	return not na_abertura or p.y > float(elmo.testa)

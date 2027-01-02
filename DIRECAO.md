@@ -103,9 +103,13 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
 
 - **Criação de personagem (#56):** uma pergunta por passo à esquerda, o herói sobre o disco do sistema no
-  meio, a ficha à direita. Passar por uma opção mostra como ficaria; apertar escolhe e segue. As barras vão do
-  pior ao melhor valor que alguma combinação alcança, e o número diz a diferença real. Na aparência a ficha
-  sai e a câmera chega perto do rosto. O Refero continuou sem assinatura; a pesquisa foi toda no 21st.dev.
+  meio e a ficha à direita. A ficha só conta o que o jogador já escolheu. Cada barra vai do pior ao melhor
+  valor que alguma combinação alcança, e o número diz a diferença real. Na aparência a ficha sai e a câmera
+  chega perto; numa linha de cor, o lugar dela vira o ajuste livre de matiz, saturação e brilho. Barra
+  contínua é `Seletor.criar_barra`; o botão que leva adiante é tingido de holograma, as opções não.
+  O Refero continuou sem assinatura; a pesquisa foi toda no 21st.dev.
+- **Roupa do herói:** nada moderno. Linho, couro, lã e metal, em peças separadas que qualquer corpo veste
+  (`ferramentas/aparencia/trajes.py`). Duas cores por traje mais a do detalhe; couro e metal são fixos.
 - **Abertura (#56):** faixas pretas, o mundo do jogo como cenário e até três linhas de texto. Segurar pula.
 
 ## Movimento

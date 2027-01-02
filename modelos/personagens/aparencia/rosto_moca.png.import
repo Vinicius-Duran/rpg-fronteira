@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqq3tkdevupul"
-path="res://.godot/imported/calca.png-8d5071df7cee20eba316f58b1d12c2d8.ctex"
+uid="uid://dtyio4v3grww4"
+path="res://.godot/imported/rosto_moca.png-4d21fd455dd2a845d1cecb9a1ca9b48f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelos/personagens/aparencia/calca.png"
-dest_files=["res://.godot/imported/calca.png-8d5071df7cee20eba316f58b1d12c2d8.ctex"]
+source_file="res://modelos/personagens/aparencia/rosto_moca.png"
+dest_files=["res://.godot/imported/rosto_moca.png-4d21fd455dd2a845d1cecb9a1ca9b48f.ctex"]
 
 [params]
 

@@ -30,11 +30,12 @@ static func arma(p: Dictionary) -> String:
 static func valido(p: Dictionary) -> bool:
 	var nome := str(p.get("nome", "")).strip_edges()
 	return nome != "" and nome.length() <= NOME_MAXIMO and not subclasse(p).is_empty() \
-		and not origem(p).is_empty() and not raca(p).is_empty() and arma(p) in armas(p)
+		and not origem(p).is_empty() and arma(p) in armas(p)
 
 
+## Raça que não existe vale como humano: o personagem não se perde por isso.
 static func raca(p: Dictionary) -> Dictionary:
-	return DADOS.racas.get(p.get("raca", "humano"), {})
+	return DADOS.racas.get(p.get("raca"), DADOS.racas.humano)
 
 
 ## Multiplicadores de raça, classe, subclasse, origem e dos pontos gastos ({"forca": 3}). "sorte" é a

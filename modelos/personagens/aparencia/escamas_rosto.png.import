@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by4tolw53fosn"
-path="res://.godot/imported/blusa.png-ac837d8518f55a874b81be047414a4a3.ctex"
+uid="uid://bc5emdyix3i8t"
+path="res://.godot/imported/escamas_rosto.png-337b9bc5d41e80e72385a68ae821db90.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelos/personagens/aparencia/blusa.png"
-dest_files=["res://.godot/imported/blusa.png-ac837d8518f55a874b81be047414a4a3.ctex"]
+source_file="res://modelos/personagens/aparencia/escamas_rosto.png"
+dest_files=["res://.godot/imported/escamas_rosto.png-337b9bc5d41e80e72385a68ae821db90.ctex"]
 
 [params]
 

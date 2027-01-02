@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clyothsjfehwe"
-path="res://.godot/imported/sapato.png-36f8a935d558d8e4052b4cfbeb681103.ctex"
+uid="uid://umoe3vsun3fd"
+path="res://.godot/imported/pintura_guerra.png-cd04119cc4021fcd59e9e854967bc3b9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://modelos/personagens/aparencia/sapato.png"
-dest_files=["res://.godot/imported/sapato.png-36f8a935d558d8e4052b4cfbeb681103.ctex"]
+source_file="res://modelos/personagens/aparencia/pintura_guerra.png"
+dest_files=["res://.godot/imported/pintura_guerra.png-cd04119cc4021fcd59e9e854967bc3b9.ctex"]
 
 [params]
 

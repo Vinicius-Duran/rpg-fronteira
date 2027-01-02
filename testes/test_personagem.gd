@@ -38,7 +38,8 @@ func test_personagem_vai_e_volta_no_save() -> bool:
 	b.importar(JSON.parse_string(JSON.stringify(a.exportar())))
 	var estragado := Partida.new(habilidades, [])
 	estragado.importar({"nivel": 2, "personagem": {"nome": "X", "classe": "nenhuma"}})
-	return b.personagem == a.personagem and b.descobertos == a.descobertos and estragado.personagem == {}
+	a.personagem.aparencia = AparenciaHeroi.completa(a.personagem) # o save guarda a aparência inteira, com o corpo
+	return b.personagem == a.personagem and b.personagem.aparencia.cabelo == "#2b2320" and b.personagem.aparencia.corpo == "homem" and b.descobertos == a.descobertos and estragado.personagem == {}
 func test_ha_dez_classes_com_duas_subclasses() -> bool:
 	return Personagem.DADOS.classes.size() >= 10 and Personagem.DADOS.classes.values().all(func(c: Dictionary) -> bool: return c.subclasses.size() >= 2)
 func _nova() -> Partida:

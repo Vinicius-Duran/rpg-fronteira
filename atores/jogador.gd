@@ -199,16 +199,16 @@ func _ready() -> void:
 	# save real (code review da Tarefa 7, achado 3).
 	if Jogo.partida == null:
 		Jogo.nova(0)
-	_sincronizar_com_partida()
+	AparenciaHeroi.vestir(_visual, Jogo.partida.personagem)
+	vestir_armaduras()
+	_sincronizar_com_partida() # a arma por último, já no corpo vestido
 	vida = vida_maxima
 	_anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
 	_anim.animation_finished.connect(_ao_terminar_animacao)
 	_braco.add_excluded_object(get_rid())
 	_contador = ContadorGolpes.new()
 	add_child(_contador)
-	AparenciaHeroi.vestir(_visual, Jogo.partida.personagem)
 	_pivot.position.y *= AparenciaHeroi.altura(Jogo.partida.personagem)
-	vestir_armaduras()
 	reequipar()
 	_escala_corpo = _esqueleto.scale
 	interpolar(self)

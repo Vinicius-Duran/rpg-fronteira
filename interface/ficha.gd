@@ -134,7 +134,8 @@ func _palco() -> SubViewport:
 		quadro[2] -= 0.1 # aqui há um anel no chão
 	camera.fov = quadro[0]
 	palco.add_child(camera)
-	camera.look_at_from_position(Vector3(quadro[1], quadro[2] + 0.3, 4.9), Vector3(quadro[1], quadro[2], 0.0))
+	var longe := TelaInventario.recuo(_heroi, quadro, 4.9)
+	camera.look_at_from_position(Vector3(quadro[1], quadro[2] + 0.3, 4.9) * longe, Vector3(quadro[1], quadro[2], 0.0) * longe)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)
 	sol.light_energy = 0.7
