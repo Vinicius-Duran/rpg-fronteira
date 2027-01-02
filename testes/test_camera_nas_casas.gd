@@ -12,6 +12,8 @@ func _preparar_mundo() -> Node3D:
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	await _tique(5)
+	for i in 5: # com a máquina cheia, os cinco passos da física cabem num quadro só e o esqueleto ainda não rodou
+		await _arvore().process_frame
 	return mundo
 
 func _destruir(no: Node) -> void:
@@ -86,6 +88,8 @@ func test_porta_aberta_nao_tapa_a_camera() -> bool:
 					tudo = false
 		jogador.teletransportar(porta.global_transform * Vector3(0.5, 0.05, 30.0))
 		await _arvore().create_timer(Porta.DURACAO + 0.1).timeout
+		await _arvore().process_frame
+		await _arvore().process_frame
 		if porta.aberta or porta._folha.get_children().any(func(malha: MeshInstance3D) -> bool: return not malha.visible or malha.transparency > 0.0):
 			print("    porta em %s: fechou e continuou sumida" % porta.global_position)
 			tudo = false
