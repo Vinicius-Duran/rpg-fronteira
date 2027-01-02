@@ -33,6 +33,9 @@ func _montar_aparencia() -> void:
 		_colisao.position *= TAMANHO_DO_FILHOTE
 
 
+var se_divide := false # o grupo só conta como vencido depois dos filhotes
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	delta = minf(delta, 0.05)
@@ -47,22 +50,20 @@ func _process(delta: float) -> void:
 func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
+	se_divide = id != FILHOTE and corta(origem)
 	super(dano, origem, interrompe)
 	var de := (global_position - origem.global_position) if origem else Vector3.ZERO
 	_balanco += global_basis.inverse() * Vector3(de.x, 0.0, de.z).normalized() * 2.6
 	if estado == "morto":
 		_gel.set_shader_parameter("fervura", 0.3)
 		create_tween().tween_property(_gel, "shader_parameter/contorno", 0.0, 0.5)
-		if id != FILHOTE and corta(origem):
+		if se_divide:
 			_dividir.call_deferred(de)
 
 
-## A arma de quem bateu tem fio? O herói guarda o nome dela em `_arma` (feat/armas-2, PR #74); antes disso só há espada.
+## A arma de quem bateu tem fio?
 static func corta(origem: Node3D) -> bool:
-	if not origem is Jogador:
-		return false
-	var arma: Variant = origem.get("_arma")
-	return arma == null or not arma in ARMAS_SEM_FIO
+	return origem is Jogador and not origem._arma in ARMAS_SEM_FIO
 
 
 func _dividir(de: Vector3) -> void:

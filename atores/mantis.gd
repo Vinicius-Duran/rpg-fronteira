@@ -33,6 +33,7 @@ func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 func _despertar() -> void:
 	estado = "despertando"
 	_tempo_estado = 0.0
+	_animar(true)
 	_acender(1.0, 1.0)
 	_tocar_animacao("Desperta")
 	Som.tocar("mantis_desperta", global_position)
@@ -56,12 +57,7 @@ func disfarcada() -> bool:
 	return estado == "parado"
 
 
-## Com a feat/armas-2 (PR #74), Monstro chama isto quando apanha parado ou quando o grupo apanha.
+## Apanhou parada, ou o grupo apanhou.
 func acordar() -> void:
 	if disfarcada():
 		_despertar()
-
-
-func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
-	super(dano, origem, interrompe)
-	acordar()

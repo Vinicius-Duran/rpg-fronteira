@@ -24,6 +24,8 @@ var _fase := randf() * TAU
 var _tempo := 0.0
 var _andando := 0.0
 var _raio := PhysicsRayQueryParameters3D.new()
+var _volta := PhysicsShapeQueryParameters3D.new()
+var _livre := false # nenhum obstáculo em volta do corpo inteiro neste quadro
 
 
 func _preparar(esqueleto: Skeleton3D) -> void:
@@ -98,11 +100,33 @@ func _montar_raio() -> void:
 		ignorados.append(personagem.get_rid())
 	_raio.collision_mask = 1
 	_raio.exclude = ignorados
+	_livre = _sem_obstaculo(ignorados)
+
+
+## Uma consulta só para o corpo todo: em campo aberto, que é quase sempre, poupa dezenas de raios por quadro.
+func _sem_obstaculo(ignorados: Array[RID]) -> bool:
+	var caixa := AABB(_nos[0], Vector3.ZERO)
+	for no in _nos:
+		caixa = caixa.expand(no)
+	caixa = caixa.grow(ANEL * 3.0 + FOLGA) # a onda abre o corpo para os lados
+	if _volta.shape == null:
+		_volta.shape = BoxShape3D.new()
+	(_volta.shape as BoxShape3D).size = caixa.size
+	_volta.transform = Transform3D(Basis(), caixa.get_center())
+	_volta.collision_mask = 1
+	_volta.exclude = ignorados
+	var achados := get_skeleton().get_world_3d().direct_space_state.intersect_shape(_volta, 8)
+	return achados.size() < 8 and achados.all(func(a: Dictionary) -> bool: return _chao(a["collider"]))
+
+
+## O chão da arena, da cidade e cada pedaço do terreno têm este nome, no corpo ou em quem o segura.
+func _chao(corpo: Node) -> bool:
+	return corpo.name.begins_with("Chao") or corpo.get_parent().name.begins_with("Chao")
 
 
 ## O rumo mais perto do pedido em que o anel cabe sem entrar na parede.
 func _desviar(de: Vector3, rumo: float, anel: float) -> float:
-	if _cabe(de, rumo, anel):
+	if _livre or _cabe(de, rumo, anel):
 		return rumo
 	for desvio in DESVIOS:
 		if _cabe(de, rumo + desvio, anel):
@@ -148,7 +172,12 @@ func _gordura(anel: float) -> float:
 ## O ponto do corpo mais perto de `de`, com a ondulação desprezada.
 func mais_perto(de: Vector3) -> Vector3:
 	var melhor := get_skeleton().global_position
-	for k in range(1, _nos.size() - 3): # a ponta da cauda é fina demais para valer golpe
-		if de.distance_squared_to(_nos[k]) < de.distance_squared_to(melhor):
-			melhor = _nos[k]
+	for no in que_apanham():
+		if de.distance_squared_to(no) < de.distance_squared_to(melhor):
+			melhor = no
 	return melhor
+
+
+## A ponta da cauda é fina demais para valer golpe.
+func que_apanham() -> PackedVector3Array:
+	return _nos.slice(1, maxi(_nos.size() - 3, 1))

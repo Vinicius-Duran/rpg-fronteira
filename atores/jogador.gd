@@ -1108,13 +1108,15 @@ func _tentar_acertar(golpe: Dictionary) -> void:
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		if monstro.estado == "morto" or monstro in _alvos_acertados:
 			continue
-		var onde := monstro.ponto_perto(global_position)
-		var ate := onde - global_position
-		if _golpe_aereo and absf(ate.y) <= float(COMBATE.ar.ataque.alcance_vertical):
-			ate.y = 0.0 # do alto a lâmina desce até quem está embaixo
-		if ate.length() > alcance:
-			continue
-		if not no_arco_frontal(onde, arco):
+		var onde := Vector3.INF
+		for ponto: Vector3 in monstro.pontos_do_corpo(global_position):
+			var ate := ponto - global_position
+			if _golpe_aereo and absf(ate.y) <= float(COMBATE.ar.ataque.alcance_vertical):
+				ate.y = 0.0 # do alto a lâmina desce até quem está embaixo
+			if ate.length() <= alcance and no_arco_frontal(ponto, arco):
+				onde = ponto
+				break
+		if onde == Vector3.INF:
 			continue
 		_alvos_acertados.append(monstro)
 		if golpe == _golpes.mergulho:
