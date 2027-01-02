@@ -14,11 +14,12 @@ const OSSOS_DE_APOIO := {"Cabeca": "J_Bip_C_Head", "Cauda": "Cauda"}
 ## Altura do quadril do modelo que gravou as animações.
 const ALTURA_QUADRIL := 1.008256
 const CORES_FIXAS := {
-	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#b9bec9"), "chifre": Color("#a39380"), "dentro": Color("#d99a8c"),
+	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#b9bec9"), "chifre": Color("#a39380"), "pedra": Color("#8d8a84"), "dentro": Color("#d99a8c"),
 	"osso": Color("#eee6cf"), "ouro": Color("#d9b45a"), "joia": Color("#7fd9cc"),
 }
-## Onde o cabelo some para o adorno caber, no espaço do osso da cabeça.
-const CORTES := {"chapeu": [Plane(Vector3.UP, 0.142)], "capuz": [Plane(Vector3.BACK, -0.05), Plane(Vector3.UP, 0.165)]}
+const CORTAM_O_CABELO := ["chapeu", "capuz"]
+## Na malha de cabelo ou barba aparada: ela inteira. O elmo esconde o adorno e volta a contar com o pelo todo.
+const SEM_CORTE := &"sem_corte"
 ## Feitos para cabeças um pouco menores que a dos rostos daqui.
 const FOLGA_DO_PENTEADO := {"criada": 1.12, "dama": 1.05, "nobre": 1.05}
 ## Tom da pele nas texturas do rosto e do corpo, que a cor escolhida multiplica.
@@ -28,6 +29,8 @@ const COUROS := {"escamas": Color("#5f8f86"), "pedra": Color("#9a958c")}
 const LISTAS := ["rosto", "sobrancelha", "penteado", "barba", "mascara", "pintura", "cicatriz"]
 const CORES := ["cabelo", "pele", "olhos", "cor_pintura", "cor_cima", "cor_baixo", "cor_calcado", "cor_detalhe"]
 const MEDIDAS := ["peso", "musculos", "largura", "queixo", "abertura", "inclinacao"]
+
+static var _aparados: Dictionary = {} # malha de pelo e o que a corta -> a malha cortada
 
 
 static func altura(personagem: Dictionary) -> float:
@@ -132,7 +135,7 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 	for malha: MeshInstance3D in medidas.find_children("*", "MeshInstance3D", false, false):
 		var nome := String(malha.name)
 		var lugar := nome.get_slice("_", 0)
-		if nome != "pele" and nome.get_slice("__", 0) != "%s_%s" % [lugar, a.get(lugar, "")]:
+		if nome != "pele" and (nome.get_slice("__", 0) != "%s_%s" % [lugar, a.get(lugar, "")] or not _cabe(nome.get_slice("__", 2), a)):
 			continue
 		medidas.remove_child(malha)
 		malha.owner = null
@@ -151,14 +154,14 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 	_montar_cabeca(esqueleto, personagem, a, penteado, couro)
 	if do_modelo:
 		_pintar(do_modelo, load(PASTA + "cabelo.png"), "cabelo")
-		if a.mascara in CORTES and do_modelo.visible:
+		if do_modelo.visible and not _cortes(a).is_empty():
 			do_modelo.hide()
 			var cortado: MeshInstance3D = do_modelo.duplicate(0)
 			cortado.add_to_group("aparencia")
 			esqueleto.add_child(cortado)
 			cortado.show()
 			_pintar(cortado, load(PASTA + "cabelo.png"), "cabelo")
-			_aparar(cortado, CORTES[a.mascara])
+			_aparar(cortado, _cortes(a))
 	recolorir(modelo, personagem)
 
 
@@ -204,6 +207,12 @@ static func _pintar_peca(malha: MeshInstance3D, material: String, lugar: String)
 	if material == "cor" and lugar != "extra":
 		chave = "cor_" + lugar
 	_pintar(malha, load(PASTA + ("couro" if material in ["couro", "metal"] or lugar == "calcado" else "pano") + ".png"), chave)
+
+
+## Parte da peça que depende de outra: `so_X` só com a peça X, `sem_X_Y` sem nenhuma delas.
+static func _cabe(quando: String, a: Dictionary) -> bool:
+	var tem := Array(quando.split("_")).any(func(p: String) -> bool: return p != "" and LUGARES.any(func(lugar: String) -> bool: return a[lugar] == p))
+	return tem == quando.begins_with("so_")
 
 
 # --- Corpo ---
@@ -282,13 +291,15 @@ static func _montar_cabeca(esqueleto: Skeleton3D, personagem: Dictionary, a: Dic
 	if ResourceLoader.exists(penteado):
 		var cabelo := _penteado(penteado)
 		apoio.Cabeca.add_child(cabelo)
-		if a.mascara in CORTES:
-			for malha: MeshInstance3D in cabelo.find_children("*", "MeshInstance3D", true, false):
-				_aparar(malha, CORTES[a.mascara])
+		for malha: MeshInstance3D in cabelo.find_children("*", "MeshInstance3D", true, false):
+			_aparar(malha, _cortes(a))
 	if a.barba != "":
 		var pelos := _solto("barba_" + a.barba, apoio.Cabeca)
 		if "barba_cheia" in da_raca:
 			pelos.scale = Vector3(1.12, 1.15, 1.1)
+		if a.extra == "cachecol":
+			for malha: MeshInstance3D in pelos.find_children("*", "MeshInstance3D", true, false):
+				_aparar(malha, ["cachecol"])
 	if a.mascara != "":
 		# No grupo "adorno": quem cobre a cabeça, como o elmo, esconde o que estiver nele.
 		_solto("mascara_" + a.mascara, apoio.Cabeca).add_to_group("adorno")
@@ -312,14 +323,50 @@ static func _solto(arquivo: String, osso: Node3D) -> Node3D:
 			Aparencia.aplicar(malha)
 		else:
 			var textura := "cabelo" if arquivo.begins_with("barba") else ("couro" if chave == "couro" else "pano")
-			_pintar(malha, null if chave in ["pele", "chifre", "osso", "ouro", "joia"] else load(PASTA + textura + ".png"), chave, COR_DA_PELE if chave == "pele" else Color.WHITE)
+			_pintar(malha, null if chave in ["pele", "chifre", "pedra", "osso", "ouro", "joia"] else load(PASTA + textura + ".png"), chave, COR_DA_PELE if chave == "pele" else Color.WHITE)
 		malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo_contorno", 0.05) # peças finas, umas sobre as outras
 	osso.add_child(peca)
 	return peca
 
 
-## Tira do cabelo os triângulos do lado de fora do corte, que atravessariam o adorno.
-static func _aparar(malha: MeshInstance3D, corte: Array) -> void:
+## O que corta o cabelo deste herói.
+static func _cortes(a: Dictionary) -> Array:
+	var cortes := CORTAM_O_CABELO.filter(func(c: String) -> bool: return c == a.mascara)
+	if a.penteado == "nobre" and (a.extra in ["capa", "cachecol"] or a.cima in ["manto", "casaco"]):
+		cortes.append("capa")
+	return cortes
+
+
+## `p`, no espaço do osso da cabeça, atravessaria o adorno ou o pano?
+static func _sobra(corte: String, p: Vector3) -> bool:
+	match corte:
+		"chapeu": # acima da aba, que cai um pouco dos lados (a curva é a de ferramentas/aparencia/rostos.py)
+			var aba := clampf((Vector2(p.x, p.z - 0.008).length() - 0.126) / 0.1, 0.0, 1.0)
+			return p.y > 0.14 - 0.02 * aba + (0.012 * cos(2.0 * atan2(p.x, 0.008 - p.z)) - 0.004) * aba * aba
+		"capuz": # só fica a franja
+			return p.z > -0.05 or p.y > 0.165 or absf(p.x) > 0.122
+		"capa": # o rabo de cavalo solto atravessaria a gola: acaba dentro dela
+			return p.y < (-0.1 if p.z < 0.0 else -0.055)
+		"cachecol": # a barba entra nele, em vez de sair por baixo
+			return p.y < -0.075
+	return false
+
+
+## Tira do pelo os triângulos que sobram.
+static func _aparar(malha: MeshInstance3D, cortes: Array) -> void:
+	if cortes.is_empty():
+		return
+	var materiais := range(malha.get_surface_override_material_count()).map(func(i: int) -> Material: return malha.get_surface_override_material(i))
+	var chave := " ".join(cortes) + malha.mesh.resource_path
+	if not _aparados.has(chave):
+		_aparados[chave] = _cortar(malha, cortes)
+	malha.set_meta(SEM_CORTE, malha.mesh)
+	malha.mesh = _aparados[chave]
+	for i in malha.mesh.get_surface_count():
+		malha.set_surface_override_material(i, materiais[i])
+
+
+static func _cortar(malha: MeshInstance3D, cortes: Array) -> ArrayMesh:
 	# A malha com pele está no espaço do esqueleto; a ligação com o osso a leva para o da cabeça.
 	var para_cabeca := Transform3D.IDENTITY.scaled(malha.get_parent().scale if malha.skin == null else Vector3.ONE)
 	if malha.skin:
@@ -331,21 +378,18 @@ static func _aparar(malha: MeshInstance3D, corte: Array) -> void:
 		var dados := malha.mesh.surface_get_arrays(s)
 		var fica := PackedByteArray()
 		for v: Vector3 in dados[Mesh.ARRAY_VERTEX]:
-			fica.append(int(not corte.any(func(p: Plane) -> bool: return p.is_point_over(para_cabeca * v))))
+			fica.append(int(not cortes.any(func(c: String) -> bool: return _sobra(c, para_cabeca * v))))
 		var antes: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
 		var indices := PackedInt32Array()
 		for i in range(0, antes.size(), 3):
 			if fica[antes[i]] + fica[antes[i + 1]] + fica[antes[i + 2]] >= 2:
 				indices.append_array(antes.slice(i, i + 3))
-		if indices.is_empty():
-			continue
+		if indices.is_empty(): # a superfície precisa existir: os materiais vão pelo número dela
+			indices = PackedInt32Array([0, 0, 0])
 		dados[Mesh.ARRAY_INDEX] = indices
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
 		nova.surface_set_material(nova.get_surface_count() - 1, malha.mesh.surface_get_material(s))
-	var materiais := range(malha.get_surface_override_material_count()).map(func(i: int) -> Material: return malha.get_surface_override_material(i))
-	malha.mesh = nova
-	for i in nova.get_surface_count():
-		malha.set_surface_override_material(i, materiais[i])
+	return nova
 
 
 static func _por_rosto(cabeca: Node3D, a: Dictionary, couro: String) -> void:

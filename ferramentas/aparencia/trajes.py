@@ -3,7 +3,8 @@
 Uso: python ferramentas/aparencia/trajes.py
 
 Saem `modelos/personagens/aparencia/traje_{homem,mulher}.glb`, com a pele e todas as peças no mesmo
-esqueleto, e as texturas cinza que recebem cor no jogo. Cada malha se chama `lugar_peca__material`.
+esqueleto, e as texturas cinza que recebem cor no jogo. Cada malha se chama `lugar_peca__material`, e com
+`__so_X` ou `__sem_X` no fim só aparece se a peça X estiver, ou não, no traje.
 A roupa justa é a própria pele, recortada e afastada do corpo; saia, cinto, capa e sola são
 construídos em volta dele. Todas herdam os pesos dos ossos, então dobram com o corpo e engordam com ele.
 """
@@ -210,6 +211,19 @@ class Alfaiate:
     def por(self, nome, material, *malhas):
         self.pecas[f"{nome}__{material}"] = juntar(*malhas)
 
+    def por_manga(self, nome, material, *malhas):
+        """A manga do cotovelo para baixo vai à parte: com braçadeira, ela acaba dentro do couro."""
+        m, x = juntar(*malhas), self.cotovelo + 0.035
+        dentro, fora = m.recortar(x - np.abs(m.pos[:, 0])), m.recortar(np.abs(m.pos[:, 0]) - x)
+        if len(dentro.tri):
+            self.por(nome, material, dentro)
+        self.por(nome, material + "__sem_bracadeira", fora)
+
+    def por_tira(self, nome, largura):
+        """A correia passa por cima do que houver no peito: uma altura para cada roupa grossa."""
+        for quando, folga in (("sem_manto_casaco", 0.03), ("so_casaco", 0.042), ("so_manto", 0.05)):
+            self.por(nome, "couro__" + quando, self.tira(folga, largura))
+
     # --- cascas ---
 
     def casca(self, folga, alisar=6, **corte):
@@ -221,12 +235,15 @@ class Alfaiate:
         if de is not None:
             m = m.recortar(m.pos[:, 1] - de)
         if manga is not None:
-            m = m.recortar(manga - np.abs(m.pos[:, 0]))
+            # Abaixo da axila não há braço: ali é o lado do tronco, que na mulher passa da linha da cava.
+            m = m.recortar(np.maximum(manga - np.abs(m.pos[:, 0]), self.y_braco - 0.085 - m.pos[:, 1]))
         if manga_de is not None:
             m = m.recortar(np.abs(m.pos[:, 0]) - manga_de)
         if ate is not None:
+            if decote:  # com uma linha de pontos no meio, a ponta do V sai exata
+                m = juntar(m.recortar(m.pos[:, 0]), m.recortar(-m.pos[:, 0]))
             x, y, z = m.pos.T
-            v = decote * np.clip(1 - np.abs(x) / largura, 0, 1) * suave(0.02, -0.04, z)
+            v = decote * np.clip(1 - np.abs(x) / largura, 0, 1) * suave(0.02, -0.01, z)
             m = m.recortar(ate - v - y)
         if frente:
             x, y, z = m.pos.T
@@ -255,9 +272,9 @@ class Alfaiate:
 
     # --- peças em volta do corpo ---
 
-    def raio(self, y, n, meia=0.03):
-        """Contorno do tronco nesta altura, por ângulo, já sem as reentrâncias."""
-        p = self.pele.pos
+    def raio(self, y, n, meia=0.03, fonte=None):
+        """Contorno do tronco (ou da roupa `fonte`) nesta altura, por ângulo, já sem as reentrâncias."""
+        p = (fonte or self.pele).pos
         faixa = p[(np.abs(p[:, 1] - y) < meia) & (np.abs(p[:, 0]) < self.ombro + 0.06)]
         ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
         eixo = np.array([0.0, faixa[:, 2].mean()])
@@ -310,6 +327,13 @@ class Alfaiate:
         m.pos += m.nor * folga
         return m
 
+    def correia(self, roupa, y, altura=0.022):
+        """Cinto fino sobre o colete: segue o contorno e os ossos dele."""
+        ang, eixo, d, r = self.raio(y, 48, 0.02, roupa)
+        pts = np.stack([np.stack([d[:, 0] * (r + g), np.full(48, y + altura / 2 * h), eixo[1] + d[:, 1] * (r + g)], -1) for g, h in ((0, 1), (0.009, 0.8), (0.009, -0.8), (0, -1))])
+        perto = ((pts[1][:, None] - roupa.pos[None]) ** 2).sum(-1).argmin(1)
+        return self.grade(pts, np.tile(roupa.pes[perto], (4, 1)), np.full((4, 48, 2), 0.12), True)
+
     def cinto(self, y, altura=0.045, folga=0.012, grossura=0.008, n=48, torto=0.0):
         ang, eixo, d, _ = self.raio(y, n)
         r = np.maximum(self.raio(y + altura / 2, n)[3], self.raio(y - altura / 2, n)[3]) + folga
@@ -320,7 +344,7 @@ class Alfaiate:
         return self.grade(pts, self.pesos(q, C_Hips=1 - sobe + 1e-6, C_Spine=sobe), np.full((len(perfil), n, 2), 0.12), True)
 
     def caixa(self, centro, meia, osso, giro=0.0):
-        """Fivela, bolsa: caixa de cantos chanfrados presa a um osso."""
+        """Fivela, bolsa: caixa de cantos chanfrados presa a um osso, ou com os pesos dados."""
         q = []
         for z, k in ((-1, 0.86), (-0.6, 1), (0.6, 1), (1, 0.86)):
             canto = 0.72
@@ -330,11 +354,31 @@ class Alfaiate:
         pts = np.array(q)
         s, c = np.sin(giro), np.cos(giro)
         pts = np.stack([pts[..., 0] * c + pts[..., 2] * s, pts[..., 1], -pts[..., 0] * s + pts[..., 2] * c], -1) + centro
-        return self.grade(pts, self.pesos(pts.shape[0] * 8, **{osso: 1.0}), np.full(pts.shape[:2] + (2,), 0.12), True, virar=True)
+        pes = self.pesos(len(pts) * 8, **{osso: 1.0}) if isinstance(osso, str) else np.tile(osso, (len(pts) * 8, 1))
+        return self.grade(pts, pes, np.full(pts.shape[:2] + (2,), 0.12), True, virar=True)
 
-    def fivela(self, y, folga=0.026, tam=0.026):
-        ang, eixo, d, r = self.raio(y, 48)
-        return self.caixa([0, y, eixo[1] - r[22:27].max() - folga - 0.006], (tam, tam * 0.9, 0.006), "C_Spine" if y > self.y_cintura - 0.02 else "C_Hips")
+    def tocar(self, m, x, y):
+        """Onde quem vem da frente encosta na roupa: o z e os pesos desse ponto."""
+        p = m.pos[m.tri]
+        a, u, v = p[:, 0, :2], p[:, 1, :2] - p[:, 0, :2], p[:, 2, :2] - p[:, 0, :2]
+        det = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]
+        det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+        q = [x, y] - a
+        s, t = (q[:, 0] * v[:, 1] - q[:, 1] * v[:, 0]) / det, (u[:, 0] * q[:, 1] - u[:, 1] * q[:, 0]) / det
+        z = np.where((s >= 0) & (t >= 0) & (s + t <= 1), p[:, 0, 2] * (1 - s - t) + p[:, 1, 2] * s + p[:, 2, 2] * t, 9.0)
+        k = z.argmin()
+        if z[k] >= 0:
+            raise ValueError(f"não há roupa na frente em x {x:.3f}, y {y:.3f}")
+        return z[k], m.pes[m.tri[k]].T @ [1 - s[k] - t[k], s[k], t[k]]
+
+    def presa(self, m, x, y, meia):
+        """Fivela, botão ou cordão sobre a roupa: encosta nela e engorda junto, sem afundar."""
+        z, pes = self.tocar(m, x, y)
+        z = min(z, *[self.tocar(m, x + l * meia[0], y)[0] for l in (-1, 1)])
+        return self.caixa([x, y, z - meia[2] * 0.6], meia, pes)
+
+    def fivela(self, cinto, y, tam):
+        return self.presa(cinto, 0, y, (tam, tam * 0.9, 0.006))
 
     def gola(self, y, altura=0.05, abre=0.02, folga=0.016, n=40, fenda=0.5):
         p = self.pele.pos
@@ -430,66 +474,79 @@ class Alfaiate:
 
         # Camisa de linho com cordão e mangas folgadas.
         camisa = self.alargar_manga(self.casca(0.012, 10, de=cin - 0.045, ate=aberto, decote=0.1, largura=0.055, manga=longa), self.ombro, self.cotovelo + 0.08, 0.42, 0.012)
-        self.por("cima_camisa", "cor", camisa)
-        self.por("cima_camisa", "couro", self.cinto(cin - 0.03, 0.04, 0.024), *[self.caixa([0, self.y_peito + 0.035 - 0.022 * k, self._frente(self.y_peito + 0.035 - 0.022 * k) - 0.004], (0.03 - 0.004 * k, 0.003, 0.003), "C_UpperChest") for k in range(3)])
-        self.por("cima_camisa", "detalhe", self.barra(camisa, self.pulso - 0.05, self.pulso, 0.003, 0))
-        self.por("cima_camisa", "metal", self.fivela(cin - 0.03, 0.036))
+        self.por_manga("cima_camisa", "cor", camisa)
+        cinto = self.cinto(cin - 0.03, 0.04, 0.024)
+        alto = aberto - 0.115
+        self.por("cima_camisa", "couro", cinto, *[self.presa(camisa, 0, alto - 0.022 * k, (0.03 - 0.004 * k, 0.003, 0.003)) for k in range(3)])
+        self.por_manga("cima_camisa", "detalhe", self.barra(camisa, self.pulso - 0.05, self.pulso, 0.003, 0))
+        self.por("cima_camisa", "metal", self.fivela(cinto, cin - 0.03, 0.036))
 
         # Gibão de couro sem mangas sobre camisa, com aba e duas correias.
         baixo = self.alargar_manga(self.casca(0.01, 10, de=cin, ate=aberto, decote=0.07, largura=0.05, manga=longa), self.ombro + 0.04, self.cotovelo + 0.05, 0.3)
+        # Sob o colete só fica a camisa que se vê: a manga e o decote.
+        x, y, z = baixo.pos.T
+        baixo = baixo.recortar(y - np.where((np.abs(x) < 0.085) & (z < 0), aberto - 0.17, self.y_braco - 0.085))
         gib = self.casca(0.02, 14, de=q - 0.01, ate=aberto - 0.012, decote=0.13, largura=0.075, manga=self.ombro + 0.012)
         aba = self.saia(cin - 0.03, q - 0.13, 0.022, 0.035, fenda=0.22)
-        self.por("cima_gibao", "linho", baixo)
+        self.por_manga("cima_gibao", "linho", baixo)
         self.por("cima_gibao", "cor", gib, aba)
-        self.por("cima_gibao", "detalhe", self.barra(gib, self.ombro - 0.014, self.ombro + 0.012, 0.004, 0), self.barra(aba, q - 0.13, q - 0.108, 0.003))
-        self.por("cima_gibao", "couro", self.cinto(cin - 0.03, 0.05, 0.03), self.cinto(cin + 0.06, 0.022, 0.024), self.cinto(cin + 0.1, 0.022, 0.024))
-        self.por("cima_gibao", "metal", self.fivela(cin - 0.03, 0.042, 0.03), self.fivela(cin + 0.06, 0.035, 0.015), self.fivela(cin + 0.1, 0.035, 0.015))
+        cava = self.barra(gib, self.ombro - 0.014, self.ombro + 0.012, 0.004, 0)
+        self.por("cima_gibao", "detalhe", cava.recortar(cava.pos[:, 1] - self.y_braco + 0.085), self.barra(aba, q - 0.13, q - 0.108, 0.003))
+        alturas = (0.045, 0.077) if mulher else (0.06, 0.1)
+        cinto, correias = self.cinto(cin - 0.03, 0.05, 0.03), [self.correia(gib, cin + y) for y in alturas]
+        self.por("cima_gibao", "couro", cinto, *correias)
+        self.por("cima_gibao", "metal", self.fivela(cinto, cin - 0.03, 0.042), *[self.fivela(c, cin + y, 0.016) for c, y in zip(correias, alturas)])
 
         # Túnica até o meio da coxa, com barra bordada.
         tun = self.alargar_manga(self.casca(0.016, 14, de=cin - 0.05, ate=aberto, decote=0.055, largura=0.05, manga=self.cotovelo + 0.02), self.ombro, self.cotovelo, 0.35, 0.01)
         sai = self.saia(cin - 0.02, q - 0.27, 0.026, 0.1, 10, 0.012, 0.0)
         self.por("cima_tunica", "cor", tun, sai)
-        self.por("cima_tunica", "linho", self.casca(0.007, 4, ate=self.y_braco + 0.2, de=self.y_braco - 0.2, manga_de=self.cotovelo - 0.03, manga=longa))
+        self.por_manga("cima_tunica", "linho", self.casca(0.007, 4, ate=self.y_braco + 0.2, de=self.y_braco - 0.2, manga_de=self.cotovelo - 0.03, manga=longa))
         self.por("cima_tunica", "detalhe", self.barra(sai, q - 0.27, q - 0.232), self.barra(tun, self.cotovelo - 0.012, self.cotovelo + 0.02, 0.004, 0), self._decote(tun, aberto, 0.055, 0.05))
-        self.por("cima_tunica", "couro", self.cinto(cin - 0.02, 0.05, 0.03))
-        self.por("cima_tunica", "metal", self.fivela(cin - 0.02, 0.042, 0.03))
+        cinto = self.cinto(cin - 0.02, 0.05, 0.03)
+        self.por("cima_tunica", "couro", cinto)
+        self.por("cima_tunica", "metal", self.fivela(cinto, cin - 0.02, 0.042))
 
         # Casaco longo aberto na frente, de gola alta.
         cam = self.casca(0.009, 10, de=cin - 0.03, ate=aberto, decote=0.05, largura=0.045, manga=self.ombro + 0.03)
         cas = self.alargar_manga(self.casca(0.026, 14, de=cin - 0.05, ate=aberto + 0.01, manga=longa, frente=(0.03, 0.05)), self.ombro + 0.05, self.pulso, 0.25)
         fra = self.saia(cin - 0.02, self.y_joelho - 0.02, 0.028, 0.12, 8, 0.012, 0.36, 12, atras=0.05)
         self.por("cima_casaco", "linho", cam)
-        self.por("cima_casaco", "cor", cas, fra, self.gola(self.y_pescoco - 0.022, 0.075, 0.03, 0.02, fenda=0.55))
-        self.por("cima_casaco", "detalhe", self.barra(cas, self.pulso - 0.085, self.pulso, 0.006, 0), self._beira(cas, (0.03, 0.05), 0.022), self.barra(fra, self.y_joelho - 0.09, self.y_joelho + 0.03))
-        self.por("cima_casaco", "couro", self.cinto(cin - 0.03, 0.05, 0.038))
-        self.por("cima_casaco", "metal", self.fivela(cin - 0.03, 0.05, 0.03), *[self.caixa([l * 0.058, y, self._frente(y) - 0.033], (0.008, 0.008, 0.004), "C_UpperChest") for l in (-1, 1) for y in np.linspace(cin + 0.07, self.y_peito + 0.03, 3)])
+        self.por_manga("cima_casaco", "cor", cas, fra, self.gola(self.y_pescoco - 0.022, 0.075, 0.03, 0.02, fenda=0.55))
+        self.por_manga("cima_casaco", "detalhe", self.barra(cas, self.pulso - 0.085, self.pulso, 0.006, 0), self._beira(cas, (0.03, 0.05), 0.022), self.barra(fra, self.y_joelho - 0.09, self.y_joelho + 0.03))
+        cinto = self.cinto(cin - 0.03, 0.05, 0.038)
+        self.por("cima_casaco", "couro", cinto)
+        self.por("cima_casaco", "metal", self.fivela(cinto, cin - 0.03, 0.042), *[self.presa(cas, l * 0.064, y, (0.008, 0.008, 0.007)) for l in (-1, 1) for y in np.linspace(cin + 0.07, self.y_peito + 0.03, 3)])
 
         # Manto de quem usa magia: mangas de sino, faixa e estola.
         man = self.alargar_manga(self.casca(0.018, 16, de=cin - 0.05, ate=aberto + 0.006, decote=0.05, largura=0.05, manga=self.pulso - 0.03), self.ombro + 0.08, self.pulso, 1.1, 0.06)
         barra = self.y_tornozelo + 0.06
         rob = self.saia(cin - 0.02, barra, 0.022, 0.13, 12, 0.014, 0.0, 16)
         self.por("cima_manto", "cor", man, rob)
-        est = self.casca(0.027, 16, de=cin - 0.05, ate=aberto + 0.01, manga=0.085)
+        est = self.casca(0.027, 16, de=cin - 0.05, ate=aberto + 0.01)
+        est = est.recortar(0.085 - np.abs(est.pos[:, 0]))
         est = est.recortar(np.abs(est.pos[:, 0]) - np.where(est.pos[:, 2] < 0, 0.03, -1))
         self.por("cima_manto", "detalhe", est, self.barra(rob, barra, barra + 0.05), self.barra(man, self.pulso - 0.075, self.pulso - 0.03, 0.004, 0), self._tiras(rob, 0.03, 0.085, barra + 0.2), self.cabecao(0.07, 0.034))
-        self.por("cima_manto", "couro", self.cinto(cin - 0.02, 0.06, 0.036))
-        self.por("cima_manto", "metal", self.fivela(cin - 0.02, 0.05, 0.028))
+        cinto = self.cinto(cin - 0.02, 0.06, 0.036)
+        self.por("cima_manto", "couro", cinto)
+        self.por("cima_manto", "metal", self.fivela(cinto, cin - 0.02, 0.042))
 
         # Traje de monge: pano cruzado sem mangas e faixa larga.
-        gi = self.casca(0.014, 14, de=cin - 0.05, ate=aberto, decote=0.17, largura=0.085, manga=self.ombro + 0.03)
-        self.por("cima_cruzado", "linho", self.casca(0.007, 8, de=cin, ate=aberto - 0.01, decote=0.09, largura=0.07, manga=self.ombro))
-        ab = self.saia(cin - 0.02, q - 0.2, 0.018, 0.05, 6, 0.008, 0.3)
-        self.por("cima_cruzado", "cor", gi, ab)
-        self.por("cima_cruzado", "detalhe", self._decote(gi, aberto, 0.17, 0.085, 0.03), self.cinto(cin, 0.11, 0.024, 0.008), self.barra(ab, q - 0.2, q - 0.175), self._pontas(cin - 0.05, q - 0.3))
+        v = 0.1 if mulher else 0.17  # na mulher acaba acima do vão dos seios, onde o debrum dobraria
+        gi = self.casca(0.014, 14, de=cin - 0.05, ate=aberto, decote=v, largura=0.085, manga=self.ombro + 0.03)
+        self.por("cima_cruzado", "linho", self.casca(0.007, 8, de=cin, ate=aberto - 0.01, decote=v - 0.07 if mulher else 0.09, largura=0.07, manga=self.ombro))
+        ab = self.saia(cin - 0.02, q - 0.2, 0.027, 0.05, 6, 0.008, 0.3)
+        self.por("cima_cruzado", "cor", self._decote(gi, aberto, v, 0.085, 0.03, True), ab)
+        self.por("cima_cruzado", "detalhe", self._decote(gi, aberto, v, 0.085, 0.03), self.cinto(cin, 0.11, 0.024, 0.008), self.barra(ab, q - 0.2, q - 0.175), self._pontas(ab, cin - 0.055, q - 0.19))
 
         if mulher:
             # Corpete sobre blusa de ombro de fora.
-            blu = self.alargar_manga(self.casca(0.012, 12, de=cin, ate=self.y_peito + 0.06, manga=longa), self.ombro, self.cotovelo + 0.1, 0.7, 0.02)
+            blu = self.alargar_manga(self._ombro_nu(self.casca(0.012, 12, de=cin, manga=longa)), self.ombro, self.cotovelo + 0.1, 0.7, 0.02)
             cor = self.casca(0.02, 16, de=q + 0.01, ate=self.y_peito + 0.0, decote=-0.02, largura=0.06, manga=self.ombro - 0.005)
-            self.por("cima_corpete", "linho", blu)
+            self.por_manga("cima_corpete", "linho", blu)
             self.por("cima_corpete", "cor", cor, self.saia(cin - 0.04, q - 0.12, 0.022, 0.05, fenda=0.35))
-            self.por("cima_corpete", "detalhe", self.barra(blu, self.pulso - 0.05, self.pulso, 0.003, 0), self.barra(cor, self.y_peito - 0.022, self.y_peito + 0.03))
-            self.por("cima_corpete", "couro", self.cinto(cin - 0.045, 0.035, 0.03), *[self.caixa([0, y, self._frente(y) - 0.024], (0.032, 0.0035, 0.003), "C_Chest") for y in np.linspace(cin + 0.02, self.y_peito - 0.05, 5)])
+            self.por_manga("cima_corpete", "detalhe", self.barra(blu, self.pulso - 0.05, self.pulso, 0.003, 0), self.barra(cor, self.y_peito - 0.022, self.y_peito + 0.03))
+            self.por("cima_corpete", "couro", self.cinto(cin - 0.045, 0.035, 0.03), *[self.presa(cor, 0, y, (0.032, 0.0035, 0.003)) for y in np.linspace(cin + 0.02, self.y_peito - 0.05, 5)])
             # Vestido rodado.
             ves = self.alargar_manga(self.casca(0.015, 14, de=cin - 0.05, ate=aberto, decote=0.1, largura=0.1, manga=meia), self.ombro - 0.02, meia - 0.03, 0.5)
             rod = self.saia(cin - 0.01, self.y_joelho - 0.02, 0.016, 0.24, 12, 0.02, 0.0, 12, curva=0.8)
@@ -535,9 +592,13 @@ class Alfaiate:
         punho = self.alargar_manga(self.casca(0.012, 6, manga_de=self.pulso - 0.11, manga=self.pulso - 0.005), self.pulso, self.pulso - 0.12, 0.3)
         self.por("maos_luva", "couro", mao, punho)
         self.por("maos_luva", "detalhe", self.barra(punho, self.pulso - 0.11, self.pulso - 0.095, 0.004, 0))
-        bra = self.casca(0.013, 6, manga_de=self.cotovelo + 0.03, manga=self.pulso - 0.01)
-        self.por("maos_bracadeira", "couro", bra)
-        self.por("maos_bracadeira", "metal", *[self.barra(bra, x, x + 0.014, 0.005, 0) for x in np.linspace(self.cotovelo + 0.045, self.pulso - 0.04, 3)])
+        # A boca da braçadeira abre para engolir a manga, que acaba dentro dela (por_manga). Sob a manga larga
+        # do manto, que fica por fora, ela é justa.
+        for quando, abre, aros in (("sem_manto", 0.55, 3), ("so_manto", 0.0, 2)):
+            bra = self.casca(0.013, 6, manga_de=self.cotovelo + 0.02 + (3 - aros) * 0.06, manga=self.pulso - 0.01)
+            bra = self.alargar_manga(bra, self.cotovelo + 0.11, self.cotovelo + 0.02, abre)
+            self.por("maos_bracadeira", "couro__" + quando, bra)
+            self.por("maos_bracadeira", "metal__" + quando, *[self.barra(bra, x, x + 0.014, 0.005, 0) for x in np.linspace(self.cotovelo + 0.02, self.pulso - 0.026, 3)[-aros:]])
         fai = self.casca(0.006, 2, manga_de=self.cotovelo + 0.04, manga=self.pulso + 0.055)
         self.por("maos_faixa", "linho", fai, *[self.barra(fai, x, x + 0.022, 0.004, 0) for x in np.arange(self.cotovelo + 0.045, self.pulso + 0.03, 0.036)])
 
@@ -545,27 +606,30 @@ class Alfaiate:
         cab = self.cabecao(0.09, 0.042)
         self.por("extra_capa", "cor", self.capa(self.y_joelho - 0.22), cab)
         self.por("extra_capa", "detalhe", self.gola(self.y_pescoco - 0.02, 0.045, 0.03, 0.03, fenda=0.7))
-        self.por("extra_capa", "metal", self.caixa([0, self.y_pescoco - 0.045, self._frente(self.y_pescoco - 0.045) - 0.045], (0.02, 0.02, 0.006), "C_UpperChest"))
+        self.por("extra_capa", "metal", self.presa(cab, 0, self.y_pescoco - 0.045, (0.02, 0.02, 0.006)))
         self.por("extra_cachecol", "cor", *[self.gola(self.y_pescoco - 0.03 + 0.028 * k, 0.045, 0.012 - 0.006 * k, 0.034 - 0.006 * k, fenda=0.0) for k in range(2)], self._ponta_cachecol())
-        self.por("extra_bolsa", "couro", self.tira(), self.caixa([-self._lado(q) - 0.035, q - 0.03, 0.02], (0.075, 0.07, 0.035), "C_Hips", np.pi / 2))
+        self.por_tira("extra_bolsa", 0.022)
+        self.por("extra_bolsa", "couro", self.caixa([-self._lado(q) - 0.035, q - 0.03, 0.02], (0.075, 0.07, 0.035), "C_Hips", np.pi / 2))
         self.por("extra_bolsa", "metal", self.caixa([-self._lado(q) - 0.073, q - 0.035, 0.02], (0.014, 0.014, 0.004), "C_Hips", np.pi / 2))
         self.por("extra_ombreira", "metal", self.ombreira("R"))
-        self.por("extra_ombreira", "couro", self.tira(0.03, 0.016))
+        self.por_tira("extra_ombreira", 0.016)
         return self
 
-    def _frente(self, y):
-        p = self.pele.pos
-        return p[(np.abs(p[:, 1] - y) < 0.025) & (np.abs(p[:, 0]) < 0.06)][:, 2].min() - 0.014
+    def _ombro_nu(self, m):
+        """Blusa que deixa o colo e o alto do ombro de fora; a manga começa logo abaixo dele."""
+        x = np.abs(m.pos[:, 0])
+        return m.recortar(self.y_peito + 0.06 + 3.0 * np.clip(x - self.ombro - 0.015, 0, 1) - m.pos[:, 1])
 
     def _lado(self, y):
         p = self.pele.pos
         return np.abs(p[np.abs(p[:, 1] - y) < 0.03][:, 0])[np.abs(p[np.abs(p[:, 1] - y) < 0.03][:, 0]) < 0.3].max()
 
-    def _decote(self, m, ate, decote, largura, grossa=0.018):
-        """Debrum na beira do decote."""
+    def _decote(self, m, ate, decote, largura, grossa=0.018, resto=False):
+        """Debrum na beira do decote, ou o `resto` da roupa: entre os seios um cobriria o outro."""
         x, y, z = m.pos.T
-        d = m.recortar(y - (ate - decote * np.clip(1 - np.abs(x) / largura, 0, 1) * suave(0.02, -0.04, z)) + grossa * (1 + decote * 4))
-        d.pos += d.nor * 0.005
+        f = y - (ate - decote * np.clip(1 - np.abs(x) / largura, 0, 1) * suave(0.02, -0.01, z)) + grossa * (1 + decote * 4)
+        d = m.recortar(0.006 - f if resto else f)
+        d.pos += d.nor * (0.0 if resto else 0.005)
         return d
 
     def _beira(self, m, frente, grossa):
@@ -583,12 +647,17 @@ class Alfaiate:
         d.pos += d.nor * 0.008
         return d
 
-    def _pontas(self, y0, y1):
-        t = np.linspace(-1, 1, 5)
+    def _pontas(self, aba, y0, y1):
+        """As pontas da faixa, deitadas na aba da frente."""
         ms = []
-        for x0, fim in ((-0.05, y1), (-0.095, y1 + 0.06)):
-            pts = np.array([[[x0 + k * 0.02 * (1 + 0.3 * s) - 0.02 * s, y0 + (fim - y0) * s, self._frente(self.y_quadril) - 0.03 - 0.035 * s] for k in t] for s in np.linspace(0, 1, 6)])
-            ms.append(self.grade(pts, self.pendurar(pts, np.zeros(30), "C_Spine"), np.full((6, 5, 2), 0.12), virar=True))
+        for x0, fim in ((-0.066, y1), (-0.098, y1 + 0.05)):
+            pts = np.zeros((7, 5, 3))
+            for i, s in enumerate(np.linspace(0, 1, 7)):
+                y = y0 + (fim - y0) * s
+                x = x0 - 0.02 * s + np.linspace(-1, 1, 5) * 0.018 * (1 + 0.3 * s)
+                z = [self.tocar(aba, k, min(y, aba.pos[:, 1].max() - 0.004))[0] for k in x]
+                pts[i] = np.stack([x, np.full(5, y), np.array(z) - 0.008 - 0.012 * (1 - s)], -1)
+            ms.append(self.grade(pts, self.pendurar(pts, np.zeros(35), "C_Spine"), np.full((7, 5, 2), 0.12), virar=True))
         return juntar(*ms)
 
     def _ponta_cachecol(self):

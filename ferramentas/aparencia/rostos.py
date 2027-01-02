@@ -157,6 +157,12 @@ def escamas():
         testa = np.clip((lado - 0.13) / 0.14, 0, 1) * np.clip((0.44 - y) / 0.06, 0, 1) * np.clip((y - 0.14) / 0.06, 0, 1)
         return max(bochecha, testa)
 
+    def rosto_de_pedra(x, y):
+        """A pedra toma mais do rosto que a escama: testa, bochecha e queixo, para se ver com qualquer cabelo."""
+        lado = abs(x - 0.5)
+        mandibula = np.clip((lado - 0.1) / 0.1, 0, 1) * np.clip((y - 0.68) / 0.06, 0, 1) * np.clip((0.98 - y) / 0.06, 0, 1)
+        return max(rosto(x, y), mandibula, np.clip((lado - 0.16) / 0.08, 0, 1) * np.clip((y - 0.6) / 0.05, 0, 1) * np.clip((0.9 - y) / 0.08, 0, 1))
+
     def corpo(x, y):
         fora = min(abs(x - 0.118), abs(x - 0.882))
         braco = np.clip((0.085 - fora) / 0.03, 0, 1)
@@ -184,7 +190,7 @@ def escamas():
         cinza = np.where(beira < 3.5, 80, np.where(beira < 7, tom + 20, tom))
         return Image.fromarray(np.stack([cinza, fica * 255], -1).clip(0, 255).astype(np.uint8), "LA")
 
-    pedra(44, rosto).save(SAIDA / "pedra_rosto.png", optimize=True)
+    pedra(44, rosto_de_pedra).save(SAIDA / "pedra_rosto.png", optimize=True)
     pedra(40, corpo).save(SAIDA / "pedra_corpo.png", optimize=True)
     telha(N, N, 30, rosto).save(SAIDA / "escamas_rosto.png", optimize=True)
     telha(N, N, 26, corpo).save(SAIDA / "escamas_corpo.png", optimize=True)
@@ -270,10 +276,21 @@ def tracos():
     por("orelhas_fera__dentro", dentro, espelhar(dentro))
     # Chifres: sobem da testa, vão para trás e viram para cima.
     k = np.linspace(0, 1, 16)
-    pts = np.stack([0.06 + 0.055 * np.sin(k * 2.1), 0.185 + 0.05 * k + 0.1 * k ** 2.2, -0.055 + 0.16 * k - 0.03 * k ** 3], 1)
+    pts = np.stack([0.056 + 0.06 * np.sin(k * 2.1), 0.172 + 0.09 * k + 0.073 * k ** 2.2, -0.055 + 0.13 * k], 1)
     raio = 0.021 * (1 - k) ** 0.75 * (1 + 0.1 * (np.arange(16) % 2)) + 0.0008
     chifre = tubo(pts, raio, 10)
     por("chifres__chifre", chifre, espelhar(chifre))
+    # Lascas do meio-gigante: pedra que rompe o couro cabeludo, da têmpora para trás. Somem sob o elmo como
+    # os chifres, de quem levam o começo do nome.
+    lascas = []
+    for volta, y, longa, grossa in ((0.62, 0.168, 0.075, 0.019), (0.98, 0.185, 0.1, 0.024), (1.36, 0.176, 0.082, 0.021), (1.74, 0.15, 0.06, 0.017)):
+        raiz = np.array([0.1 * np.sin(volta), y, 0.01 - 0.105 * np.cos(volta)])
+        para = np.array([0.75 * np.sin(volta), 0.8, 0.45 - 0.35 * np.cos(volta)])
+        para /= np.linalg.norm(para)
+        pts = [raiz + para * longa * q for q in (0, 0.3, 0.62, 0.9, 1)]
+        lasca = tubo(pts, [grossa, grossa * 1.1, grossa * 0.86, grossa * 0.34, 0.0008], 5)
+        lascas += [lasca, espelhar(lasca)]
+    por("chifres_pedra__pedra", *lascas)
     # Cauda, no espaço do osso dela: sai reto para trás, passa por fora da capa, cai e a ponta sobe.
     k = np.linspace(0, 1, 26)
     pts = np.stack([np.interp(k, *e) for e in (([0, 0.5, 1], [0, 0.02, -0.03]),
@@ -285,7 +302,7 @@ def tracos():
     raio[-3:] *= [0.8, 0.5, 0.03]
     por("cauda__cabelo", tubo(pts, raio, 12))
     # Presas do meio-gigante: saem do lábio de baixo, perto do canto da boca.
-    presa = tubo([[0.018 + 0.004 * q, -0.019 + 0.031 * q, -0.081 - 0.02 * np.sin(q * 2.0)] for q in np.linspace(0, 1, 8)], 0.0062 * (1 - np.linspace(0, 1, 8) ** 2.2) + 0.0004, 8)
+    presa = tubo([[0.019 + 0.007 * q, -0.02 + 0.042 * q, -0.081 - 0.022 * np.sin(q * 2.0)] for q in np.linspace(0, 1, 8)], 0.0078 * (1 - np.linspace(0, 1, 8) ** 2.2) + 0.0004, 8)
     por("presas__osso", presa, espelhar(presa))
     g.gravar(SAIDA / "tracos.glb")
 
@@ -407,7 +424,7 @@ def adornos():
 
     # Chapéu de estrada: aba larga que cai dos lados, copa vincada e fita.
     def aba(a):
-        cai = 0.022 * np.cos(2 * a) - 0.012
+        cai = 0.012 * np.cos(2 * a) - 0.004  # a aba passa por cima da orelha longa
         linha = [em(a, 0.126 + 0.1 * t, 0.136 + 0.104 * t, 0.15 + cai * t * t - 0.006 * np.sin(np.pi * t)) for t in np.linspace(0, 1, 6)]
         return linha + [[x * 0.985, y - 0.009, z * 0.985] for x, y, z in linha[::-1]]
 
@@ -416,7 +433,7 @@ def adornos():
         for t in np.linspace(0, 1, 10):
             r = 1 - 0.2 * t if t < 0.8 else 0.84 * np.sqrt(max(0, 1 - ((t - 0.8) / 0.2) ** 2))
             vinco = 0.03 * np.exp(-(np.sin(a) * r / 0.28) ** 2) * suave_(0.6, 1, t)
-            linha.append(em(a, 0.128 * r, 0.138 * r, 0.146 + 0.135 * min(1, t / 0.94) - vinco + 0.012 * t * np.cos(a)))
+            linha.append(em(a, 0.128 * r, 0.138 * r, 0.146 + 0.112 * min(1, t / 0.94) - vinco + 0.012 * t * np.cos(a)))
         return linha
 
     def suave_(a, b, x):
@@ -424,7 +441,7 @@ def adornos():
         return q * q * (3 - 2 * q)
 
     fita = lambda a: [em(a, 0.1315 - 0.0035 * t, 0.1415 - 0.0035 * t, 0.15 + 0.026 * t) for t in np.linspace(0, 1, 3)]
-    pena = mecha([[0.126 + 0.012 * t, 0.165 + 0.12 * t, 0.03 + 0.1 * t + 0.03 * np.sin(t * 3)] for t in np.linspace(0, 1, 8)], 0.019, 0.003, [0.7, 0, -0.7], 0.2)
+    pena = mecha([[0.126 + 0.012 * t, 0.165 + 0.11 * t, 0.03 + 0.1 * t + 0.03 * np.sin(t * 3)] for t in np.linspace(0, 1, 8)], 0.019, 0.003, [0.7, 0, -0.7], 0.2)
     gravar_solto("mascara_chapeu.glb", aba__couro=[girar(aba, chapa=True), girar(copa)], fita__cor_detalhe=[girar(fita), pena])
 
     # Capuz: casca com a abertura em arco no rosto, bico atrás e a barra caindo no pescoço.

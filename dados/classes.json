@@ -426,7 +426,7 @@
 			"fraco": "Lento e fácil de acertar",
 			"efeito": {"vida": 1.1, "dano": 1.04, "defesa": 0.91, "velocidade": 0.95},
 			"corpo": {"altura": 1.16, "peso": 0.7, "musculos": 0.85},
-			"tracos": ["presas", "pedra"]
+			"tracos": ["presas", "pedra", "chifres_pedra"]
 		},
 		"draconiano": {
 			"nome": "Draconiano",

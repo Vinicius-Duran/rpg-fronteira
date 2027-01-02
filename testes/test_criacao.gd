@@ -306,7 +306,7 @@ func test_cada_raca_mostra_os_proprios_tracos() -> bool:
 		var nomes: Array = _esqueleto(heroi).find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> String: return String(m.name).get_slice("__", 0))
 		var tracos: Array = Personagem.raca(p).tracos
 		ok = ok and (r == "humano" or not tracos.is_empty()) # só o humano não tem nada de seu
-		for traco: String in ["orelhas_longas", "orelhas_fera", "cauda", "chifres", "presas"]:
+		for traco: String in ["orelhas_longas", "orelhas_fera", "cauda", "chifres", "presas", "chifres_pedra"]:
 			ok = ok and (traco in nomes) == (traco in tracos)
 		var rosto: MeshInstance3D = _esqueleto(heroi).get_node("Cabeca/rosto")
 		var pintado := tracos.any(func(t: String) -> bool: return t in AparenciaHeroi.COUROS)
@@ -573,6 +573,77 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 				var coxa := e.get_bone_global_pose(e.find_bone("J_Bip_%s_LowerLeg" % lado)).origin - e.get_bone_global_pose(e.find_bone("J_Bip_%s_UpperLeg" % lado)).origin
 				pior = minf(pior, -(pano.inverse() * coxa).normalized().z)
 			quadros += 1
+			await _arvore().process_frame # sai de dentro do sinal do esqueleto antes de soltá-lo
 	heroi.free()
 	print("joelho contra o pano de trás: ", pior, " em ", quadros)
 	return quadros == 60 and pior > -0.05
+
+
+## Com o tronco e as pernas cobertos não sobra saia, e o elmo esconde o adorno; tirar devolve tudo.
+func test_armadura_cobre_saia_e_adorno() -> bool:
+	var ok := true
+	for adorno: String in ["chapeu", "capuz", "tiara", "raposa"]:
+		for conjunto: String in Armadura.DADOS.conjuntos:
+			var p := _pessoa("andarilho")
+			p.aparencia.merge({"corpo": "mulher", "cima": "vestido", "baixo": "saia", "extra": "capa", "mascara": adorno}, true)
+			var heroi := AparenciaHeroi.corpo(p)
+			var equipadas := Armadura.vazia()
+			for lugar in Armadura.LUGARES:
+				equipadas[lugar] = "%s_%s" % [conjunto, lugar]
+			var visivel := func() -> bool:
+				return _esqueleto(heroi).find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool:
+					return m.visible and Armadura._traco(m, _esqueleto(heroi)) == "adorno")
+			var de_pano := func() -> int:
+				var total := 0
+				for m: MeshInstance3D in _esqueleto(heroi).find_children("*", "MeshInstance3D", false, false):
+					if m.visible and String(m.name).get_slice("_", 0) in ["cima", "baixo", "extra"]:
+						var f := m.mesh.get_faces()
+						for i in range(0, f.size(), 3):
+							total += int((f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length() > 1e-9)
+				return total
+			var antes: int = de_pano.call()
+			ok = ok and visivel.call()
+			Armadura.vestir(heroi, p, equipadas)
+			var sobra: int = de_pano.call()
+			if sobra > antes * 0.05 or visivel.call():
+				print("sobra sob ", conjunto, " com ", adorno, ": ", sobra, " de ", antes)
+				ok = false
+			Armadura.vestir(heroi, p, Armadura.vazia())
+			ok = ok and visivel.call() and de_pano.call() == antes
+			heroi.free()
+	return ok
+
+
+func _faces_sem_adorno(muda: Dictionary, elmo: String) -> int:
+	var p := _pessoa("andarilho")
+	p.aparencia.merge({"corpo": "mulher", "penteado": "nobre", "extra": "", "cima": "camisa"}, true)
+	p.aparencia.merge(muda, true)
+	var heroi := AparenciaHeroi.corpo(p)
+	var equipadas := Armadura.vazia()
+	equipadas.cabeca = elmo
+	Armadura.vestir(heroi, p, equipadas)
+	var total := 0
+	for m: MeshInstance3D in _esqueleto(heroi).find_children("*", "MeshInstance3D", true, false):
+		if m.visible and Armadura._traco(m, _esqueleto(heroi)) != "adorno":
+			total += m.mesh.get_faces().size()
+	heroi.free()
+	return total
+
+
+## O chapéu corta o cabelo acima da aba; com o elmo no lugar dele, o corte é o do elmo e mais nenhum.
+func test_elmo_no_lugar_do_chapeu_nao_deixa_falha_no_cabelo() -> bool:
+	var livre := _faces_sem_adorno({"mascara": ""}, "")
+	var ok := livre > 0
+	for adorno: String in ["chapeu", "capuz"]:
+		ok = ok and _faces_sem_adorno({"mascara": adorno}, "") < livre
+		for conjunto: String in Armadura.DADOS.conjuntos:
+			var id := conjunto + "_cabeca"
+			ok = ok and _faces_sem_adorno({"mascara": adorno}, id) == _faces_sem_adorno({"mascara": ""}, id)
+	return ok
+
+
+## Peça que só cabe com outra, ou sem ela: a manga acaba dentro da braçadeira e a correia segue a roupa.
+func test_nome_da_malha_diz_com_que_roupa_ela_aparece() -> bool:
+	var a := {"maos": "bracadeira", "cima": "manto", "extra": "", "baixo": "", "calcado": "", "mascara": ""}
+	return not AparenciaHeroi._cabe("sem_bracadeira", a) and not AparenciaHeroi._cabe("sem_manto_casaco", a) \
+		and AparenciaHeroi._cabe("so_manto", a) and not AparenciaHeroi._cabe("so_casaco", a) and AparenciaHeroi._cabe("", a)
