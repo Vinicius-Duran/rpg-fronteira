@@ -21,7 +21,7 @@ static func montar(modelo: Node3D, arma: String, nivel: int) -> Array[Espada]:
 	for antigo in esqueleto.get_children():
 		if antigo.has_meta(MARCA):
 			esqueleto.remove_child(antigo)
-			antigo.queue_free()
+			Aparencia.descartar(antigo)
 	var pecas: Array[Espada] = []
 	match arma:
 		"laminas":

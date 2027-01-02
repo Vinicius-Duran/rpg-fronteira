@@ -23,6 +23,9 @@ const float CONTORNO_NA_TELA = 0.0028;
 // Metros na linha da câmera: muda quem cobre quem, não o lugar na tela. Contorno recuado só sobra na
 // silhueta (o pano dobrado mostraria o dele por cima); cinto e correia vêm à frente da roupa que apertam.
 uniform float recuo = 0.0;
+// Pano de herói, no espaço do esqueleto: o que passaria do chão se deita nele, camada sobre camada.
+uniform bool deita_no_chao = false;
+const float RENTE = 0.012;
 uniform vec4 cor_contorno : source_color = vec4(0.04, 0.04, 0.07, 1.0);
 uniform sampler2D textura_albedo : source_color, filter_linear_mipmap, hint_default_white;
 uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
@@ -63,6 +66,9 @@ vec3 dar_formato(vec3 p) {
 void vertex() {
 	if (zona == 1) {
 		VERTEX = dar_formato(VERTEX);
+	}
+	if (deita_no_chao && VERTEX.y < 2.0 * RENTE) {
+		VERTEX.y = RENTE * (1.0 + exp(VERTEX.y / RENTE - 2.0));
 	}
 	if (modo_contorno) {
 		float fundo = (PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0))).w;

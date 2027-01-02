@@ -224,6 +224,23 @@ class Molde:
             w[..., i[lado + "LowerLeg"]] = perna * q * baixo
         return w
 
+    def w_pano(self, P, abaixo_do_joelho=True):
+        """Pano comprido pende do quadril, nos ossos que atores/panos.gd empurra quando a perna encosta. Preso
+        direto na coxa, a perna de trás atravessava o que a da frente puxava."""
+        w = np.zeros((*P.shape[:2], len(self.c.nomes)))
+        x, y, z = P[..., 0] - self.meio, P[..., 1], P[..., 2] - self.zc
+        solto = suave(self.coxa[1], self.coxa[1] - 0.13, y)
+        dobra = suave(self.joelho[1] + 0.09, self.joelho[1] - 0.09, y) * abaixo_do_joelho
+        esq = suave(0.085, -0.085, x)
+        atras = suave(-0.35, 0.35, z / np.maximum(np.hypot(x, z), 1e-6))
+        i = self.c.indice
+        w[..., i[C + "Hips"]] = 1 - solto
+        for lado, l in ((E, esq), (D, 1 - esq)):
+            for parte, q in (("PanoFrente", 1 - atras), ("PanoAtras", atras)):
+                w[..., i[lado + parte]] = solto * l * q * (1 - dobra)
+                w[..., i[lado + parte + "2"]] = solto * l * q * dobra
+        return w
+
     def anel_braco(self, x0, x1, r0, r1, fi0, fi1, linhas=5, colunas=18, sobe=0.0, perfil=None, oval=1.0):
         """Lâmina em volta do braço: `x0` a `x1` metros para fora do ombro, raios `r0` a `r1`."""
         v, fi = grade(np.linspace(0, 1, linhas), np.linspace(fi0, fi1, colunas))

@@ -638,11 +638,13 @@ class Alfaiate:
             m.normais()
         return m
 
-    def cabecao(self, cai=0.1, folga=0.03):
-        """Pano sobre os ombros, que prende a capa ou o manto."""
+    def cabecao(self, cai=0.1, folga=0.03, cava=0.0):
+        """Pano sobre os ombros, que prende a capa ou o manto. `cava` sobe a barra na frente da axila: com o braço
+        à frente do peito, a manga larga a atravessaria."""
         m = self.casca(folga, 16, ate=self.y_pescoco + 0.012, de=self.y_peito - cai, manga=self.ombro + 0.075)
         x, y, z = m.pos.T
-        return m.recortar(y - (self.y_pescoco - cai - 0.35 * np.clip(0.05 - np.abs(x), 0, 1)))
+        sobe = cava * suave(0.06, 0.1, np.abs(x)) * suave(0.03, -0.01, z)
+        return m.recortar(y - (self.y_pescoco - cai + sobe - 0.35 * np.clip(0.05 - np.abs(x), 0, 1)))
 
     def tira(self, folga=0.03, largura=0.022, n=56):
         """Correia esticada do ombro direito ao quadril esquerdo, que dá a volta inteira no tronco."""
@@ -824,7 +826,7 @@ class Alfaiate:
         est = self.casca(0.027, 16, de=cin - 0.05, ate=aberto + 0.01)
         est = est.recortar(0.085 - np.abs(est.pos[:, 0]))
         est = est.recortar(np.abs(est.pos[:, 0]) - np.where(est.pos[:, 2] < 0, 0.03, -1))
-        self.por("cima_manto", "detalhe", est, self.barra(rob, barra, barra + 0.05), self.barra(man, self.pulso - 0.075, self.pulso - 0.03, 0.004, 0), self._tiras(rob, 0.03, 0.085, barra + 0.2), self.cabecao(0.07, 0.034), self.rolo(0.026, 0.02, 0.026, 0.004))
+        self.por("cima_manto", "detalhe", est, self.barra(rob, barra, barra + 0.05), self.barra(man, self.pulso - 0.075, self.pulso - 0.03, 0.004, 0), self._tiras(rob, 0.03, 0.085, barra + 0.2), self.cabecao(0.07, 0.034, 0.05), self.rolo(0.026, 0.02, 0.026, 0.004))
         cinto = self.cinto(cin - 0.02, 0.06, 0.036)
         self.por("cima_manto", "couro", cinto)
         self.por("cima_manto", "metal", self.fivela(cinto, cin - 0.02, 0.042))
@@ -832,7 +834,7 @@ class Alfaiate:
         # Traje de monge: pano cruzado sem mangas e faixa larga.
         v = 0.1 if mulher else 0.17  # na mulher acaba acima do vão dos seios, onde o debrum dobraria
         gi = self.casca(0.019 if mulher else 0.014, 14, de=cin - 0.05, ate=aberto, decote=v, largura=0.085, manga=self.ombro + 0.03)
-        self.por("cima_cruzado", "linho", self.casca(0.007, 8, de=aberto - 0.172, ate=aberto - 0.01, decote=v - 0.07 if mulher else 0.09, largura=0.07, manga=self.ombro + (0.024 if mulher else 0)))  # na cava larga da mulher se veria o avesso do pano
+        self.por("cima_cruzado", "linho", self.casca(0.007, 8, de=aberto - (0.21 if mulher else 0.172), ate=aberto - 0.01, decote=v - 0.07 if mulher else 0.09, largura=0.07, manga=self.ombro + (0.055 if mulher else 0)))  # na cava larga da mulher se veria o avesso do pano
         cava = self.barra(gi, self.ombro + 0.012, self.ombro + 0.03, 0.005, 0)
         ab = self.saia(cin - 0.02, q - 0.2, 0.027, 0.05, 6, 0.008, 0.3)
         self.por("cima_cruzado", "cor", self._decote(gi, aberto, v, 0.085, 0.03, True), ab)

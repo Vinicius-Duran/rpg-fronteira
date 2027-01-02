@@ -662,16 +662,10 @@ def capa(p, m, cor, escura, fim, abre=0.10, th0=112, th1=248, pinta=None):
     f = suave(0, 0.16, v)[..., None]
     P = np.broadcast_to(topo, P.shape) * (1 - f) + P * f
     P[..., 1] = y
-    w = np.zeros((*P.shape[:2], len(m.c.nomes)))
-    i = m.c.indice
     q = m.coxa[1]
-    perna = 0.55 * suave(q + 0.12, q - 0.25, P[..., 1])
     alto = suave(q + 0.10, m.y1 + 0.05, P[..., 1])
-    esq = suave(0.10, -0.10, P[..., 0] - m.meio)
-    w[..., i[PEITO]] = alto
-    w[..., i[QUADRIL]] = (1 - alto) * (1 - perna)
-    w[..., i[COXA]] = (1 - alto) * perna * esq
-    w[..., i[D + "UpperLeg"]] = (1 - alto) * perna * (1 - esq)
+    w = m.w_pano(P, False) * (1 - alto)[..., None]
+    w[..., m.c.indice[PEITO]] = alto
     def pano(t):
         t.pano(cor, dobras=0.0).por(t.m(t.lf - 0.055) * 0.75, escura)
         t.friso(0.010, OURO, 0.010, 0.0015, 0.7).grega(t.lf - 0.040, 0.020, 0.030, OURO, 0.7)
@@ -835,7 +829,11 @@ def _gema(t):
 
 
 def manto_tronco(p, m):
-    forro_tronco(p, m, lambda t: t.pano(MARFIM, dobras=0.003).sulco(((t.u * 16) % 1 - 0.5) * t.largo / 16, 0.003), 0.003)
+    def forro(t): # claro só no decote: na cava, com o braço erguido, seria uma faixa branca entre a pala e a manga
+        t.pano(MARFIM, dobras=0.003).sulco(((t.u * 16) % 1 - 0.5) * t.largo / 16, 0.003)
+        no_braco = t.largo < 0.5
+        t.por(1.0 if no_braco else t.m(0.13 - np.minimum(t.c, t.cf)), NOITE)
+    forro_tronco(p, m, forro, 0.003)
     y = m.c.osso(C + "Spine")[1]
     def casaco(t):
         t.pano(NOITE, dobras=0.004, quantas=8)
@@ -852,28 +850,28 @@ def manto_tronco(p, m):
         t.fosco *= 1 - 0.10 * t.v
     chao = 0.16 * m.joelho[1] / 0.577 + 0.045
     for c0, c1, fim, n, par in ((13, 88, chao + 0.10, 26, True), (84, 276, chao, 51, False)):
-        P, w = m.saia(y + 0.015, fim, c0, c1, 0.022 + 0.006 * par, 0.155, 24, n, lambda th, c0=c0, c1=c1: 0.05 * np.abs((th - (c0 + c1) / 2) / (c1 - c0) * 2) ** 2)
+        P, _ = m.saia(y + 0.015, fim, c0, c1, 0.022 + 0.006 * par, 0.185, 24, n, lambda th, c0=c0, c1=c1: 0.05 * np.abs((th - (c0 + c1) / 2) / (c1 - c0) * 2) ** 2)
         v, k = grade(volta(0, 1, 24), volta(0, 1, n))
         d = P - [m.meio, 0, m.zc]
         d[..., 1] = 0
         P = P + d / np.linalg.norm(d, axis=-1, keepdims=True) * (0.016 * v * np.cos(k * np.pi * 2 * (n // 10)))[..., None]
-        p.chapa(P, w, aba_longa, False, 0.005, 1.0, par, fora=[m.meio, m.coxa[1], m.zc])
+        p.chapa(P, m.w_pano(P), aba_longa, False, 0.005, 1.0, par, fora=[m.meio, m.coxa[1], m.zc])
     # Túnica clara por dentro, na frente
-    P, w = m.saia(y, m.joelho[1] - 0.06, -24, 24, 0.014, 0.075, 16, 13, lambda th: 0.06 * (np.abs(th) / 24) ** 1.4)
+    P, _ = m.saia(y, m.joelho[1] - 0.06, -24, 24, 0.014, 0.075, 16, 13, lambda th: 0.06 * (np.abs(th) / 24) ** 1.4)
     def tunica(t):
         t.pano(MARFIM, dobras=0.006, quantas=4).friso(0.006, OURO, 0.010, 0.0015, 0.8)
         for k in range(3):
             r = np.sqrt(np.abs(t.x) + 1e-6) + np.sqrt(np.abs(t.l - t.alto * (0.50 + 0.17 * k)) + 1e-6)
             t.por(t.m((r - 0.17 - 0.02 * k) * 0.05), OURO, 0.001, 0.8)
-    p.chapa(P, w, tunica, False, 0.005, fora=[m.meio, m.coxa[1], m.zc])
+    p.chapa(P, m.w_pano(P), tunica, False, 0.005, fora=[m.meio, m.coxa[1], m.zc])
     # Faixa e corrente na cintura
     cinto(p, m, y - 0.030, 0.085, 0.030, lambda t: t.pano("#b7862f", dobras=0.0).sulco((((t.l + 0.006 * np.sin(t.u * 25)) / 0.017) % 1 - 0.5) * 0.017, 0.003, 0.002).friso(0.006, OURO, 0, 0.002, 1.0))
     q, x, c = na_superficie(m, m.ty(y + 0.012), 0, 0.036)
     enfeite(p, q, x, c, 0.036, 0.040, 0.012, {C + "Spine": 1}, lambda t: t.aco(OURO).sulco(t.lf - 0.012, 0.004), 1.0)
     enfeite(p, q + np.cross(x, c) * 0.010, x, c, 0.021, 0.025, 0.012, {C + "Spine": 1}, _gema, 1.0)
     for th, L in ((20, 0.27), (30, 0.21)): # pontas da faixa
-        P, w = m.saia(y + 0.0, y - L, th - 5, th + 5, 0.040, 0.060, 10, 5)
-        p.chapa(P, w, lambda t: t.pano("#c8973c", dobras=0.002).friso(0.010, OURO, 0.004, 0.002, 1.0, d=t.lf), False, 0.004, 0.9, fora=[m.meio, m.coxa[1], m.zc])
+        P, _ = m.saia(y + 0.0, y - L, th - 5, th + 5, 0.040, 0.060, 10, 5)
+        p.chapa(P, m.w_pano(P), lambda t: t.pano("#c8973c", dobras=0.002).friso(0.010, OURO, 0.004, 0.002, 1.0, d=t.lf), False, 0.004, 0.9, fora=[m.meio, m.coxa[1], m.zc])
     _murca(p, m)
     # Gola alta aberta
     v, th = grade(volta(0, 1, 10), volta(34, 326, 45))
@@ -915,7 +913,7 @@ def _murca(p, m):
 
 
 def manto_bracos(p, m):
-    forro_bracos(p, m, lambda t: t.pano(MARFIM, dobras=0.003).sulco(((t.v * 22) % 1 - 0.5) * t.alto / 22, 0.003), 0.007)
+    forro_bracos(p, m, lambda t: t.pano(MARFIM, dobras=0.003).sulco(((t.v * 22) % 1 - 0.5) * t.alto / 22, 0.003).por(t.m(t.v * t.alto - 0.30 * t.alto), NOITE), 0.007)
     luva(p, m, lambda t: t.pano("#1b2b38"))
     # Manga em sino: justa no braço, larga do cotovelo para a mão, mais comprida embaixo
     v, fi = grade(volta(0, 1, 26), volta(0, 360, 37))

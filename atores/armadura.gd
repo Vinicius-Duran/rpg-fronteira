@@ -68,7 +68,7 @@ static func vestir(modelo: Node3D, personagem: Dictionary, equipadas: Dictionary
 	for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
 		if malha.has_meta("armadura"):
 			malha.get_parent().remove_child(malha)
-			malha.queue_free()
+			Aparencia.descartar(malha)
 		elif malha.has_meta(INTEIRA):
 			malha.mesh = malha.get_meta(INTEIRA)
 			malha.remove_meta(INTEIRA)
@@ -110,9 +110,14 @@ static func vestir(modelo: Node3D, personagem: Dictionary, equipadas: Dictionary
 		malha.set_meta("armadura", id)
 		esqueleto.add_child(malha)
 		malha.skeleton = NodePath("..")
-		malha.skin = _com_volume(malha.skin, volumes)
+		malha.skin = _com_volume(_ligar(malha.skin, esqueleto), volumes)
+		var pano: String = DADOS.conjuntos[dados.conjunto].get("pano", {}).get(dados.lugar, "")
+		if pano:
+			malha.set_meta(Panos.VALE_POR, pano)
 		malha.transform = Transform3D.IDENTITY
 		Aparencia.aplicar(malha, _guardado(PASTA + "%s_%s.png" % [dados.conjunto, dados.lugar]))
+		if dados.lugar in ["cabeca", "tronco"]: # penacho, casaco e capa
+			AparenciaHeroi.deitar_no_chao(malha)
 		var material: ShaderMaterial = malha.get_surface_override_material(0)
 		material.next_pass.set_shader_parameter("espessura_contorno", CONTORNO)
 
@@ -134,6 +139,18 @@ static func _volumes(pele: Skin) -> Dictionary:
 	for i in pele.get_bind_count():
 		v[pele.get_bind_name(i)] = pele.get_bind_pose(i).basis.get_scale()
 	return v
+
+
+## Casaco e capa compridos usam os ossos de pano, que só o herói criado tem: no da 0.2.0 eles vão com a perna.
+static func _ligar(pele: Skin, esqueleto: Skeleton3D) -> Skin:
+	if esqueleto.find_bone("J_Bip_L_PanoAtras") >= 0:
+		return pele
+	var nova: Skin = pele.duplicate()
+	for i in nova.get_bind_count():
+		var nome := String(nova.get_bind_name(i))
+		if "_Pano" in nome:
+			nova.set_bind_name(i, nome.left(8) + ("LowerLeg" if nome.ends_with("2") else "UpperLeg"))
+	return nova
 
 
 static func _com_volume(pele: Skin, volumes: Dictionary) -> Skin:

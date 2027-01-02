@@ -9,8 +9,11 @@ const SOBRA := 0.4 # o mais que o pano fica acima de onde a perna o deixaria
 const LIMITE := 2.5
 const SENTIDOS := {"PanoFrente": -1.0, "PanoAtras": 1.0} # a frente do modelo é -Z
 const GROSSURA := {"PanoFrente": 0.1, "PanoAtras": 0.2} # do osso da coxa até a pele, com a folga do pano
+const SOLA := 0.6 # em radianos, com a canela a meio caminho
 const FOLGA := 0.08 # a barra é mais rodada que o osso
 const LADOS := {"L": -1.0, "R": 1.0}
+## Na malha de armadura que tem pano comprido: a peça de roupa que ela faz as vezes, "cima" ou "extra".
+const VALE_POR := &"vale_por"
 
 var _angulos: Dictionary = {} # "L_PanoAtras": coxa e canela, em radianos
 ## Quanto a peça já nasce aberta além da coxa. Sem descontar isso, o joelho alto jogava a saia rodada por cima
@@ -48,11 +51,14 @@ func _process_modification_with_delta(delta: float) -> void:
 		cruza[lado] = Vector2(smoothstep(largura, 0.0, pontos[1].x * LADOS[lado]), smoothstep(largura, 0.0, pontos[2].x * LADOS[lado]))
 		for parte: String in SENTIDOS:
 			var s: float = SENTIDOS[parte]
-			var cima := clampf(atan2(coxa.z * s, -coxa.y) - aberta[parte], -aberta[parte] * fecha, LIMITE)
+			var cima := clampf(atan2(coxa.z * s, -coxa.y) - aberta[parte], -aberta[parte] * fecha * 0.3, LIMITE)
 			var dobra: Vector3 = pontos[0] + Vector3(coxa.x, -cos(cima) * coxa.length(), sin(cima) * s * coxa.length())
 			# Só o quanto o pé sai para fora empurra a barra: recolhido, mais alto que a dobra, ele já está dentro do pano.
 			var canela: Vector3 = pontos[2] - dobra
-			alvos["%s_%s" % [lado, parte]] = Vector2(cima, asin(clampf(canela.z * s / canela.length(), 0.0, 1.0)))
+			var sai := asin(clampf(canela.z * s / canela.length(), 0.0, 1.0))
+			if s > 0.0: # atrás, quem encosta é a sola, que passa do tornozelo; com a canela deitada ela aponta para cima
+				sai += SOLA * sin(2.0 * sai)
+			alvos["%s_%s" % [lado, parte]] = Vector2(cima, sai)
 	for nome: String in alvos:
 		var lado := nome[0]
 		var vizinho := "R" if lado == "L" else "L"
@@ -89,7 +95,7 @@ func _medir(e: Skeleton3D) -> void:
 	var joelho := e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin
 	var medidas := {"PanoFrente": INF, "PanoAtras": INF}
 	for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", false, false):
-		var peca := String(m.name).get_slice("_", 0)
+		var peca: String = m.get_meta(VALE_POR, String(m.name).get_slice("_", 0))
 		if not peca in ["cima", "extra"] and not String(m.name).begins_with("baixo_saia__cor"):
 			continue
 		var caixa := m.mesh.get_aabb()

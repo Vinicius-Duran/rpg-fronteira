@@ -484,7 +484,7 @@ func _mostrar(p: Dictionary) -> void:
 		_arma_montada = _vista.arma
 		var novo := TelaInventario.heroi_de_vitrine(_vista, 1)
 		_palco.add_child(novo)
-		_heroi.queue_free()
+		Aparencia.descartar(_heroi)
 		_heroi = novo
 		_heroi.rotation_degrees.y = _giro
 		_enquadrar(_plano_do_passo())

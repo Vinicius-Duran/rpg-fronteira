@@ -55,3 +55,11 @@ static func aplicar(malha: MeshInstance3D, textura: Texture2D = null) -> void:
 		contorno.set_shader_parameter("dois_lados", dois_lados)
 		principal.next_pass = contorno
 		malha.set_surface_override_material(indice, principal)
+
+
+## Tira de cena um modelo que passou por `aplicar`. Solto antes do primeiro quadro, como na criação quando o
+## jogador troca de cartão, o Godot ainda procura o material que se foi com a malha ("material" is null).
+static func descartar(modelo: Node) -> void:
+	for malha: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false) + ([modelo] if modelo is MeshInstance3D else []):
+		malha.mesh = null
+	modelo.queue_free()

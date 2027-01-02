@@ -19,6 +19,7 @@ const CORES_FIXAS := {
 }
 ## A casca do capuz de ferramentas/aparencia/rostos.py: quanto do caminho, altura e raio.
 const CAPUZ: Array[Vector3] = [Vector3(0.16, -0.06, 0.116), Vector3(0.34, 0.03, 0.143), Vector3(0.55, 0.125, 0.152), Vector3(0.7, 0.19, 0.138), Vector3(0.84, 0.235, 0.098), Vector3(0.94, 0.256, 0.05)]
+const MASCARAS := ["raposa", "cervo", "vigia"]
 const CORTAM_O_CABELO := ["chapeu", "capuz"]
 ## Adorno que toma o lugar de um traço da raça: galhada ou orelha com chifre vira um emaranhado.
 const TOMAM_O_LUGAR := {"cervo": ["chifres", "chifres_pedra", "orelhas_fera"], "chapeu": ["chifres", "chifres_pedra", "orelhas_fera"], "raposa": ["chifres", "chifres_pedra", "orelhas_fera"]}
@@ -118,7 +119,7 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 	for velha in esqueleto.get_children():
 		if velha.is_in_group("aparencia"):
 			esqueleto.remove_child(velha)
-			velha.queue_free()
+			Aparencia.descartar(velha)
 	var criado := not a.is_empty()
 	var penteado := MORADORES + "cabelo_%s.glb" % a.get("penteado", "")
 	var do_modelo: MeshInstance3D
@@ -158,6 +159,8 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 			_marcar(malha, {"zona": 2}.merged(_couro(couro, "corpo")))
 		else:
 			_pintar_peca(malha, nome.get_slice("__", 1), lugar)
+			if lugar in ["cima", "baixo", "extra"]:
+				deitar_no_chao(malha)
 		# O contorno é a malha inflada: sem recuo, ele sai por dentro da peça de cima.
 		malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo", 0.07)
 	roupas.free()
@@ -206,6 +209,13 @@ static func _marcar(malha: MeshInstance3D, valores: Dictionary) -> void:
 	for i in malha.get_surface_override_material_count():
 		for nome: String in valores:
 			malha.get_surface_override_material(i).set_shader_parameter(nome, valores[nome])
+
+
+## Roupa e armadura de quem cai: a barra fica estendida no chão, e não dentro dele.
+static func deitar_no_chao(malha: MeshInstance3D) -> void:
+	_marcar(malha, {"deita_no_chao": true})
+	for i in malha.get_surface_override_material_count():
+		malha.get_surface_override_material(i).next_pass.set_shader_parameter("deita_no_chao", true)
 
 
 static func _couro(couro: String, onde: String) -> Dictionary:
@@ -321,7 +331,7 @@ static func _montar_cabeca(esqueleto: Skeleton3D, personagem: Dictionary, a: Dic
 		var traco := nome.get_slice("__", 0)
 		if not traco in da_raca or traco in TOMAM_O_LUGAR.get(a.mascara, []):
 			malha.get_parent().remove_child(malha)
-			malha.queue_free()
+			Aparencia.descartar(malha)
 		elif nome.begins_with("cauda"):
 			malha.owner = null
 			malha.reparent(apoio.Cauda, false)
@@ -347,6 +357,8 @@ static func _cortes(a: Dictionary) -> Array:
 	var cortes := CORTAM_O_CABELO.filter(func(c: String) -> bool: return c == a.mascara)
 	if a.penteado == "nobre" and (a.extra in ["capa", "cachecol"] or a.cima in ["manto", "casaco"]):
 		cortes.append("capa")
+	if a.mascara in MASCARAS:
+		cortes.append("mascara")
 	return cortes
 
 
@@ -376,6 +388,12 @@ static func _encapuzar(p: Vector3) -> Vector3:
 	var cabe := minf(1.0, (q.z - 0.01) / maxf(fora.length(), 0.001))
 	fora *= lerpf(1.0, cabe, smoothstep(arco - 0.2, arco, absf(atan2(fora.x, -fora.y))))
 	return Vector3(fora.x, p.y, fora.y * 1.07 + 0.012)
+
+
+## A franja passa por cima da máscara, em vez de sair por ela em lascas.
+static func _sobre_a_mascara(p: Vector3) -> Vector3:
+	var fora := 0.016 * smoothstep(-0.02, -0.06, p.z) * smoothstep(0.2, 0.14, p.y) * smoothstep(0.0, 0.03, p.y)
+	return p + Vector3(p.x, 0.0, p.z).normalized() * fora
 
 
 ## O cabelo comprido entra na gola ou no capuz arriado, em vez de atravessar o pano.
@@ -429,12 +447,22 @@ static func _cortar(malha: MeshInstance3D, cortes: Array) -> ArrayMesh:
 			for i in pontos.size():
 				pontos[i] = para_cabeca.affine_inverse() * _encapuzar(para_cabeca * pontos[i])
 			dados[Mesh.ARRAY_VERTEX] = pontos
+		if "mascara" in cortes:
+			for i in pontos.size():
+				pontos[i] = para_cabeca.affine_inverse() * _sobre_a_mascara(para_cabeca * pontos[i])
+			dados[Mesh.ARRAY_VERTEX] = pontos
 		for v: Vector3 in pontos:
 			fica.append(int(not cortes.any(func(c: String) -> bool: return _sobra(c, para_cabeca * v))))
+		var minimo := 2
+		if "capuz" in cortes: # o triângulo do meio do caminho acaba na linha do corte: inteiro, seria um dente
+			minimo = 1
+			for i in pontos.size():
+				pontos[i] = para_cabeca.affine_inverse() * (para_cabeca * pontos[i]).min(Vector3(INF, 0.225, 0.03))
+			dados[Mesh.ARRAY_VERTEX] = pontos
 		var antes: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
 		var indices := PackedInt32Array()
 		for i in range(0, antes.size(), 3):
-			if fica[antes[i]] + fica[antes[i + 1]] + fica[antes[i + 2]] >= 2:
+			if fica[antes[i]] + fica[antes[i + 1]] + fica[antes[i + 2]] >= minimo:
 				indices.append_array(antes.slice(i, i + 3))
 		if indices.is_empty(): # a superfície precisa existir: os materiais vão pelo número dela
 			indices = PackedInt32Array([0, 0, 0])

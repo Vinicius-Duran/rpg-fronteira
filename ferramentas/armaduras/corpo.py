@@ -13,6 +13,10 @@ E, D = "J_Bip_L_", "J_Bip_R_"
 C = "J_Bip_C_"
 
 
+def _do_corpo(nome):
+    return nome.startswith("J_Bip") and "_Pano" not in nome
+
+
 def _abrir(caminho):
     dados = Path(caminho).read_bytes()
     n = struct.unpack_from("<I", dados, 12)[0]
@@ -38,11 +42,18 @@ class Corpo:
             vistos.add(i)
             ossos.append(i)
         for i in skin["joints"]:
-            if nos[i]["name"].startswith("J_Bip"):
+            if _do_corpo(nos[i]["name"]):
                 subir(i)
         self.nomes = [nos[i]["name"] for i in ossos]
         self.pais = [ossos.index(pai[i]) if i in pai else -1 for i in ossos]
         self.locais = [np.array(nos[i].get("translation", [0, 0, 0]), float) for i in ossos]
+        # O pano tem os ossos dele, no lugar dos da perna, mas presos ao quadril (ferramentas/aparencia/trajes.py).
+        for lado in (E, D):
+            coxa, canela = self.nomes.index(lado + "UpperLeg"), self.nomes.index(lado + "LowerLeg")
+            for parte in ("PanoFrente", "PanoAtras"):
+                self.pais += [self.pais[coxa], len(self.nomes)]
+                self.nomes += [lado + parte, lado + parte + "2"]
+                self.locais += [self.locais[coxa], self.locais[canela]]
         mundo = []
         for k, p in enumerate(self.pais):
             mundo.append(self.locais[k] + (mundo[p] if p >= 0 else 0))
@@ -57,7 +68,7 @@ class Corpo:
             juntas = v.j["skins"][no["skin"]]["joints"]
             tabela = []
             for i in juntas:
-                while i not in vistos or not nos[i]["name"].startswith("J_Bip"):
+                while i not in vistos or not _do_corpo(nos[i]["name"]):
                     if i not in pai:
                         break
                     i = pai[i]
@@ -72,7 +83,7 @@ class Corpo:
                 ind = v.acesso(p["indices"]).ravel().astype(np.int64)
                 usados, novo = np.unique(ind, return_inverse=True)
                 q = v.acesso(p["attributes"]["POSITION"])[usados].astype(float)
-                w = np.zeros((len(q), len(ossos)))
+                w = np.zeros((len(q), len(self.nomes)))
                 jj, ww = tabela[v.acesso(p["attributes"]["JOINTS_0"])[usados].astype(int)], v.acesso(p["attributes"]["WEIGHTS_0"])[usados]
                 for k in range(4):
                     np.add.at(w, (np.arange(len(q)), jj[:, k]), ww[:, k])

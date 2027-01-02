@@ -46,6 +46,9 @@
 			"some": {
 				"cabeca": ["orelhas", "chifres", "barba"],
 				"tronco": ["cauda"]
+			},
+			"pano": {
+				"tronco": "cima"
 			}
 		},
 		"malha": {
@@ -69,6 +72,9 @@
 			"some": {
 				"cabeca": ["orelhas", "chifres", "barba"],
 				"tronco": ["cauda"]
+			},
+			"pano": {
+				"tronco": "extra"
 			}
 		}
 	},

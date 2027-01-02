@@ -101,7 +101,7 @@ func vestir_de_luz() -> void:
 
 func _despir() -> void:
 	for antiga in _malhas:
-		antiga.queue_free()
+		Aparencia.descartar(antiga)
 	_malhas.clear()
 
 ## Cabo e ponta da lâmina, em posição global.
