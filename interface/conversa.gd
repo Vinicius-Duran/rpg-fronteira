@@ -222,7 +222,9 @@ func _abrir_servico() -> void:
 func _listar(foco: int = 0) -> void:
 	var lista: Array = []
 	match String(_quem.dados.servico):
-		"espadas": lista = _ofertas_espadas()
+		"espadas":
+			lista = _ofertas_espadas()
+			lista.append([TEXTOS.armaduras.opcao, _mostrar_conjuntos])
 		"pocoes": lista = _ofertas_pocoes()
 		"forja": lista = _ofertas_forja()
 		"pousada": lista = _ofertas_pousada()
@@ -258,6 +260,43 @@ func _ofertas_espadas() -> Array:
 		var texto: String = TEXTOS.ofertas.dano % [nome, Loja.ITENS.espadas[i].dano]
 		lista.append([texto, _comprar.bind(id, nome), Loja.preco(id)])
 	return lista
+
+
+func _mostrar_conjuntos(foco: int = 0) -> void:
+	falar(TEXTOS.armaduras.titulo)
+	var lista: Array = []
+	for conjunto: String in Armadura.DADOS.conjuntos:
+		var dados: Dictionary = Armadura.DADOS.conjuntos[conjunto]
+		var defesa := 0
+		for lugar in Armadura.LUGARES:
+			defesa += int(Armadura.peca("%s_%s" % [conjunto, lugar]).defesa)
+		lista.append([TEXTOS.armaduras.conjunto % [dados.nome, defesa, int(dados.nivel)], _mostrar_pecas.bind(conjunto)])
+	lista.append([TEXTOS.conversa.voltar, _abrir_servico])
+	_mostrar(lista, foco)
+
+
+func _mostrar_pecas(conjunto: String, foco: int = 0) -> void:
+	var lista: Array = []
+	for lugar in Armadura.LUGARES:
+		var id := "%s_%s" % [conjunto, lugar]
+		var peca := Armadura.peca(id)
+		if Armadura.tem(id):
+			lista.append([TEXTOS.armaduras.tem % peca.nome, _comprar_peca.bind(id, lista.size())])
+		else:
+			lista.append([TEXTOS.armaduras.oferta % [peca.nome, int(peca.defesa)], _comprar_peca.bind(id, lista.size()), int(peca.preco)])
+	lista.append([TEXTOS.conversa.voltar, _mostrar_conjuntos.bind(Armadura.DADOS.conjuntos.keys().find(conjunto))])
+	_mostrar(lista, foco)
+
+
+func _comprar_peca(id: String, linha: int) -> void:
+	var recusa := Armadura.motivo_compra(id)
+	var peca := Armadura.peca(id)
+	if Armadura.comprar(id):
+		falar(TEXTOS.armaduras["vestiu" if Jogo.partida.armaduras[peca.lugar] == id else "comprou"] % peca.nome)
+	else:
+		som("menu_erro")
+		falar(TEXTOS.armaduras.get(recusa, TEXTOS.respostas.get(recusa, "")))
+	_mostrar_pecas(peca.conjunto, linha)
 
 
 func _ofertas_pocoes() -> Array:

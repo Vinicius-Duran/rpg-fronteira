@@ -19,6 +19,8 @@ var personagem: Dictionary = {}
 var pontos: Dictionary = {}
 ## Regiões e cidades já visitadas, para o mapa do mundo.
 var descobertos: Array = []
+## Peça em cada lugar do corpo e se o elmo aparece. Ver atores/armadura.gd.
+var armaduras: Dictionary = Armadura.vazia()
 
 func _init(habilidades: Dictionary, missoes_defs: Array) -> void:
 	arvore = Arvore.new(habilidades)
@@ -102,6 +104,7 @@ func exportar() -> Dictionary:
 		"personagem": personagem,
 		"pontos": pontos,
 		"descobertos": descobertos,
+		"armaduras": armaduras,
 	}
 
 ## JSON devolve número com vírgula (float): cada campo numérico, mesmo dentro de array ou
@@ -132,10 +135,12 @@ func importar(d: Dictionary) -> void:
 	if not Personagem.valido(personagem):
 		personagem = {}
 	descobertos = d.get("descobertos", [])
+	armaduras = Armadura.ler(d.get("armaduras", {}), inventario.itens)
 	pontos = {}
 	for id: String in d.get("pontos", {}):
 		gastar_ponto(id, int(d.pontos[id]))
-	_deduzir_descobertos()
+	if descobertos.is_empty():
+		_deduzir_descobertos()
 
 ## Partida de antes do mapa: quem fez algo num lugar já esteve nele e em todos os do caminho.
 func _deduzir_descobertos() -> void:

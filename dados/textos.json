@@ -205,8 +205,9 @@
 			"energia": "Energia",
 			"velocidade": "Velocidade",
 			"folego": "Fôlego",
-			"defesa": "Armadura"
-		}
+			"defesa": "Defesa"
+		},
+		"dano_recebido": "Dano recebido"
 	},
 	"pausa": {
 		"titulo": "Pausa",
@@ -372,5 +373,34 @@
 		"pular": ["E", "segure para pular"],
 		"objetivo": "Novo objetivo",
 		"objetivo_texto": "Apresente-se na Guilda dos Caçadores"
+	},
+	"armaduras": {
+		"opcao": "Ver armaduras",
+		"titulo": "Quatro conjuntos, do mato ao torneio. Qual deles?",
+		"conjunto": "Conjunto do %s   defesa %d   nível %d",
+		"oferta": "%s   defesa %d",
+		"tem": "%s   na mochila",
+		"comprou": "Negócio fechado: %s. Está na mochila.",
+		"vestiu": "Negócio fechado: %s. Já está no corpo.",
+		"ja_tem": "Você já tem essa peça. Para trocar, abra a mochila.",
+		"nivel_baixo": "Ainda não. Peso errado no corpo errado mata mais que goblin.",
+		"defesa": "Defesa",
+		"valor": "Defesa %d",
+		"peso": "Velocidade -%d%%",
+		"igual": "igual à atual",
+		"em_uso": "Em uso",
+		"esconder_elmo": "Esconder",
+		"mostrar_elmo": "Mostrar",
+		"lugares": {
+			"cabeca": "Cabeça",
+			"tronco": "Tronco",
+			"bracos": "Braços",
+			"pernas": "Pernas"
+		},
+		"vazio": "Nada vestido aqui. O armeiro de Firstia vende armaduras.",
+		"teclas": [
+			["Enter", "veste ou tira"],
+			["H", "mostra ou esconde o elmo"]
+		]
 	}
 }

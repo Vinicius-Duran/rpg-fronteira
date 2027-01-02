@@ -18,7 +18,7 @@ uniform bool recorta_alpha = false;
 uniform float limiar_alpha : hint_range(0.0, 1.0, 0.01) = 0.5;
 uniform float espessura_contorno : hint_range(0.0, 0.1, 0.001) = 0.012;
 uniform vec4 cor_contorno : source_color = vec4(0.04, 0.04, 0.07, 1.0);
-uniform sampler2D textura_albedo : source_color, filter_linear, hint_default_white;
+uniform sampler2D textura_albedo : source_color, filter_linear_mipmap, hint_default_white;
 uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 // Kits que pintam por cor de vértice (a textura é só o relevo do metal). Desligado, ficam cinzas.
 uniform bool cor_do_vertice = false;
