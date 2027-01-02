@@ -177,7 +177,7 @@ func test_passos_acompanham_o_andar() -> bool:
 	await _avancar(1.0)
 	var parado := ouvidos.size()
 	Input.action_press("frente")
-	await _avancar(2.8) # passos em 0,62 1,29 1,95 2,62
+	await _avancar(2.1) # a 3,5 m/s, um passo a cada 0,48 s, o primeiro em 0,42
 	Input.action_release("frente")
 	_parar_de_anotar()
 	await _destruir(mundo)

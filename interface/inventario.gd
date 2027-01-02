@@ -53,7 +53,7 @@ func _montar_heroi(pai: Control) -> void:
 	vitrine.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	janela.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vitrine.add_child(janela)
-	janela.add_child(_palco())
+	janela.add_child(montar_palco(heroi_de_vitrine(_partida.personagem, _partida.inventario.espada)))
 	_heroi = janela.get_child(0).get_child(0)
 	_montar_lugares(vitrine)
 	var p := _partida.progressao
@@ -80,22 +80,26 @@ func barra_cor(nome: String) -> Color:
 	return _grade.get_theme_color(nome, "Cores")
 
 
-## O modelo do herói num palco só dele: não depende da luz nem das paredes de onde ele está.
-func _palco() -> SubViewport:
-	var palco := SubViewport.new()
-	palco.own_world_3d = true
-	palco.transparent_bg = true
-	palco.msaa_3d = Viewport.MSAA_4X
+## O herói como imagem, com a aparência e a arma dele; a criação de personagem usa o mesmo.
+static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
 	var heroi: Node3D = load("res://modelos/personagens/heroi.glb").instantiate()
-	palco.add_child(heroi)
-	for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
-		Aparencia.aplicar(malha)
+	AparenciaHeroi.vestir(heroi, personagem)
 	var anim := AnimationPlayer.new()
 	heroi.add_child(anim)
 	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
 	anim.play("Sword_Idle")
-	Jogador.montar_espada(heroi).vestir(Loja.ITENS.espadas[_partida.inventario.espada - 1])
+	Jogador.montar_arma(heroi, Personagem.arma(personagem), nivel_arma)
 	heroi.rotation_degrees.y = 180.0 + 50.0 # o modelo olha para -Z
+	return heroi
+
+
+## Um palco só dele: não depende da luz nem das paredes de onde ele está.
+static func montar_palco(heroi: Node3D) -> SubViewport:
+	var palco := SubViewport.new()
+	palco.own_world_3d = true
+	palco.transparent_bg = true
+	palco.msaa_3d = Viewport.MSAA_4X
+	palco.add_child(heroi)
 	var camera := Camera3D.new()
 	camera.fov = 26.0
 	camera.position = Vector3(-0.2, 0.92, 4.6)

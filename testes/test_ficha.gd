@@ -125,6 +125,14 @@ func test_ficha_diz_quem_e_o_heroi() -> bool:
 	return ["Ana", "Cavaleiro", "Guardião", "Humano", "Gente Comum"].all(func(t: String) -> bool: return t in tudo)
 
 
+func test_ficha_mostra_o_heroi_que_foi_criado() -> bool:
+	_partida(CAVALEIRO.merged({"aparencia": {"altura": 1.06}}))
+	var f := await _ficha()
+	var ok: bool = is_equal_approx((f._heroi.find_child("Skeleton3D", true, false) as Node3D).scale.y, 1.06)
+	f.fechar()
+	return ok
+
+
 func test_sair_com_pontos_por_confirmar_avisa_uma_vez() -> bool:
 	var p := _partida()
 	var tela := await _ficha()
