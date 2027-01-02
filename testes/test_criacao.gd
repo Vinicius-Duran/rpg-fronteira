@@ -786,3 +786,34 @@ func test_tronco_curva_por_igual_em_todas_as_camadas() -> bool:
 func _osso_do_peso(malha: MeshInstance3D, i: int, esqueleto: Skeleton3D) -> String:
 	var nome := String(malha.skin.get_bind_name(i))
 	return nome if nome != "" else esqueleto.get_bone_name(malha.skin.get_bind_bone(i))
+
+
+func test_mecha_da_frente_acaba_antes_do_ombro() -> bool:
+	for penteado in ["longa", "nobre"]:
+		var p := _pessoa("corsaria")
+		p.aparencia.merge({"corpo": "mulher", "penteado": penteado}, true)
+		var heroi := AparenciaHeroi.corpo(p)
+		var menor := 0.0
+		for malha: MeshInstance3D in heroi.find_children("cabelo", "MeshInstance3D", true, false):
+			for s in malha.mesh.get_surface_count():
+				for v: Vector3 in malha.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					if v.z < -0.05:
+						menor = minf(menor, v.y)
+		heroi.free()
+		if menor > -0.03 or menor < -0.09:
+			return false
+	return true
+
+
+
+## A frente do rosto, dos olhos à boca, é um plano para a luz: a borda da sombra não cruza a boca.
+func test_luz_do_rosto_nao_tem_borda_na_boca() -> bool:
+	var todos: Node3D = load(AparenciaHeroi.PASTA + "rostos.glb").instantiate()
+	var ok := true
+	for malha: MeshInstance3D in todos.find_children("*", "MeshInstance3D", true, false):
+		var dados := malha.mesh.surface_get_arrays(0)
+		for i in dados[Mesh.ARRAY_VERTEX].size():
+			if dados[Mesh.ARRAY_VERTEX][i].z < -0.07:
+				ok = ok and dados[Mesh.ARRAY_NORMAL][i].dot(Vector3.FORWARD) > 0.999
+	todos.free()
+	return ok

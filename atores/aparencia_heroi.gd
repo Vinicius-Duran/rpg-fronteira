@@ -302,7 +302,7 @@ static func _montar_cabeca(esqueleto: Skeleton3D, personagem: Dictionary, a: Dic
 		var cabelo := _penteado(penteado)
 		apoio.Cabeca.add_child(cabelo)
 		for malha: MeshInstance3D in cabelo.find_children("*", "MeshInstance3D", true, false):
-			_aparar(malha, _cortes(a) + (["solto"] if not "capa" in _cortes(a) else []))
+			_aparar(malha, _cortes(a) + (["solto", a.extra] if not "capa" in _cortes(a) else []))
 	if a.barba != "":
 		var pelos := _solto("barba_" + a.barba, apoio.Cabeca)
 		if "barba_cheia" in da_raca:
@@ -404,6 +404,11 @@ static func _cortar(malha: MeshInstance3D, cortes: Array) -> ArrayMesh:
 			for i in pontos.size():
 				if pontos[i].z > 0.0:
 					pontos[i].z += 0.045 * smoothstep(0.0, 0.05, pontos[i].z) * smoothstep(0.02, -0.12, pontos[i].y)
+				elif pontos[i].y < -0.03: # e as mechas da frente encolhem inteiras: acabam antes do ombro
+					var raiz := Vector3(pontos[i].x, -0.03, -0.055)
+					pontos[i] = pontos[i].lerp(raiz + (pontos[i] - raiz) * 0.4, smoothstep(0.0, -0.04, pontos[i].z))
+				if "ombreira" in cortes and pontos[i].x > 0.0: # a ponta furaria o metal
+					pontos[i].x *= 1.0 - 0.45 * smoothstep(0.02, -0.1, pontos[i].y)
 			dados[Mesh.ARRAY_VERTEX] = pontos
 		for v: Vector3 in pontos:
 			fica.append(int(not cortes.any(func(c: String) -> bool: return _sobra(c, para_cabeca * v))))
