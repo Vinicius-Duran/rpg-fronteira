@@ -77,6 +77,8 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   mesmo desenho de tela: mudam o ícone, tirado do próprio modelo 3D, o nome e a descrição. A câmera do herói
   recua só para o cajado, a espada longa, o machado e a lança, que não cabiam. A busca no 21st.dev (Filter Grid 23525, Inventory
   Table 29962, The Item one 13273) não trouxe nada melhor que a lista com detalhe já adotada.
+- **Ficha do herói:** quem ele é à esquerda, de corpo inteiro sobre anéis projetados no chão, e os pontos à
+  direita. Os anéis giram devagar porque são o holograma ligado, não enfeite de canto.
 - **Pontos de atributo:** nove linhas em trios, com a sigla do anime numa placa. O que já é do herói tem a cor
   do atributo; o que está entrando é ouro, até confirmar. Ao lado, cada valor de agora, o novo e a diferença,
   e o feitio do herói comparado ao de um herói comum, que é o anel claro. É um componente só

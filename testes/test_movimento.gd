@@ -63,17 +63,22 @@ func test_corpo_gira_sem_saltar_e_a_frente_do_golpe_e_imediata() -> bool:
 	await _avancar(0.3)
 	Input.action_release("frente")
 	Input.action_press("tras")
+	# Passo fixo: com a máquina ocupada, um quadro de tela demorado pareceria um salto do corpo.
+	_jogador.set_process(false)
+	_jogador._anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	var antes := _rosto()
 	var maior := 0.0
 	var olhou := 0
 	for i in 24:
 		await _arvore().physics_frame
-		await _arvore().process_frame
+		_jogador._process(1.0 / 60.0)
 		if olhou == 0 and _jogador.direcao_frente().dot(Vector3.BACK) > 0.99:
 			olhou = i + 1
 		maior = maxf(maior, antes.angle_to(_rosto()))
 		antes = _rosto()
 	var resultado := olhou in [1, 2] and maior < deg_to_rad(75.0) and _rosto().dot(Vector3.BACK) > 0.95
+	if not resultado:
+		print("  olhou ", olhou, ", maior giro ", rad_to_deg(maior), ", final ", _rosto())
 	await _destruir()
 	return resultado
 
@@ -83,6 +88,8 @@ func test_pe_de_apoio_nao_patina() -> bool:
 	for correndo in [false, true]:
 		await _preparar()
 		_jogador.teletransportar(Vector3(0.0, 0.0, 8.0))
+		# Com a máquina ocupada, quadro de tela e tique de física se desencontram e a medida mentiria.
+		_jogador._anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 		Input.action_press("frente")
 		if correndo:
 			Input.action_press("correr")
@@ -91,7 +98,6 @@ func test_pe_de_apoio_nao_patina() -> bool:
 		var antes := {}
 		for i in 60:
 			await _arvore().physics_frame
-			await _arvore().process_frame
 			for pe in ["J_Bip_L_ToeBase", "J_Bip_R_ToeBase"]:
 				var onde := _osso(pe)
 				if antes.has(pe):
@@ -202,3 +208,46 @@ func test_esquiva_e_pulo_cortam_o_fim_do_pesado_mas_nao_o_comeco() -> bool:
 		resultado = resultado and (_jogador.estado == "esquivando" if acao == "esquiva" else _jogador.velocity.y > 0.0)
 		await _destruir()
 	return resultado
+
+func test_contragolpe_nao_herda_o_passo_do_aparo() -> bool:
+	var resultado := true
+	for direcao: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		await _preparar()
+		_jogador.aparar(direcao)
+		await _avancar(0.05)
+		_jogador.receber_golpe(10, null)
+		var de := _jogador.global_position
+		await _avancar(0.4)
+		var andou := de.distance_to(_jogador.global_position)
+		if _jogador._golpe_atual != Jogador.GOLPES.aparo or andou > 0.3:
+			print("  aparo para ", direcao, " deslizou ", andou)
+			resultado = false
+		await _destruir()
+	return resultado
+
+func test_passo_do_aparo_nao_adianta_na_janela() -> bool:
+	# Chegar antes a metade do caminho deixaria o goblin fora do alcance do leve que segue o aparo.
+	await _preparar()
+	var de := _jogador.global_position
+	_jogador.aparar(Vector3.RIGHT)
+	await _avancar(0.1)
+	var andou := de.distance_to(_jogador.global_position)
+	var previsto: float = float(Jogador.COMBATE.aparo.velocidade_passo) * _jogador._tempo_estado
+	await _destruir()
+	if absf(andou - previsto) > 0.2:
+		print("  aparo andou ", andou, ", previsto ", previsto)
+	return absf(andou - previsto) <= 0.2
+
+func test_esquivar_depois_de_sair_andando_nao_atrasa_o_golpe() -> bool:
+	await _preparar()
+	Input.action_press("frente")
+	_jogador.atacar("pesado")
+	while _jogador.estado == "atacando":
+		await _arvore().physics_frame
+	var cortou := _jogador._resta_golpe > 0.0
+	_jogador.esquivar(Vector3.FORWARD)
+	while _jogador.estado == "esquivando":
+		await _arvore().physics_frame
+	var saiu := _jogador.atacar("leve")
+	await _destruir()
+	return cortou and saiu

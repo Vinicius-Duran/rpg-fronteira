@@ -31,11 +31,12 @@ func _ready() -> void:
 	botao(_lista, _textos.continuar, fechar)
 	botao(_lista, _textos.arvore, trocar_por.bind("res://interface/arvore.tscn"))
 	botao(_lista, _textos.inventario, trocar_por.bind("res://interface/inventario.tscn"))
+	botao(_lista, _textos.ficha, trocar_por.bind("res://interface/ficha.tscn"))
 	_com_painel(botao(_lista, _textos.opcoes, _entrar_nas_opcoes), _mostrar_opcoes)
 	_com_painel(botao(_lista, _textos.controles, Callable()), _mostrar_controles)
 	vao(_lista)
 	botao(_lista, _textos.menu if Mundo.tem_espaco() else _textos.sem_guardar, _ir_ao_menu)
-	for i in [0, 1, 2, _lista.get_child_count() - 1]:
+	for i in [0, 1, 2, 3, _lista.get_child_count() - 1]:
 		_com_painel(_lista.get_child(i), _mostrar_missao)
 	dar_a_volta(_lista.get_child(0), _lista.get_child(-1))
 	teclas(coluna, _textos.teclas).alignment = BoxContainer.ALIGNMENT_END

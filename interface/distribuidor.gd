@@ -29,6 +29,7 @@ var _nome: Label
 var _descricao: Label
 var _efeito: Label
 var _radar: Radar
+var _titulos: Array[Label] = [] # "Novo" e "Muda", que só aparecem quando há o que comparar
 var _valores: Dictionary = {} # chave -> [nome, agora, novo, diferença]
 
 
@@ -143,6 +144,7 @@ func _montar_linhas() -> void:
 		linha.cor = get_theme_color(CORES.get(id, "holo"), "Cores")
 		if Personagem.DADOS.atributo_da_arma[arma] == id:
 			linha.nota = _textos.sua_arma
+		linha.size_flags_vertical = Control.SIZE_EXPAND_FILL # a altura que sobra é delas
 		linha.focus_entered.connect(_focar.bind(id))
 		coluna.add_child(linha)
 		Tela.seguir_mouse(linha)
@@ -188,6 +190,8 @@ func _montar_valores() -> void:
 	var faixa := PanelContainer.new()
 	faixa.theme_type_variation = "Faixa"
 	faixa.custom_minimum_size.x = LARGURA_VALORES
+	faixa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	faixa.size_flags_stretch_ratio = 0.7
 	add_child(faixa)
 	var coluna := Tela.coluna_em(faixa, 10)
 	_radar = Radar.new()
@@ -198,10 +202,11 @@ func _montar_valores() -> void:
 	var grade := GridContainer.new()
 	grade.columns = 4
 	grade.add_theme_constant_override("h_separation", 8)
-	grade.add_theme_constant_override("v_separation", 4)
+	grade.add_theme_constant_override("v_separation", 6)
 	coluna.add_child(grade)
 	for titulo: String in ["", _textos.agora, _textos.novo, _textos.diferenca]:
 		_coluna_de_valor(Tela.rotulo(grade, titulo, "Rotulo"), titulo == "")
+	_titulos.assign(grade.get_children().slice(2))
 	for chave: String in _textos.valores:
 		var linha: Array[Label] = [Tela.rotulo(grade, _textos.valores[chave], "Fraco")]
 		for tipo: String in ["Numero", "Subtitulo", "Ouro"]:
@@ -216,7 +221,9 @@ func _coluna_de_valor(r: Label, nome: bool) -> void:
 	r.custom_minimum_size.x = 116.0 if nome else 86.0
 	r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	r.size_flags_vertical = Control.SIZE_FILL
-	if not nome:
+	if nome:
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
 		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
@@ -230,6 +237,8 @@ func _atualizar() -> void:
 		_linhas[id].mostrar(int(_partida.pontos.get(id, 0)), _gastos(id), _piso(id), _teto(id), int(_regra.maximo))
 	if not mostra_valores:
 		return
+	for titulo in _titulos:
+		titulo.modulate.a = 1.0 if tem_mudanca() else 0.0
 	var agora := valores(_partida, _partida.pontos)
 	var novo := valores(_partida, _pontos)
 	for chave: String in _valores:
@@ -365,10 +374,9 @@ class Linha extends Control:
 		draw_colored_polygon(placa, holo if aceso else Color(tinta, 0.85))
 		_escrever(fonte, _sigla(), Rect2(7.0, 0.0, 74.0, size.y), 26, tinta if aceso else cor, HORIZONTAL_ALIGNMENT_CENTER)
 		var nome: String = Personagem.DADOS.pontos.atributos[id].nome
-		var alto := size.y if nota == "" else 36.0
-		_escrever(fonte, nome, Rect2(94.0, 0.0, 130.0, alto), 22, texto)
+		_escrever(fonte, nome, Rect2(94.0, 0.0 if nota == "" else -11.0, 130.0, size.y), 22, texto)
 		if nota != "":
-			_escrever(get_theme_font("font", "Fraco"), nota, Rect2(94.0, 28.0, 130.0, 26.0), 18, fraco)
+			_escrever(get_theme_font("font", "Fraco"), nota, Rect2(94.0, 12.0, 130.0, size.y), 18, fraco)
 		# Barra: o que já era, o que está entrando e o que ainda cabe com os pontos que sobram.
 		var passo := (size.x - FIM_BARRA - INICIO_BARRA) / _maximo
 		var meio := size.y / 2.0
@@ -437,7 +445,8 @@ class Radar extends Control:
 		return clampf(COMUM + 0.37 * log(vezes) / log(2.0), 0.06, 1.0)
 
 	func _ponta(i: int, parte: float) -> Vector2:
-		var raio := minf(size.y / 2.0 - 30.0, size.x / 2.0 - 72.0)
+		# O que limita: a altura, os nomes dos lados e os das diagonais, que são os mais compridos.
+		var raio := minf(size.y / 2.0 - 30.0, minf(size.x / 2.0 - 62.0, (size.x / 2.0 - 98.0) * sqrt(2.0) - 10.0))
 		return size / 2.0 + Vector2.UP.rotated(TAU * i / nomes.size()) * raio * parte
 
 	func _forma(atributos: Dictionary) -> PackedVector2Array:
