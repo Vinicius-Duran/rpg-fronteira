@@ -126,7 +126,8 @@ func importar(d: Dictionary) -> void:
 	pontos = {}
 	for id: String in d.get("pontos", {}):
 		gastar_ponto(id, int(d.pontos[id]))
-	_deduzir_descobertos()
+	if descobertos.is_empty():
+		_deduzir_descobertos()
 
 ## Partida de antes do mapa: quem fez algo num lugar já esteve nele e em todos os do caminho.
 func _deduzir_descobertos() -> void:

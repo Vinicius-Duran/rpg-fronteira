@@ -235,7 +235,25 @@ func test_partida_antiga_deduz_o_que_visitou() -> bool:
 	q.importar(p.exportar())
 	var vazia := _partida([])
 	vazia.importar({})
-	return q.descobertos == ["firstia", "campos", "borda", "fundo"] and vazia.descobertos == []
+	# Quem já tem mapa só conta o que visitou: o Andarilho acorda na borda sem ter passado pelos campos.
+	var andarilho := _partida(["borda"])
+	andarilho.feitos.registrar("matou", "goblin", "borda", 1)
+	var volta := _partida([])
+	volta.importar(andarilho.exportar())
+	return q.descobertos == ["firstia", "campos", "borda", "fundo"] and vazia.descobertos == [] and volta.descobertos == ["borda"]
+
+
+func test_todo_local_do_jogo_fica_em_um_lugar_do_continente() -> bool:
+	var resultado := true
+	for local: String in Partida.LOCAIS:
+		_partida([local])
+		var tela := await _abrir(false)
+		var donos: Array = (TelaMapa.DADOS.cidades + TelaMapa.DADOS.regioes).filter(func(l: Dictionary) -> bool: return tela.aberta(l))
+		if donos.size() != 1:
+			print("  ", local, " fica em ", donos.size(), " lugares")
+			resultado = false
+		tela.fechar()
+	return resultado
 
 
 func test_tab_troca_e_aproximar_nao_sai_da_pintura() -> bool:
