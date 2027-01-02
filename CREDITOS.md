@@ -61,7 +61,7 @@ trapos do redcap; pelagem, crina, presas e cauda dos lobos são deste projeto).
 
 ## Sons e músicas
 
-Tudo CC0 1.0 (domínio público), com a licença conferida na página de origem em 31/12/2026. Os efeitos
+Tudo CC0 1.0 (domínio público), com a licença conferida na página de origem em 31/12/2026 (as do freesound.org, em 02/01/2027). Os efeitos
 foram cortados, misturados, às vezes desacelerados ou acelerados, passados para mono e nivelados; as
 músicas só foram niveladas e convertidas. Nomes separados por vírgula, sem `sons/efeitos/` nem `.ogg`.
 
@@ -86,3 +86,25 @@ músicas só foram niveladas e convertidas. Nomes separados por vírgula, sem `s
 | parte de `getsuga` e `azul` | Muffled Distant Explosion, por NenadSimic (opengameart.org/content/muffled-distant-explosion) | CC0 |
 | parte de `segunda_marcha` | Heartbeat (single sound), por Independent.nu (opengameart.org/content/heartbeat-single-sound); Steam release sounds, publicado por bart (opengameart.org/content/steam-release-sounds) | CC0 |
 | `pocao` | Liquid, bottle, drink set, por qubodup (opengameart.org/content/liquid-bottle-drink-set) | CC0 |
+| parte de `javali_ataque` e `javali_morte` | Pig - Grunt and Squeal 2 e 3, por JarredGibb (freesound.org/people/JarredGibb/sounds/233175/, freesound.org/people/JarredGibb/sounds/233176/) | CC0 |
+| parte de `javali_ataque` | Angry Pig Oinking, por Jofae (freesound.org/people/Jofae/sounds/352698/) | CC0 |
+| `javali_dor` | wild boar squeak (javali selvagem), por Garuda1982 (freesound.org/people/Garuda1982/sounds/425241/) | CC0 |
+| parte de `tigre_ataque` | Tiger roar female, por eZZin (freesound.org/people/eZZin/sounds/811790/) | CC0 |
+| parte de `tigre_ataque` | Angry tiger, por schots (freesound.org/people/schots/sounds/439280/) | CC0 |
+| `tigre_morte` | Tiger Roar, por lauramellis (freesound.org/people/lauramellis/sounds/263115/) | CC0 |
+| `tigre_dor`, `pantera_dor`, parte de `pantera_ataque` | G12-45-Tiger Hiss and Growl, por craigsmith (freesound.org/people/craigsmith/sounds/437978/) | CC0 |
+| `pantera_morte`, parte de `pantera_ataque` | S27-06 Panther and wild boar fight, por craigsmith (freesound.org/people/craigsmith/sounds/675428/) | CC0 |
+| `pantera_aviso` | S28-08 Panther growl slowed down, por craigsmith (freesound.org/people/craigsmith/sounds/675503/) | CC0 |
+| `serpente_ataque`, `serpente_dor`, `serpente_morte` | snarling Snake (naja), por florianreichelt (freesound.org/people/florianreichelt/sounds/423454/) | CC0 |
+| `serpente_caca` | Angry snake hissing, por JesterWhoo (freesound.org/people/JesterWhoo/sounds/706977/) | CC0 |
+| `serpente_engole`, `slime_verde_ataque`, `slime_verde_morte`, parte de `slime_verde_dor` | So slimy!, por Breviceps (freesound.org/people/Breviceps/sounds/445968/) | CC0 |
+| parte de `slime_verde_dor` | Chicken Meat Slime, por qubodup (freesound.org/people/qubodup/sounds/211605/) | CC0 |
+| `slime_verde_divide` | Slime attack or movement, por wubitog (freesound.org/people/wubitog/sounds/188384/) | CC0 |
+| `mantis_ataque`, `mantis_dor`, `mantis_desperta` | Gromphadorhina portentosa hissing (barata que sopra), por nicotep (freesound.org/people/nicotep/sounds/547898/) | CC0 |
+| `mantis_morte` | Hissing Cockroach, por Spoxe (freesound.org/people/Spoxe/sounds/459476/) | CC0 |
+| `lobo_jovem_ataque` | dog growling (cão), por Mystikuum (freesound.org/people/Mystikuum/sounds/401820/) | CC0 |
+| `lobo_jovem_dor` | Small Dog Cry, por haulaway (freesound.org/people/haulaway/sounds/735365/) | CC0 |
+| `lobo_jovem_morte`, `packhound_morte` | Dog's Yelping 7, por unfa (freesound.org/people/unfa/sounds/160478/) | CC0 |
+| `packhound_ataque` | Dog Growl - Beast / Creature, por coldvet (freesound.org/people/coldvet/sounds/404920/) | CC0 |
+| `packhound_dor` | Animal - Dog, Retriever, por colinpoh (freesound.org/people/colinpoh/sounds/146343/) | CC0 |
+| `packhound_uivo` | wolves (matilha de lobos), por Paresh (freesound.org/people/Paresh/sounds/158780/) | CC0 |
