@@ -88,7 +88,11 @@ func test_porta_aberta_nao_tapa_a_camera() -> bool:
 					tudo = false
 		jogador.teletransportar(porta.global_transform * Vector3(0.5, 0.05, 30.0))
 		await _arvore().create_timer(Porta.DURACAO + 0.1).timeout
-		if porta.aberta or porta._folha.get_children().any(func(malha: MeshInstance3D) -> bool: return not malha.visible or malha.transparency > 0.0):
+		var sumida := func() -> bool: return porta.aberta or porta._folha.get_children().any(func(malha: MeshInstance3D) -> bool: return not malha.visible or malha.transparency > 0.0)
+		for i in 120: # com a máquina cheia, os quadros atrasam em relação ao relógio
+			if sumida.call():
+				await _arvore().process_frame
+		if sumida.call():
 			print("    porta em %s: fechou e continuou sumida" % porta.global_position)
 			tudo = false
 	await _destruir(mundo)
