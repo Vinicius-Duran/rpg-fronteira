@@ -240,6 +240,7 @@ func _montar_portao(pecas: Pecas) -> void:
 	for lado: float in [-1.0, 1.0]:
 		var folha := base * Transform3D(Basis(Vector3.UP, PI / 2.0 + lado * 0.12) * Basis.from_scale(Vector3(2.5, 2.6, 2.0)), Vector3(lado * 3.0, 0.0, -1.0))
 		pecas.por("vila/Door_4_Flat", folha)
+		_colidir("vila/Door_4_Flat", folha) # sem isto a câmera entra nela
 	_parede_solida(base, MEIO_PORTAO * 2.0, arranque + MEIO_PORTAO)
 
 
