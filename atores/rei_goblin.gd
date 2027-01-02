@@ -8,6 +8,7 @@ signal rugiu
 signal golpeou(nome: String)
 
 const ANIMACOES := {"Idle": "2H_Melee_Idle", "Running_A": "Walking_B"}
+const PARADO_EM_FURIA := &"Furia"
 const GIRO_POR_SEGUNDO := 260.0
 # Fração da preparação em que ele ainda acompanha o jogador; depois a direção trava e dá para sair.
 const FRACAO_MIRANDO := 0.6
@@ -26,6 +27,9 @@ const ANGULO_COSTAS := deg_to_rad(110.0)
 const COR_LAMINA_CALMA := Color(1.0, 0.85, 0.6)
 const COR_LAMINA_FURIA := Color(1.0, 0.3, 0.08)
 const COR_FURIA := Color("ff2a14")
+const COR_OLHOS := Color("ffc23a")
+const GOLA := Vector3(0.0, 1.0, -0.12) # de onde o manto pende, no corpo em repouso
+const COR_CICATRIZ := Color("2a1a1e")
 
 ## Golpe recebido enquanto está no trono: a clareira usa para começar a luta.
 var provocado: bool = false
@@ -49,7 +53,12 @@ var _capa: ShaderMaterial
 var _coroa: MeshInstance3D
 var _coroa_caida: Node3D
 var _machado: MeshInstance3D
-var _machado_apoiado: MeshInstance3D
+var _esqueleto: Skeleton3D
+var _cabeca: BoneAttachment3D
+var _olhos: StandardMaterial3D
+var _cicatrizes: StandardMaterial3D
+var _manto: MeshInstance3D
+var _manto_repouso: Transform3D
 var _rastro: Rastro
 var _aura: CPUParticles3D
 var _descida: Tween
@@ -58,6 +67,7 @@ var _giro_de_origem: float
 ## O corpo sólido do trono (mundo/trono_rei.gd), que ele só atravessa enquanto está sentado.
 var trono: PhysicsBody3D
 var _luz_furia: OmniLight3D
+var _fogo: MeshInstance3D
 
 func _ready() -> void:
 	super._ready()
@@ -70,75 +80,73 @@ func _ready() -> void:
 
 # --- Aparência ---
 
+func _montar_aparencia() -> void:
+	_anim.playback_default_blend_time = 0.1
+	_anim.get_animation("Running_A").loop_mode = Animation.LOOP_LINEAR
+	_esqueleto = _visual.find_child("Skeleton3D", true, false)
+	_machado = _visual.find_child("Machado", true, false)
+	_manto = _visual.find_child("Manto", true, false)
+	_olhos = AparenciaGoblin.luminoso(COR_OLHOS, 1.5)
+	_cicatrizes = AparenciaGoblin.luminoso(COR_CICATRIZ, 1.0)
+	for malha: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
+		Aparencia.aplicar(malha)
+		if malha not in [_machado, _manto]:
+			malha.set_surface_override_material(1, _olhos)
+			malha.set_surface_override_material(2, _cicatrizes)
+
 func _vestir() -> void:
-	var esqueleto: Skeleton3D = _pecas["esqueleto"]
-	_machado = _visual.find_child("2H_Axe", true, false)
-	_machado.scale *= 1.3
-	_rastro = Rastro.criar(_machado, Vector3(0.0, 0.55, 0.0), Vector3(0.0, 1.35, 0.0), COR_LAMINA_CALMA)
-	_machado_apoiado = _machado.duplicate()
-	add_child(_machado_apoiado)
-	_machado_apoiado.scale = _machado.scale * _visual.scale
-	_machado_apoiado.position = Vector3(-2.0, 2.2, 0.5)
-	_machado_apoiado.rotation_degrees = Vector3(168.0, 25.0, 6.0)
-	_machado_apoiado.top_level = true
+	_rastro = Rastro.criar(_machado, Vector3(0.12, 0.35, 0.0), Vector3(0.12, 1.0, 0.0), COR_LAMINA_CALMA)
 	# Colado na câmera o machado some aos poucos, para não tapar a luta.
 	_machado.visibility_range_begin = 2.5
 	_machado.visibility_range_begin_margin = 3.0
 	_machado.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	# O clarão de acerto soma luz por cima da malha: no machado meio sumido, virava uma chapa branca.
 	_malhas_visuais.erase(_machado)
-	var ouro := Color(0.96, 0.72, 0.22)
-	_coroa = AparenciaGoblin.peca(_pecas["cabeca"], Malhas.coroa(Vector2(0.50, 0.48), 0.15, 0.36), ouro, Vector3(0.0, 0.70, 0.02), Vector3(-7.0, 0.0, 3.0))
+	_cabeca = _prender("head")
+	var ouro := Color(0.88, 0.60, 0.15)
+	_coroa = AparenciaGoblin.peca(_cabeca, Malhas.coroa(Vector2(0.50, 0.54), 0.20, 0.72), ouro)
+	_coroa.transform = _no_repouso("head", Transform3D(Basis.from_euler(Vector3(deg_to_rad(-9.0), 0.0, deg_to_rad(4.0))).scaled(Vector3.ONE * 0.235), Vector3(0.0, 1.255, 0.155)))
 	for i in 8:
 		var angulo := TAU * (i + 0.5) / 8.0
 		var pedra := SphereMesh.new()
-		pedra.radius = 0.05
-		pedra.height = 0.12
+		pedra.radius = 0.07
+		pedra.height = 0.16
 		pedra.radial_segments = 6
 		pedra.rings = 3
-		AparenciaGoblin.peca(_coroa, pedra, Color(0.75, 0.05, 0.1) if i % 2 == 0 else Color(0.1, 0.5, 0.3), Vector3(sin(angulo) * 0.51, 0.09, cos(angulo) * 0.49))
-	var peito := BoneAttachment3D.new()
-	peito.bone_name = "chest"
-	esqueleto.add_child(peito)
-	var capa := MeshInstance3D.new()
-	capa.mesh = Malhas.capa(0.95, 1.45, 1.02, 0.2)
+		AparenciaGoblin.peca(_coroa, pedra, Color(0.75, 0.05, 0.1) if i % 2 == 0 else Color(0.1, 0.5, 0.3), Vector3(sin(angulo) * 0.51, 0.11, cos(angulo) * 0.55))
 	_capa = ShaderMaterial.new()
 	_capa.shader = preload("res://mundo/aparencia/capa.gdshader")
-	capa.material_override = _capa
-	capa.position = Vector3(0.0, 0.2, -0.36)
-	peito.add_child(capa)
-	_vestir_ombros(peito)
+	_manto.material_override = _capa
+	_manto_repouso = _manto.transform
+	# Com a câmera dentro dele, o corpo sai da frente: encostado no herói, taparia a tela inteira.
+	for malha: MeshInstance3D in _malhas_visuais + [_coroa] + _coroa.get_children():
+		malha.visibility_range_begin = 1.9
+		malha.visibility_range_begin_margin = 0.5
+		malha.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
-## Gola de pele com tufos e um par de chifres nas ombreiras.
-func _vestir_ombros(peito: Node3D) -> void:
-	var pelo := Color(0.74, 0.70, 0.64)
-	for i in 22:
-		var angulo := TAU * i / 22.0
-		var fora := Vector3(sin(angulo) * 1.15, 0.0, cos(angulo) * 0.9)
-		var base := Vector3(sin(angulo) * 0.33, 0.21 + 0.03 * (i % 2), cos(angulo) * 0.27 - 0.02)
-		var tufo := Malhas.tubo([base, base + fora * 0.13 + Vector3.UP * 0.05, base + fora * 0.27 - Vector3.UP * 0.09],
-			[Vector2(0.10, 0.09), Vector2(0.085, 0.07), Vector2.ZERO], Vector3.UP.cross(fora).normalized(), 6)
-		AparenciaGoblin.peca(peito, tufo, pelo if i % 3 else pelo.darkened(0.25))
-	for lado in [-1.0, 1.0]:
-		var placa := SphereMesh.new()
-		placa.radius = 0.19
-		placa.height = 0.3
-		placa.radial_segments = 12
-		placa.rings = 6
-		AparenciaGoblin.peca(peito, placa, Color(0.26, 0.25, 0.30), Vector3(lado * 0.31, 0.13, 0.0), Vector3(0.0, 0.0, lado * -25.0))
-		for i in 3:
-			var z := (i - 1) * 0.12
-			AparenciaGoblin.peca(peito, Malhas.tubo([Vector3(lado * 0.36, 0.18, z), Vector3(lado * 0.56, 0.24, z * 1.5), Vector3(lado * 0.63, 0.50 - absf(z), z * 1.9)],
-				[Vector2(0.065, 0.065), Vector2(0.048, 0.048), Vector2.ZERO], Vector3.BACK, 6), Color(0.90, 0.84, 0.70))
+func _prender(osso: String) -> BoneAttachment3D:
+	var anexo := BoneAttachment3D.new()
+	anexo.bone_name = osso
+	_esqueleto.add_child(anexo)
+	return anexo
+
+## Um lugar medido no corpo em repouso, visto do osso que vai levá-lo.
+func _no_repouso(osso: String, onde: Transform3D) -> Transform3D:
+	return _esqueleto.get_bone_global_rest(_esqueleto.find_bone(osso)).affine_inverse() * onde
 
 func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
-	super._tocar_animacao(ANIMACOES.get(String(nome), nome), loop)
+	super._tocar_animacao(PARADO_EM_FURIA if fase == 2 and nome == &"Idle" else ANIMACOES.get(String(nome), nome), loop)
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	var alvo := clampf(Vector2(velocity.x, velocity.z).length() / 9.0, 0.0, 1.0)
 	_arrasto = lerpf(_arrasto, alvo, 1.0 - exp(-6.0 * delta))
-	_capa.set_shader_parameter("arrasto", _arrasto)
+	_capa.set_shader_parameter("arrasto", _arrasto * 0.7)
+	# Pano pende para o chão: quando o peito se dobra, o manto desfaz quase toda a inclinação. Morto, deita com o corpo.
+	var ombros := _visual.global_basis.inverse() * (_manto.get_parent() as Node3D).global_basis * _manto_repouso.basis
+	var inclinado := atan2(ombros.y.z, ombros.y.y)
+	var giro := Basis(Vector3.RIGHT, -inclinado * 0.8 if estado != "morto" else clampf(inclinado, -PI / 2.0, PI) - inclinado)
+	_manto.transform = _manto_repouso * Transform3D(giro, GOLA - giro * GOLA)
 
 # --- Começo, fim e volta ---
 
@@ -170,27 +178,19 @@ func recomecar() -> void:
 	if _coroa_caida:
 		_coroa_caida.queue_free()
 		_coroa_caida = null
-	(_pecas["postura"] as Postura).influence = 1.0
 	_animar(true)
 	_anim.speed_scale = 1.0
 	_visual.rotation = Vector3.ZERO
 	_tocar_animacao("Sit_Chair_Idle", true)
-	_apoiar_machado(true)
 
 func levantar() -> void:
 	estado = "entrada"
 	_anim.speed_scale = 1.0
 	_tocar_animacao("Sit_Chair_StandUp")
 
-## Sentado, o machado fica fincado ao lado do trono; ao se levantar ele o arranca do chão.
-func _apoiar_machado(apoiado: bool) -> void:
-	_machado.visible = not apoiado
-	_machado_apoiado.visible = apoiado
-
 func rugir() -> void:
-	if _machado_apoiado.visible:
-		_apoiar_machado(false)
-		Efeitos.pedras(get_parent(), _machado_apoiado.global_position, 5.0, 8)
+	if estado in ["trono", "entrada"]:
+		Efeitos.pedras(get_parent(), _machado.to_global(Vector3.DOWN * 0.55), 5.0, 8) # o pé do cabo arranca o chão
 		_descer_do_trono()
 	estado = "rugindo"
 	_tempo_estado = 0.0
@@ -508,7 +508,6 @@ func _morrer() -> void:
 	_cancelar_golpe()
 	_anim.speed_scale = 1.0
 	_pintar_furia(false)
-	(_pecas["postura"] as Postura).influence = 0.0
 	Efeitos.poeira(get_parent(), global_position, 2.6, 20)
 	_derrubar_coroa()
 
@@ -531,17 +530,19 @@ func _derrubar_coroa() -> void:
 	tween.tween_property(solta, "global_position", destino, 1.1).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT).set_delay(0.5)
 	tween.tween_property(solta, "rotation", pouso.get_euler(), 1.1).set_ease(Tween.EASE_OUT).set_delay(0.5)
 
-## A virada: pele em brasa, olhos vermelhos, lâmina acesa e vapor saindo do corpo.
+## A virada: as cicatrizes abrem em brasa, a coroa pega fogo, os olhos e a lâmina avermelham.
 func _pintar_furia(ligada: bool) -> void:
 	if ligada == (_aura != null):
 		return
-	var olhos: StandardMaterial3D = _pecas["olhos"]
-	olhos.albedo_color = COR_FURIA * 1.6 if ligada else Color.html(_dados["aparencia"]["olhos"]) * 1.4
+	_olhos.albedo_color = COR_FURIA * 1.8 if ligada else COR_OLHOS * 1.5
+	_cicatrizes.albedo_color = Color(1.0, 0.42, 0.08) * 2.2 if ligada else COR_CICATRIZ
+	_capa.set_shader_parameter("barra", Color(1.0, 0.30, 0.05) if ligada else Color(0.86, 0.62, 0.20))
 	_rastro.colorir(_cor_da_lamina())
 	if not ligada:
 		_aura.queue_free()
 		_aura = null
 		_luz_furia.queue_free()
+		_fogo.free() # já: a coroa que cai é uma cópia desta, e sairia acesa
 		for malha in _malhas_visuais:
 			_tingir(malha, Color.WHITE)
 		_tingir(_machado, Color.WHITE)
@@ -553,9 +554,10 @@ func _pintar_furia(ligada: bool) -> void:
 	_luz_furia.omni_range = 6.0
 	_luz_furia.position = Vector3(0.0, 2.2, 1.0)
 	add_child(_luz_furia)
+	_fogo = Efeitos.fogo(_coroa, Vector3(0.0, 0.1, 0.0), Vector2(2.2, 3.4)) # a coroa pega fogo: é o que se vê de longe
 	for malha in _malhas_visuais:
-		_tingir(malha, Color(1.18, 0.84, 0.74))
-	_tingir(_machado, Color(1.7, 0.72, 0.5))
+		_tingir(malha, Color(0.72, 0.50, 0.40))
+	_tingir(_machado, Color(1.5, 0.50, 0.20))
 
 func _tingir(malha: MeshInstance3D, cor: Color) -> void:
 	for i in malha.get_surface_override_material_count():

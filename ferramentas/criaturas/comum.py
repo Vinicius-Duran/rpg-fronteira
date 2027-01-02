@@ -456,8 +456,9 @@ def desdobrar(malha, ate):
 
 # --- Saída ---
 
-def exportar(nome, esq, malha, imagem, pasta, olhos=None, marcas=None):
-    """Um esqueleto, uma malha (corpo e, se houver, olhos acesos) e os clipes de `esq.clipes`."""
+def exportar(nome, esq, malha, imagem, pasta, olhos=None, marcas=None, soltas=()):
+    """Um esqueleto, uma malha (corpo e, se houver, olhos acesos) e os clipes de `esq.clipes`.
+    `soltas`: (nome, malha, osso, onde), peças à parte presas a um osso; `onde` é o lugar de que foram medidas."""
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     for a in list(bpy.data.actions):
@@ -474,13 +475,16 @@ def exportar(nome, esq, malha, imagem, pasta, olhos=None, marcas=None):
             b.parent = ad.edit_bones[esq.nomes[esq.pais[k]]]
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    me = bpy.data.meshes.new(nome); me.from_pydata([tuple(v) for v in malha.v], [], malha.f)
-    uv = me.uv_layers.new(name="UVMap").data
-    for p in me.polygons:
-        p.use_smooth = True; p.material_index = malha.mat[p.index]
-        for l, c in zip(p.loop_indices, malha.uv[p.index]):
-            uv[l].uv = c
-    me.update()
+    def para_blender(nome, malha):
+        me = bpy.data.meshes.new(nome); me.from_pydata([tuple(v) for v in malha.v], [], malha.f)
+        uv = me.uv_layers.new(name="UVMap").data
+        for p in me.polygons:
+            p.use_smooth = True; p.material_index = malha.mat[p.index]
+            for l, c in zip(p.loop_indices, malha.uv[p.index]):
+                uv[l].uv = c
+        me.update()
+        return me
+    me = para_blender(nome, malha)
     if malha.macio:
         normais = [v.normal.copy() for v in me.vertices]
         for i, n in malha.macio.items():
@@ -504,6 +508,12 @@ def exportar(nome, esq, malha, imagem, pasta, olhos=None, marcas=None):
         for n, w in p.items():
             grupos[n].add([i], w / soma, "REPLACE")
     obj.parent = arm; obj.modifiers.new("a", "ARMATURE").object = arm
+    for n, peca, osso, onde in soltas:
+        o = bpy.data.objects.new(n, para_blender(n, peca)); sc.collection.objects.link(o)
+        o.data.materials.append(m)
+        o.parent = arm; o.parent_type = "BONE"; o.parent_bone = osso
+        bpy.context.view_layer.update()
+        o.matrix_world = onde
     bpy.context.view_layer.update()
 
     locais = [(esq.repouso[esq.pais[k]].inverted() @ esq.repouso[k] if esq.pais[k] is not None else esq.repouso[k]).inverted() for k in range(len(esq.nomes))]

@@ -71,8 +71,6 @@ var _tempo_flash: float = 0.0
 var _material_flash: StandardMaterial3D
 var _malhas_visuais: Array[MeshInstance3D] = []
 var _jogador: Node3D
-# Nós devolvidos por AparenciaGoblin.montar.
-var _pecas: Dictionary = {}
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 # Alto o bastante para nunca bloquear o primeiro ataque — só importa depois da primeira vez que
 # este monstro soltar a vaga.
@@ -589,14 +587,9 @@ func _tocar_animacao(nome: StringName, loop: bool = false) -> void:
 	if clipe:
 		clipe.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 
-## Só quem tem "aparencia" em dados/monstros.json; o coelho monta o próprio corpo.
+## Cada bicho pinta e veste o próprio corpo.
 func _montar_aparencia() -> void:
-	var aparencia: Dictionary = _dados.get("aparencia", {})
-	if aparencia.is_empty():
-		return
-	_pecas = AparenciaGoblin.montar(_visual, aparencia, randi() % 64)
-	var variacao := float(aparencia.get("variacao_tamanho", 0.0))
-	_visual.scale *= randf_range(1.0 - variacao, 1.0 + variacao)
+	pass
 
 func _preparar_flash() -> void:
 	_material_flash = StandardMaterial3D.new()

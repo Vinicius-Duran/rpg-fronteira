@@ -24,10 +24,13 @@ VARIANTES = {
                     olhos="ffb02e", orelha=0.62, nariz=0.75, queixo=1.5, cabeca=0.98, presa=1.25),
     "bruto_2": dict(pele=("5b7566", "3c4f48", "80998a"), camisa=None, calca="3f3038", pano=("5c2420", "96403a"), pano2=("301a1c", "54302e"), cabelo=("5a3418", "a8672c"),
                     olhos="ff8a2e", orelha=0.50, nariz=0.95, queixo=1.35, cabeca=0.96, presa=0.9),
+    # O Rei tem gerador próprio (rei_goblin.py), sobre o corpo grande do bruto.
+    "rei_goblin": dict(pele=("5d8a3f", "3b5c33", "a3bf62"), camisa=None, calca="3a2230", pano=("6e0e18", "a81c26"), pano2=("3d0a14", "6a101c"), cabelo=("9a958c", "f2ecdc"),
+                       olhos="ffc23a", orelha=1.6, caida=0.62, nariz=2.5, queixo=1.45, cabeca=1.2, presa=0.85, ombro=0.95, pança=1.95, largura=0.62, perna=1.55),
 }
 V = VARIANTES[QUEM]
-BRUTO = QUEM.startswith("bruto")
-OMBRO = 0.85 * U  # quanto o ombro do bruto sai para o lado
+BRUTO = QUEM.startswith(("bruto", "rei"))
+OMBRO = V.get("ombro", 0.85) * U  # quanto o ombro do bruto sai para o lado
 
 
 # --- Golpes ---
@@ -67,7 +70,7 @@ def crescer(m, esq):
     fx, fy, fz = np.abs(olho[:, 0]).mean(), olho[:, 1].min(), olho[:, 2].mean()
     k = V["cabeca"] / 1.34
     fora = np.clip(np.abs(v[:, 0]) - 1.72 * U * k, 0, None) * (wc > 0.5)  # orelha
-    v[:, 0] += np.sign(v[:, 0]) * fora * (V["orelha"] - 1); v[:, 2] += fora * (V["orelha"] - 1) * 0.35
+    v[:, 0] += np.sign(v[:, 0]) * fora * (V["orelha"] - 1); v[:, 2] += fora * (V["orelha"] - 1) * 0.35 - fora * V.get("caida", 0.0)
     meio = np.exp(-(v[:, 0] / (0.55 * U * k)) ** 2) * (wc > 0.5)
     ponta = np.clip(fy - 0.10 * U - v[:, 1], 0, None) * meio * (v[:, 2] > fz - 1.5 * U * k)
     v[:, 1] -= ponta * (V["nariz"] - 1); v[:, 2] -= ponta * max(V["nariz"] - 1, 0) * 0.45
@@ -81,13 +84,13 @@ def crescer(m, esq):
         mais = np.zeros_like(v)
         for l in "LR":
             mais += engordar("upperarm_" + l, "forearm_" + l, ("upperarm_" + l,), 1.75) + engordar("forearm_" + l, "hand_" + l, ("forearm_" + l,), 1.85)
-            mais += engordar("upperleg_" + l, "lowerleg_" + l, ("upperleg_" + l,), 1.45) + engordar("lowerleg_" + l, "foot_" + l, ("lowerleg_" + l,), 1.45)
+            mais += engordar("upperleg_" + l, "lowerleg_" + l, ("upperleg_" + l,), V.get("perna", 1.45)) + engordar("lowerleg_" + l, "foot_" + l, ("lowerleg_" + l,), 1.45)
         tronco = w("spine2", "spine3", "spine4"); eixo = r("spine3")[1]
-        mais[:, 0] += v[:, 0] * tronco * 0.55; mais[:, 1] += (v[:, 1] - eixo) * tronco * 0.45
+        mais[:, 0] += v[:, 0] * tronco * V.get("largura", 0.55); mais[:, 1] += (v[:, 1] - eixo) * tronco * 0.45
         quadril = w("spine1"); mais[:, 0] += v[:, 0] * quadril * 0.35; mais[:, 1] += (v[:, 1] - eixo) * quadril * 0.3
         z = r("spine2")[2]
         pança = np.exp(-((v[:, 2] - z + 0.1 * U) / (1.15 * U)) ** 2 - (v[:, 0] / (1.5 * U)) ** 2) * (v[:, 1] < eixo) * np.clip(tronco + quadril, 0, 1)
-        mais[:, 1] -= pança * 1.05 * U
+        mais[:, 1] -= pança * V.get("pança", 1.05) * U
         v += mais
         for l, s in (("L", 1), ("R", -1)):
             ramo = [esq.nomes[k] for k in esq.ramo[esq.i["upperarm_" + l]]]
@@ -400,7 +403,8 @@ def antigos(n):
     return n.replace("toe.", "toes.")
 
 
-def gerar_variante():
+def corpo_de_goblin():
+    """Abre a origem, estica o corpo para a variante e o pinta; falta animar e vestir."""
     abrir(ORIGEM + "/oga_goblin-1/goblin-FINAL.blend")
     arm = bpy.data.objects["Armature"]
     esq = ler_esqueleto(arm, U, {"foot_L": "lowerleg_L", "foot_R": "lowerleg_R"})
@@ -422,8 +426,12 @@ def gerar_variante():
     centro = Vector((0, esq.repouso[esq.i["head"]].to_translation().y - 0.25 * U, olhos[:, 2].max() + 0.42 * U * V["cabeca"] / 1.34))
     cores, paleta = pintar_variante(tela, tela.original(img), partes, esq, centro, olhos)
     m.uv[:ate] = novas
+    return arm, Esqueleto(esq.nomes, esq.pais, esq.repouso), m, tela, cores, paleta, ate, centro, olhos
+
+
+def gerar_variante():
+    arm, esq, m, tela, cores, paleta, ate, centro, olhos = corpo_de_goblin()
     extra = dict(guarda=GUARDA_B, armado=ARMADO_B, golpe=MARRETADA, ajustar=abrir_ombros) if BRUTO else {}
-    esq = Esqueleto(esq.nomes, esq.pais, esq.repouso)
     corpo = animar(esq, arm, QUEM, **extra)
     if BRUTO:
         esq.clipes[CORRER] = corpo.clipe([(0, {**GUARDA_B, "alto": -1.25, "curva": 26.0, "cab_x": -28.0, "maoR": (1.3, -0.3, -2.0), "cabo": (-0.35, 0.35, 0.85), "fio": (-0.2, 0.8, -0.5)})], CICLO, marchar)
@@ -432,15 +440,21 @@ def gerar_variante():
     correias(m)
     assentar(esq, m, ate)
     # handslot.r: meio metro acima dele, no eixo do cabo, fica a ponta da arma (Monstro._ponto_da_arma).
-    mao = esq.i["hand_R"]
     slot = Matrix.Translation(ponta - corpo.cabo * 0.5) @ Vector((0, 0, 1)).rotation_difference(corpo.cabo).to_matrix().to_4x4()
+    exportar(QUEM, com_mao(esq, m, slot), m, tela.fechar(cores, paleta, QUEM + "_tex", SAIDA), SAIDA, V["olhos"])
+
+
+def com_mao(esq, m, slot):
+    """O mesmo esqueleto com os nomes antigos e o osso `handslot.r`, que segue a mão direita a partir de `slot`."""
+    mao = esq.i["hand_R"]
     nomes = [antigos(n) for n in esq.nomes] + ["handslot.r"]
     novo = Esqueleto(nomes, list(esq.pais) + [mao], list(esq.repouso) + [slot])
     local = esq.repouso[mao].inverted() @ slot
     for clipe, poses in esq.clipes.items():
         novo.clipes[clipe] = [Pose(novo, p.g + [p.g[mao] @ local]) for p in poses]
     m.pesos = [{antigos(n): x for n, x in p.items()} for p in m.pesos]
-    exportar(QUEM, novo, m, tela.fechar(cores, paleta, QUEM + "_tex", SAIDA), SAIDA, V["olhos"])
+    return novo
 
 
-gerar_variante()
+if __name__ == "__main__":
+    gerar_variante()

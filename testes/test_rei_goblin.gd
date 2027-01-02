@@ -123,7 +123,7 @@ func test_volta_ao_dormir() -> bool:
 	Jogo.partida.relogio.dormir_ate("manha")
 	await _avancar(0.1)
 	var coroa := _rei._coroa_caida
-	var resultado := segue_morto and caida and coroa == null and (_rei._pecas["postura"] as Postura).influence == 1.0 and _rei.estado == "trono" and _rei.vida == _rei.vida_maxima and _clareira.estado == "esperando"
+	var resultado := segue_morto and caida and coroa == null and _rei._coroa.visible and _rei.estado == "trono" and _rei.vida == _rei.vida_maxima and _clareira.estado == "esperando"
 	await _destruir()
 	return resultado
 
@@ -401,3 +401,68 @@ func test_coroa_caida_repousa_no_chao() -> bool:
 	var resultado: bool = alturas.min() > -0.01 and base > alturas.size() / 4
 	await _destruir()
 	return resultado
+
+## O corpo novo é só aparência: vida, dano, tempos, alcance, colisão e velocidade seguem os do corpo antigo.
+func test_aparencia_nao_muda_a_luta() -> bool:
+	await _preparar()
+	var d := _rei._dados
+	var resultado: bool = [d["vida"], d["dano"], d["velocidade"], d["alcance"], d["preparacao"], d["intervalo"], d["atordoamento"], d["paralisia_maxima"]] == [2800.0, 30.0, 3.4, 3.0, 0.8, 1.6, 0.8, 2.0]
+	resultado = resultado and d["fase_2"] == {"vida": 0.5, "ritmo": 1.25, "reforcos": 2.0}
+	# preparação, dano, recuperação, ergue, impacto e tamanho da marca
+	var golpes := {"machadada": [0.8, 30.0, 0.55, 0.54, 0.98, [2.6, 5.0]], "corte": [0.65, 24.0, 0.35, 0.37, 0.56, [8.4, 8.4]],
+		"giro": [1.0, 28.0, 0.9, 0.4, 0.72, [9.6, 9.6]], "investida": [1.05, 34.0, 1.3, 0.27, 0.45, [2.8, 13.0]]}
+	for nome: String in golpes:
+		var g: Dictionary = d["golpes"][nome]
+		if [g["preparacao"], g["dano"], g["recuperacao"], g["ergue"], g["impacto"], g["tamanho"]] != golpes[nome] or _rei._anim.get_animation(g["anim"]).length < float(g["impacto"]):
+			print("golpe mudou: ", nome)
+			resultado = false
+	var capsula: CapsuleShape3D = (_rei.get_node("CollisionShape3D") as CollisionShape3D).shape
+	resultado = resultado and is_equal_approx(capsula.radius, 0.8) and is_equal_approx(capsula.height, 3.5)
+	await _comecar_luta()
+	_jogador.invulneravel = true
+	for nome in ["machadada", "corte", "giro"]:
+		_rei._cancelar_golpe()
+		_jogador.global_position = _rei.global_position + Vector3(0.0, 0.0, -3.5)
+		_rei.rotation.y = PI
+		var bateu := [false]
+		_rei.golpeou.connect(func(_n: String) -> void: bateu[0] = true, CONNECT_ONE_SHOT)
+		_rei._iniciar_golpe(nome)
+		var tempo := 0.0
+		while not bateu[0] and tempo < 2.0:
+			await _arvore().physics_frame
+			tempo += _cena.get_physics_process_delta_time()
+		if absf(tempo - float(golpes[nome][0])) > 0.05:
+			print(nome, " bateu em ", tempo)
+			resultado = false
+	await _destruir()
+	return resultado
+
+## No instante do impacto a lâmina está onde a marca diz: no chão à frente, ou varrendo a altura do herói.
+func test_lamina_chega_com_o_golpe() -> bool:
+	await _preparar()
+	_rei.set_physics_process(false)
+	var resultado := true
+	for nome in ["machadada", "corte"]:
+		var g: Dictionary = _rei._dados["golpes"][nome]
+		_rei._anim.play(g["anim"], 0.0)
+		_rei._anim.seek(float(g["impacto"]), true)
+		await _arvore().process_frame
+		await _arvore().process_frame
+		var lamina := _rei.to_local(_rei._machado.to_global(Vector3(0.0, 0.66, 0.0)))
+		if lamina.z < 2.0 or lamina.y > (1.0 if nome == "machadada" else 2.4) or lamina.y < -0.3:
+			print(nome, ": lâmina em ", lamina)
+			resultado = false
+	await _destruir()
+	return resultado
+
+func test_furia_muda_o_corpo_e_a_morte_apaga() -> bool:
+	await _preparar()
+	await _comecar_luta()
+	_rei.receber_golpe(_rei.vida_maxima / 2, _jogador, false)
+	await _avancar(1.0)
+	_rei._tocar_animacao("Idle", true)
+	var acendeu := _rei._fogo != null and _rei._cicatrizes.albedo_color.r > 1.0 and _rei._anim.current_animation == "Furia"
+	await _matar()
+	var apagou := not is_instance_valid(_rei._fogo) and _rei._cicatrizes.albedo_color == ReiGoblin.COR_CICATRIZ and _rei._coroa_caida.find_children("*", "MeshInstance3D", true, false).size() == 8
+	await _destruir()
+	return acendeu and apagou

@@ -118,24 +118,7 @@
 			["corte", "machadada", "giro"],
 			["machadada", "machadada"],
 			["corte", "corte", "giro"]
-		],
-		"aparencia": {
-			"textura": "res://modelos/personagens/Barbarian_barbarian_texture.png",
-			"celulas_pele": ["1,1", "7,2"],
-			"peles": ["4c7a34"],
-			"roupas": [
-				{"0,1": "4a1620", "6,0": "3a2620", "2,1": "d8cdb8", "3,0": "d9a53a", "7,0": "2c2028", "7,1": "2c2028", "3,2": "33242a", "2,2": "7a1a22", "5,1": "4a2c22", "3,1": "4a4f5c", "0,2": "c8ccd6"}
-			],
-			"pelos": "d6cfc0",
-			"olhos": "ffc23a",
-			"orelha": 0.6,
-			"nariz": 0.2,
-			"presa": 0.26,
-			"barba": true,
-			"ocultas": ["1H_Axe", "1H_Axe_Offhand", "Barbarian_Round_Shield", "Mug", "Barbarian_Hat", "Barbarian_Cape"],
-			"proporcoes": {"head": 0.74, "upperarm.l": 1.25, "upperarm.r": 1.25},
-			"postura": {"chest": 8, "head": -6}
-		}
+		]
 	},
 	"lycaon": {
 		"nome": "Lycaon",
