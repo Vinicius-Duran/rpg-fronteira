@@ -332,6 +332,30 @@ func test_regioes_do_jogo_sao_coerentes() -> bool:
 	return ok and z.slice(0, 4) == [Mundo.Z_PORTAO, Mundo.Z_FLORESTA, Mundo.Z_FUNDO, Mundo.Z_CLAREIRA]
 
 
+## A cortina mostra para onde se vai: o nome, o mapa em volta de onde se chega e nada do que ainda não se viu.
+func test_cortina_mostra_o_destino() -> bool:
+	var jogador := await _abrir()
+	Jogo.partida.descobertos.assign(["firstia"])
+	while not Travessia.preparar("teste"):
+		await _arvore().process_frame
+	Travessia.ir(_cena(), "teste", "entrada")
+	var cortina: Travessia = _arvore().root.get_children().filter(func(no: Node) -> bool: return no is Travessia)[0]
+	var vista := cortina._vista
+	var nomes := cortina.find_children("*", "Label", true, false).map(func(no: Label) -> String: return no.text)
+	var provas := {
+		"mapa desde o começo": vista.visible and vista.heroi_uv.is_equal_approx(TelaMapa.uv_do_mundo(0.0, 12.0, "teste")),
+		"nome": Teste.MAPA.nome in nomes,
+		"dica": Conversa.TEXTOS.travessia.dicas.any(func(dica: String) -> bool: return dica in nomes),
+		"só a zona da chegada": vista._pintura.material.get_shader_parameter("quantos") == 1,
+		"marcador": Travessia.ponto_de_chegada("firstia", "da_alvorada").origin.is_equal_approx(Vector3(76, 1.05, 356)),
+		"pousada de dentro da cidade": TelaMapa.DADOS.mapas.firstia.zonas[0].pos[0] == Travessia.ponto_de_chegada("firstia", "pousada_firstia").origin.x,
+	}
+	await _ate(func() -> bool: return not Travessia.em_curso)
+	provas["chegou"] = _cena().id == "teste" and jogador.estado == "livre"
+	await _fechar()
+	return _confere(provas)
+
+
 ## Da trilha do fundo à boca do túnel, a pé, sem chegar perto da clareira do rei. A passagem leva e traz.
 func test_saida_da_mata_a_pe_sem_o_rei() -> bool:
 	var jogador := await _abrir()

@@ -144,6 +144,13 @@ func mudar_aproximacao(nova: float, em: Vector2) -> void:
 	_arrumar()
 
 
+## Enquadra um ponto da pintura, sem ninguém mexendo.
+func enquadrar(uv: Vector2, aproximacao: float) -> void:
+	_aproximacao = aproximacao
+	_centro = uv
+	_arrumar()
+
+
 ## Confirmar num lugar chega perto dele; de novo, volta a mostrar tudo.
 func aproximar_em(marca: MarcaMapa) -> void:
 	_aproximacao = 2.2 if _aproximacao < 1.5 else 1.0

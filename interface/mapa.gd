@@ -160,18 +160,27 @@ func _angulo(heroi: Node3D) -> float:
 	return Vector2(-frente.z, frente.x).angle()
 
 
-func _montar_regiao() -> void:
-	var r: Dictionary = DADOS.mapas[qual]
+static func pintura_de(regiao: String) -> String:
+	return "res://interface/mapas/%s.webp" % DADOS.mapas[regiao].imagem
+
+
+## O que a névoa deixa ver da pintura: uma faixa por zona em `conhecidas`.
+static func faixas(regiao: String, conhecidas: Callable) -> PackedVector4Array:
 	var abertos := PackedVector4Array()
-	for zona: Dictionary in r.zonas:
-		if aberta(zona):
-			var faixa := Vector4(uv_do_mundo(0.0, zona.ate, qual).x, uv_do_mundo(0.0, zona.de, qual).x, 0.0, 1.0)
+	for zona: Dictionary in DADOS.mapas[regiao].zonas:
+		if conhecidas.call(zona):
+			var faixa := Vector4(uv_do_mundo(0.0, zona.ate, regiao).x, uv_do_mundo(0.0, zona.de, regiao).x, 0.0, 1.0)
 			# Vizinhas abertas viram uma faixa só, senão sobra um fio de névoa na emenda.
 			if not abertos.is_empty() and is_equal_approx(abertos[-1].x, faixa.y):
 				faixa.y = abertos[-1].y
 				abertos.resize(abertos.size() - 1)
 			abertos.append(faixa)
-	vista.pintar(load("res://interface/mapas/%s.webp" % r.imagem), abertos, RASTRO_REGIAO)
+	return abertos
+
+
+func _montar_regiao() -> void:
+	var r: Dictionary = DADOS.mapas[qual]
+	vista.pintar(load(pintura_de(qual)), faixas(qual, aberta), RASTRO_REGIAO)
 	vista.metros = r.metros[0]
 	for m: Dictionary in r.marcos:
 		if m.local in _partida.descobertos:

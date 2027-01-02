@@ -229,6 +229,18 @@
 		"lista_controles": [["W A S D", "Andar"], ["Shift", "Correr"], ["Espaço", "Pular"], ["Ctrl", "Esquivar"], ["Clique", "Golpe; segure: pesado"], ["Botão direito", "Aparar"], ["Tab", "Travar a mira"], ["1 a 4", "Habilidades"], ["R", "Suprema"], ["Q", "Beber poção"], ["E", "Falar, abrir, ler"], ["K", "Árvore de habilidades"], ["I", "Inventário"], ["C", "Ficha do herói"], ["M", "Mapa"], ["F4", "Arena de treino"]],
 		"teclas": [["W S", "escolhe"], ["E", "confirma"], ["Esc", "volta ao jogo"]]
 	},
+	"travessia": {
+		"titulo": "Dica",
+		"dicas": [
+			"Segure o clique para o golpe pesado.",
+			"Botão direito na hora certa apara o golpe.",
+			"Ctrl esquiva e corta o fim do seu golpe.",
+			"Tab trava a mira no inimigo.",
+			"Inimigo tonto sofre mais com o golpe pesado.",
+			"Chegar a uma cidade guarda a partida.",
+			"F4 abre a arena de treino."
+		]
+	},
 	"mapa": {
 		"continente": "Velho Continente",
 		"cidade": "Cidade %d",

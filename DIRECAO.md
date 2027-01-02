@@ -106,6 +106,9 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   meio, a ficha à direita. Passar por uma opção mostra como ficaria; apertar escolhe e segue. As barras vão do
   pior ao melhor valor que alguma combinação alcança, e o número diz a diferença real. Na aparência a ficha
   sai e a câmera chega perto do rosto. O Refero continuou sem assinatura; a pesquisa foi toda no 21st.dev.
+- **Troca de região (#58):** a tela escurece já com a pintura do mapa de para onde se vai, aproximada na seta de
+  onde se chega e com a névoa do que não se conhece. Embaixo, uma janela do sistema com o nome em 104 e uma dica
+  de uma linha. Nada se move nem espera: dura o que a carga durar. De noite o mapa fica azul e baixo, para não ofuscar.
 - **Abertura (#56):** faixas pretas, o mundo do jogo como cenário e até três linhas de texto. Segurar pula.
 
 ## Movimento

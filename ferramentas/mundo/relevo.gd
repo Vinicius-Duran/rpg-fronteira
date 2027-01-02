@@ -212,4 +212,5 @@ func calcular() -> void:
 		if d_desfiladeiro[k] < 8.0 and d_limite[k] > 0.0:
 			var p := Mundo.INICIO_TERRENO + Vector2(k % COLUNAS, floori(float(k) / COLUNAS)) * PASSO
 			var largura := 3.6 + _pedra.get_noise_2d(p.x * 2.0, p.y * 2.0) * 1.6
+			largura = maxf(largura, 4.4 * smoothstep(77.0, 81.0, p.x)) # dentro do túnel o piso vai de parede a parede
 			alturas[k] = lerpf(minf(_natural(p.x, p.y), alturas[k]), alturas[k], smoothstep(largura, largura + 3.0, d_desfiladeiro[k]))

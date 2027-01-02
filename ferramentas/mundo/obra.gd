@@ -9,6 +9,7 @@ var origem := Transform3D.IDENTITY
 var _superficies := {} # Material -> SurfaceTool
 var _solidos: Array = [] # [forma, transform]
 var _luzes: Array = [] # [transform, escala]
+var _cenas: Array[Node3D] = [] # prontas, já no lugar
 
 
 func _init(posicao := Vector3.ZERO, giro := 0.0) -> void:
@@ -37,7 +38,12 @@ static func material(nome: String) -> Material:
 		"lona_azul": m.albedo_color = Color(0.20, 0.33, 0.56)
 		"osso": m.albedo_color = Color(0.88, 0.84, 0.72)
 		"vermelho": m.albedo_color = Color(0.62, 0.10, 0.08)
-		"breu": m.albedo_color = Color.BLACK; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"pedra_funda": textura = "res://mundo/terreno/rocha.png"; m.uv1_scale = Vector3.ONE * 0.3; m.vertex_color_use_as_albedo = true
+		"raiz":
+			m.albedo_texture = load("res://modelos/natureza/Bark_DeadTree.png")
+			m.normal_enabled = true
+			m.normal_texture = load("res://modelos/natureza/Bark_DeadTree_Normal.png")
+			m.vertex_color_use_as_albedo = true
 		"ferro": m.albedo_color = Color(0.32, 0.33, 0.36); m.metallic = 0.6; m.roughness = 0.5
 		"brasa": m.albedo_color = Color(1.0, 0.45, 0.1); m.emission_enabled = true; m.emission = Color(1.0, 0.35, 0.05); m.emission_energy_multiplier = 2.0
 	if textura != "":
@@ -139,6 +145,15 @@ func fogo(posicao: Vector3, escala: float) -> void:
 	_luzes.append([origem * posicao, escala])
 
 
+## Cena pronta, com o que ela tiver de exportado.
+func cena(caminho: String, transformacao: Transform3D, valores := {}) -> void:
+	var no: Node3D = load(caminho).instantiate()
+	no.transform = origem * transformacao
+	for nome: String in valores:
+		no.set(nome, valores[nome])
+	_cenas.append(no)
+
+
 ## Monta os nós. `alcance` é a distância em que a construção some.
 func fechar(nome: String, alcance := 0.0) -> Node3D:
 	var raiz := Node3D.new()
@@ -170,4 +185,6 @@ func fechar(nome: String, alcance := 0.0) -> Node3D:
 		chama.position = luz[0]
 		chama.escala = luz[1]
 		raiz.add_child(chama, true)
+	for no in _cenas:
+		raiz.add_child(no, true)
 	return raiz

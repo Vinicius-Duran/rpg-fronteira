@@ -733,8 +733,16 @@ func _arena() -> Node3D:
 func _desfiladeiro() -> Node3D:
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = 5
-	var chao_da_boca := chao(Relevo.BOCA.x, Relevo.BOCA.y)
-	var o := Obra.new(chao_da_boca, -90.0) # +Z local olha para quem chega
+	var o := _boca_de_tunel(chao(Relevo.BOCA.x, Relevo.BOCA.y), -90.0, sorte, {"sol": Color(1.0, 0.80, 0.50), "mata": Color(0.26, 0.30, 0.10)})
+	var raiz := o.fechar("Desfiladeiro")
+	raiz.add_child(_estrada_velha(sorte))
+	return raiz
+
+
+## Portal de pedra abraçado por raízes e um túnel em curva atrás, com a claridade da outra região no fim. É igual
+## dos dois lados da serra. +Z local olha para quem chega. `outro_lado`: cores de `Claridade`; sem nada, as de Firstia.
+func _boca_de_tunel(onde: Vector3, giro: float, sorte: RandomNumberGenerator, outro_lado := {}) -> Obra:
+	var o := Obra.new(onde, giro)
 	# Umbrais de blocos gastos e a verga partida, com as duas metades escoradas uma na outra.
 	for lado: float in [-1.0, 1.0]:
 		for i in 5:
@@ -744,11 +752,18 @@ func _desfiladeiro() -> Node3D:
 		o.caixa(Transform3D(Basis(Vector3.BACK, -lado * 0.13), Vector3(lado * 2.0, 5.55, 0)), Vector3(4.3, 0.95, 1.5), "pedra", true)
 		o.caixa(Obra.t(lado * 3.25, 0.0, 0.1), Vector3(2.1, 0.7, 2.2), "pedra", true)
 	o.caixa(Transform3D(Basis(Vector3.BACK, PI / 4.0), Vector3(0, 5.95, 0.1)), Vector3(1.0, 1.0, 1.6), "pedra")
-	# O túnel: paredes e teto de rocha, e breu no fim.
+	# O túnel anda 4 m; dali em diante ele se estreita e dobra, e parece mais fundo do que é.
 	for lado: float in [-1.0, 1.0]:
-		o.caixa(Obra.t(lado * 4.0, 2.5, -5.0), Vector3(1.6, 7.0, 9.0), "pedra", true)
-	o.caixa(Obra.t(0, 5.9, -5.0), Vector3(9.6, 1.2, 9.0), "pedra", true)
-	o.caixa(Obra.t(0, 2.5, -8.0), Vector3(6.6, 7.0, 0.3), "breu", true)
+		o.solido(Obra.t(lado * 4.0, 2.5, -5.0), Vector3(1.6, 7.0, 9.0))
+	o.caixa(Obra.t(0, 6.3, -5.0), Vector3(9.6, 1.2, 9.0), "pedra", true)
+	o.solido(Obra.t(0, 2.5, -8.0), Vector3(6.6, 7.0, 0.3))
+	_abobada(o, sorte)
+	var saida := _pe(o, TUNEL[-1][1], TUNEL[-1][0])
+	o.cena("res://mundo/claridade.tscn", Transform3D(Basis.IDENTITY, saida), outro_lado)
+	# Samambaias e pedras na saída, recortadas contra a luz.
+	for p: Array in [["Fern_1", -1.25, 0.25, 0.62], ["Fern_1", 1.2, 0.4, 0.5], ["Plant_1", 0.75, 0.15, 0.6], ["Rock_Medium_2", 1.5, 0.9, 0.35], ["Rock_Medium_1", -1.6, 1.2, 0.3]]:
+		var pe := _pe(o, saida.x + p[1], saida.z + p[2])
+		o.peca("natureza/" + p[0], Obra.t(pe.x, pe.y, pe.z, sorte.randf() * 360.0, p[3]))
 	# Rocha em volta do portal, até emendar nos dois lados do paredão.
 	for p: Array in [
 		[-5.5, 0.0, -0.9, 1.5], [5.6, 0.0, -0.8, 1.6], [-5.6, 2.6, -1.3, 1.5], [5.7, 2.8, -1.2, 1.4], [-5.4, 5.0, -1.6, 1.6], [5.5, 5.2, -1.6, 1.6],
@@ -759,17 +774,72 @@ func _desfiladeiro() -> Node3D:
 		o.peca("natureza/Rock_Medium_%d" % sorte.randi_range(1, 3), Transform3D(base, Vector3(p[0], p[1] - 0.3, p[2])))
 		if p[1] < 1.0:
 			o.solido(Obra.t(p[0], 1.0, p[2]), Vector3(p[3] * 1.6, 3.0, p[3] * 1.6))
-	# Raízes que descem do alto e abraçam os umbrais.
+	# Raízes que saem da rocha do alto, correm coladas na pedra e entram no chão. Altura negativa: conta do chão.
 	for r: Array in [
-		[Vector3(-1.6, 8.6, -1.5), Vector3(-2.2, 6.4, 0.9), Vector3(-3.6, 3.6, 1.25), Vector3(-3.1, 1.5, 1.3), Vector3(-4.3, -0.2, 2.6)],
-		[Vector3(2.2, 8.8, -1.6), Vector3(1.6, 6.5, 0.95), Vector3(3.5, 4.5, 1.2), Vector3(3.9, 2.0, 1.25), Vector3(3.3, -0.2, 2.2)],
-		[Vector3(0.6, 8.6, -1.5), Vector3(0.3, 6.7, 1.0), Vector3(-0.9, 5.3, 1.05), Vector3(-1.3, 4.0, 0.7)],
-		[Vector3(-4.6, 8.0, -1.2), Vector3(-4.7, 5.2, 0.8), Vector3(-4.4, 2.6, 1.3), Vector3(-5.2, -0.2, 2.2)],
-		[Vector3(4.9, 8.0, -1.2), Vector3(4.5, 5.6, 0.9), Vector3(5.0, 2.8, 1.5), Vector3(5.6, -0.2, 2.6)],
+		[0.40, Vector3(-1.5, 7.9, -1.6), Vector3(-2.0, 6.7, 0.2), Vector3(-2.7, 5.5, 0.86), Vector3(-3.5, 4.2, 0.90), Vector3(-3.0, 2.7, 0.92), Vector3(-3.5, 1.2, 1.0), Vector3(-3.7, -0.1, 1.9), Vector3(-3.3, -0.6, 3.5)],
+		[0.27, Vector3(-3.9, 7.6, -1.4), Vector3(-3.7, 6.2, 0.2), Vector3(-3.9, 5.0, 0.80), Vector3(-3.2, 3.5, 1.02), Vector3(-3.8, 2.0, 0.95), Vector3(-3.1, 0.9, 1.15), Vector3(-2.9, -0.06, 1.75), Vector3(-2.2, -0.4, 2.9)],
+		[0.17, Vector3(-0.8, 7.2, -1.2), Vector3(-1.3, 6.2, 0.70), Vector3(-2.0, 5.2, 0.78), Vector3(-2.45, 4.3, 0.62), Vector3(-2.38, 2.9, 0.40), Vector3(-2.42, 1.4, 0.55), Vector3(-2.15, -0.05, 1.25), Vector3(-1.5, -0.3, 2.0)],
+		[0.42, Vector3(1.9, 8.0, -1.7), Vector3(1.9, 6.8, 0.1), Vector3(2.9, 5.5, 0.86), Vector3(3.6, 4.0, 0.90), Vector3(3.2, 2.5, 0.92), Vector3(3.7, 1.1, 1.02), Vector3(3.6, -0.1, 1.9), Vector3(3.2, -0.6, 3.6)],
+		[0.25, Vector3(4.2, 7.5, -1.4), Vector3(4.0, 6.2, 0.2), Vector3(3.6, 5.0, 0.84), Vector3(2.9, 3.7, 0.92), Vector3(3.1, 2.1, 0.96), Vector3(2.7, 0.9, 1.1), Vector3(2.5, -0.06, 1.7), Vector3(1.8, -0.4, 2.7)],
+		# Esta atravessa a verga inteira e desce pelo outro umbral: é ela que segura as duas metades.
+		[0.23, Vector3(3.0, 7.3, -1.2), Vector3(1.9, 6.3, 0.62), Vector3(0.7, 5.85, 0.95), Vector3(-0.7, 5.75, 0.92), Vector3(-1.9, 5.35, 0.84), Vector3(-2.75, 4.4, 0.90), Vector3(-2.65, 2.4, 0.90), Vector3(-2.95, 0.9, 1.2), Vector3(-3.2, -0.06, 1.9), Vector3(-3.0, -0.3, 2.7)],
 	]:
-		_raiz(o, r, 0.34)
+		_raiz(o, r.slice(1), r[0], sorte)
+	for p: Array in [[-3.3, 3.9, 0.80], [2.5, 3.6, 0.72], [3.7, 2.6, 0.80], [-1.2, 3.7, 0.72]]:
+		o.peca("vila/Prop_Vine%d" % [1, 2, 4, 5, 6][sorte.randi() % 5], Obra.t(p[0], p[1], p[2]))
 	for lado: float in [-1.0, 1.0]:
 		_tocha(o, Vector3(lado * 2.75, -0.2, 1.7), 2.5)
+	return o
+
+
+## Seções do túnel, da boca à saída: z, centro em x, meia largura, altura, claridade da pedra.
+const TUNEL := [
+	[-0.55, 0.0, 2.7, 5.25, 0.62], [-1.6, 0.0, 3.15, 5.35, 0.50], [-2.8, 0.05, 3.2, 5.0, 0.38], [-4.0, 0.2, 3.0, 4.6, 0.30],
+	[-5.0, 0.5, 2.7, 4.1, 0.28], [-5.9, 0.9, 2.35, 3.6, 0.32], [-6.7, 1.3, 2.1, 3.3, 0.42], [-7.4, 1.65, 1.95, 3.1, 0.55], [-7.75, 1.85, 1.85, 3.0, 0.60],
+]
+
+
+## Ponto do chão embaixo de (x, z) da obra, nas coordenadas dela.
+func _pe(o: Obra, x: float, z: float) -> Vector3:
+	var fora := o.origem * Vector3(x, 0, z)
+	return Vector3(x, chao(fora.x, fora.z).y - o.origem.origin.y, z)
+
+
+## A casca do túnel, vista por dentro: rocha quebrada em facetas e o piso gasto por cima do terreno.
+func _abobada(o: Obra, sorte: RandomNumberGenerator) -> void:
+	const ARCO := 13
+	const PISO := 8
+	var aneis := []
+	for s: Array in TUNEL:
+		var anel := []
+		var base := maxf(_pe(o, s[1], s[0]).y, 0.0) # o piso sobe ou desce com o terreno, e o teto vai com ele
+		for i in ARCO:
+			var a := PI * i / (ARCO - 1)
+			var bruto := sorte.randf_range(-0.06, 0.24) * (0.5 if s[2] < 2.0 else 1.0)
+			var x: float = s[1] + signf(cos(a)) * pow(absf(cos(a)), 0.72) * (s[2] - bruto)
+			var pe := _pe(o, x, s[0])
+			anel.append([Vector3(x, pe.y - 0.1 if i in [0, ARCO - 1] else base + pow(sin(a), 0.8) * (s[3] - bruto), s[0] + sorte.randf_range(-0.12, 0.12)), s[4] * sorte.randf_range(0.85, 1.1)])
+		for i in range(1, PISO): # da esquerda para a direita, fechando o anel
+			var p := _pe(o, lerpf(s[1] - s[2], s[1] + s[2], float(i) / PISO), s[0])
+			anel.append([p + Vector3.UP * (0.07 + 0.16 * pow(absf(i * 2.0 / PISO - 1.0), 2.0) + sorte.randf() * 0.03), s[4] * sorte.randf_range(0.95, 1.25)])
+		aneis.append(anel)
+	var m := SurfaceTool.new()
+	m.begin(Mesh.PRIMITIVE_TRIANGLES)
+	m.set_smooth_group(-1)
+	var n: int = aneis[0].size()
+	for j in aneis.size() - 1:
+		for i in n:
+			var quatro := [aneis[j][i], aneis[j][(i + 1) % n], aneis[j + 1][(i + 1) % n], aneis[j + 1][i]]
+			for k in [0, 2, 1, 0, 3, 2]:
+				m.set_color(Color(quatro[k][1], quatro[k][1], quatro[k][1]))
+				m.set_uv(Vector2.ZERO)
+				m.add_vertex(quatro[k][0])
+	m.generate_normals()
+	m.index()
+	o.malha(m.commit(), Transform3D.IDENTITY, Obra.material("pedra_funda"))
+
+
+func _estrada_velha(sorte: RandomNumberGenerator) -> Node3D:
 	# Marcos da estrada velha: na entrada do atalho, na boca do desfiladeiro e no meio dele.
 	var estrada := Obra.new()
 	for m: Array in [[27.5, 350.2, 1.5, 0.10], [29.0, 360.2, 2.3, -0.06], [47.5, 357.2, 1.3, 0.16], [60.5, 355.4, 2.7, 0.05], [61.5, 345.2, 1.9, -0.12]]:
@@ -782,19 +852,47 @@ func _desfiladeiro() -> Node3D:
 		p = Vector2(p.x, p.y + sorte.randf_range(-1.7, 1.7))
 		var laje := Transform3D(Basis(Vector3.UP, sorte.randf() * TAU) * Basis(Vector3.RIGHT, sorte.randf_range(-0.05, 0.05)), chao(p.x, p.y) + Vector3.UP * 0.01)
 		estrada.caixa(laje, Vector3(sorte.randf_range(0.5, 1.0), 0.1, sorte.randf_range(0.4, 0.8)), "pedra")
-	var raiz := o.fechar("Desfiladeiro")
-	raiz.add_child(estrada.fechar("EstradaVelha"))
-	return raiz
+	return estrada.fechar("EstradaVelha")
 
 
-func _raiz(o: Obra, pontos: Array, grossa: float) -> void:
-	var linha := PackedVector3Array()
-	for i in pontos.size() - 1:
-		for k in 9:
-			linha.append((pontos[i] as Vector3).cubic_interpolate(pontos[i + 1], pontos[maxi(i - 1, 0)], pontos[mini(i + 2, pontos.size() - 1)], k / 9.0))
-	linha.append(pontos[-1])
-	for i in linha.size() - 1:
-		var de := grossa * (1.0 - 0.8 * pow(float(i) / linha.size(), 1.5))
-		var ate := grossa * (1.0 - 0.8 * pow(float(i + 1) / linha.size(), 1.5))
-		var sobra := (linha[i + 1] - linha[i]).normalized() * ate * 0.35 # os pedaços se cruzam, sem fresta na dobra
-		o.vara(linha[i] - sobra, linha[i + 1] + sobra, de, ate, "madeira_escura")
+## Raiz que passa pelos pontos, grossa no alto e fina na ponta, com nós, casca ao comprido e musgo em cima.
+## Ponto de altura negativa fica a essa distância do chão.
+func _raiz(o: Obra, pontos: Array, grossa: float, sorte: RandomNumberGenerator) -> void:
+	const LADOS := 9
+	var curva := Curve3D.new()
+	curva.bake_interval = 0.1
+	var fixos: Array[Vector3] = []
+	for p: Vector3 in pontos:
+		fixos.append(_pe(o, p.x, p.z) + Vector3.UP * p.y if p.y < 0.0 else p)
+	for i in fixos.size():
+		var braco := (fixos[mini(i + 1, fixos.size() - 1)] - fixos[maxi(i - 1, 0)]) / 6.0
+		curva.add_point(fixos[i], -braco, braco)
+	var total := curva.get_baked_length()
+	var n := ceili(total / 0.16)
+	var fase := sorte.randf() * TAU
+	var m := SurfaceTool.new()
+	m.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lado := Vector3.RIGHT
+	for i in n + 1:
+		var t := float(i) / n
+		var c := curva.sample_baked(t * total)
+		var rumo := (curva.sample_baked(minf(t * total + 0.08, total)) - curva.sample_baked(maxf(t * total - 0.08, 0.0))).normalized()
+		lado = (lado - rumo * lado.dot(rumo)).normalized() # o anterior, endireitado: a casca não torce nas dobras
+		var outro := rumo.cross(lado)
+		var raio := grossa * (1.0 - 0.72 * pow(t, 1.3)) * (1.0 + 0.10 * sin(t * total * 2.1 + fase) + 0.07 * sin(t * total * 5.3 + fase * 2.0))
+		for k in LADOS + 1:
+			var a := TAU * k / LADOS
+			var para := lado * cos(a) + outro * sin(a)
+			var gomo := 1.0 + 0.13 * sin(a * 3.0 + t * total * 0.8 + fase)
+			var musgo := smoothstep(0.35, 0.85, para.y + 0.35 * sin(t * total * 3.0 + a + fase)) * (1.0 - t * 0.5)
+			m.set_color(Color(0.78, 0.66, 0.54).lerp(Color(0.50, 0.74, 0.28), musgo * 0.85))
+			m.set_uv(Vector2(float(k) / LADOS * 1.0, t * total * 0.45))
+			m.set_normal(para)
+			m.add_vertex(c + para * raio * gomo)
+	for i in n:
+		for k in LADOS:
+			var b := i * (LADOS + 1) + k
+			for indice in [b, b + LADOS + 1, b + 1, b + 1, b + LADOS + 1, b + LADOS + 2]:
+				m.add_index(indice)
+	m.generate_tangents()
+	o.malha(m.commit(), Transform3D.IDENTITY, Obra.material("raiz"))

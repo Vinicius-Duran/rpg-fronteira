@@ -13,6 +13,12 @@ uniform vec4 escuro : source_color;
 uniform vec4 claro : source_color;
 uniform vec4 holo : source_color;
 
+varying vec4 tom; // o "modulate" da tela: sem ele a pintura não acompanharia um fade
+
+void vertex() {
+	tom = COLOR;
+}
+
 float acaso(vec2 p) {
 	// Inteiros: com seno, cada placa arredonda de um jeito e a névoa sai em cacos.
 	uvec2 q = uvec2(ivec2(p) + 4096) * uvec2(1597334673u, 3812015801u);
@@ -61,5 +67,5 @@ void fragment() {
 	vec3 cor = mix(coberto, pintura.rgb, aberto);
 	// O limite do explorado, riscado como as janelas do sistema.
 	cor = mix(cor, holo.rgb, (1.0 - smoothstep(0.0, 0.0016, abs(campo + 0.006))) * 0.55 * terra);
-	COLOR = vec4(cor, 1.0);
+	COLOR = vec4(cor, 1.0) * tom;
 }
