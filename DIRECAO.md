@@ -20,6 +20,9 @@ arte, ícone ou logotipo do anime foi copiado.
 | [Hud Status](https://21st.dev/@isaiahbjork/components/hud-status-1) (2549) | Rótulo pequeno, número grande, sem caixa em volta |
 | [8bit Enemy Health Display](https://21st.dev/@theorcdev/components/8bit-enemy-health-display) (13891) | Nome e barra juntos em cima do inimigo |
 | [Command Menu](https://21st.dev/@victor-teles/components/command-menu) (38984) | A linha de teclas no rodapé e um único item aceso por vez |
+| [Interactive Character Switcher Card](https://21st.dev/@laziekiki/components/interactive-character-switcher-card) (27690) | Criação: o personagem no centro, grande, e as fichas dos lados |
+| [Stepper](https://21st.dev/@cnippet-dev/components/stepper) (47508) e [Vertical Titled Stepper](https://21st.dev/@sean0205/components/c-stepper-15) (29815) | Criação: os passos ligados por uma linha que acende |
+| [ColorSwatchPicker](https://21st.dev/@hero_ui/components/heroui-color-swatch-picker) (13883) | Criação: amostra escolhida com moldura por fora, sem tapar a cor |
 | [Skills Showcase](https://21st.dev/@jatin-yadav05/components/skills-showcase) (9606) | Lista à esquerda, detalhe do item focado à direita |
 | [World Map](https://21st.dev/@manuarora700/components/world-map) (999) | Mapa: lugares como pontos ligados por rotas curvas |
 | [Live Visitors Map](https://21st.dev/@lumesec/components/geo-visitors) (45742) | Mapa à esquerda, o que se sabe do lugar à direita |
@@ -89,6 +92,12 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   e o feitio do herói comparado ao de um herói comum, que é o anel claro. É um componente só
   (`interface/distribuidor.gd`), usado na ficha e na criação.
 - **Menu inicial:** o herói parado diante da fronteira, com a floresta na frente. O mundo do jogo é o fundo.
+
+- **Criação de personagem (#56):** uma pergunta por passo à esquerda, o herói sobre o disco do sistema no
+  meio, a ficha à direita. Passar por uma opção mostra como ficaria; apertar escolhe e segue. As barras vão do
+  pior ao melhor valor que alguma combinação alcança, e o número diz a diferença real. Na aparência a ficha
+  sai e a câmera chega perto do rosto. O Refero continuou sem assinatura; a pesquisa foi toda no 21st.dev.
+- **Abertura (#56):** faixas pretas, o mundo do jogo como cenário e até três linhas de texto. Segurar pula.
 
 ## Movimento
 
