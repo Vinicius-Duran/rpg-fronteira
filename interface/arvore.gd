@@ -275,6 +275,9 @@ func _input(evento: InputEvent) -> void:
 	elif evento.is_action_pressed("ficha"):
 		get_viewport().set_input_as_handled()
 		trocar_por("res://interface/ficha.tscn")
+	elif evento.is_action_pressed("mapa"):
+		get_viewport().set_input_as_handled()
+		trocar_por("res://interface/mapa.tscn")
 	else:
 		for i in Partida.NUMERO_CASAS:
 			if evento.is_action_pressed("hab%d" % (i + 1)):

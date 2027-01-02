@@ -24,6 +24,9 @@ arte, ícone ou logotipo do anime foi copiado.
 | [Stepper](https://21st.dev/@cnippet-dev/components/stepper) (47508) e [Vertical Titled Stepper](https://21st.dev/@sean0205/components/c-stepper-15) (29815) | Criação: os passos ligados por uma linha que acende |
 | [ColorSwatchPicker](https://21st.dev/@hero_ui/components/heroui-color-swatch-picker) (13883) | Criação: amostra escolhida com moldura por fora, sem tapar a cor |
 | [Skills Showcase](https://21st.dev/@jatin-yadav05/components/skills-showcase) (9606) | Lista à esquerda, detalhe do item focado à direita |
+| [World Map](https://21st.dev/@manuarora700/components/world-map) (999) | Mapa: lugares como pontos ligados por rotas curvas |
+| [Live Visitors Map](https://21st.dev/@lumesec/components/geo-visitors) (45742) | Mapa à esquerda, o que se sabe do lugar à direita |
+| [Interactive Map](https://21st.dev/@lovesickfromthe6ix/components/interactive-map) (3898) | Roda do mouse aproxima no ponteiro, arrastar move |
 | [Quantity Stepper](https://21st.dev/@arihantcodes_1f7b8c4d/components/quantity-stepper) (29940) | Tirar e pôr pontos de atributo: um botão de cada lado, e segurar repete |
 | [Increment Slider](https://21st.dev/@coss.com/components/p-slider-14) (29208) | A barra do atributo também aceita clique e arrasto |
 | [Radar Chart](https://21st.dev/@arihantcodes_1f7b8c4d/components/radar-chart) (29837) | O feitio do herói de agora e o novo, um por cima do outro |
@@ -81,6 +84,11 @@ fonte serifada. Tamanhos em 1920x1080: 104, 44, 28, 22 e 18. Nada abaixo de 18, 
   duas delas. Então a tela mostra faixas separadas por portões ("1 ponto gasto", "3 pontos gastos") que
   acendem, em vez de fingir linhas que não existem. As supremas ficam à parte, seladas, com "???" e a pista.
 - **Inventário:** o herói de corpo inteiro com a espada que está usando, e os itens ao lado.
+- **Mapa:** a pintura ocupa a tela; painel, números e nomes são do sistema, por cima dela. Dois níveis com a
+  mesma névoa: no continente o relevo se adivinha por baixo, porque todo mundo em Firstia sabe que ele existe;
+  na região não se vê nada, porque ali a graça é andar. Caminho conhecido é linha, caminho de ouvir falar é
+  pontilhado. O ouro marca só a missão. As pinturas são próprias, geradas por `ferramentas/mapa`, e a da região
+  sai do terreno do jogo em escala real. Vale a mesma exceção do Refero (issue #57).
 - **Ficha do herói:** quem ele é à esquerda, de corpo inteiro sobre anéis projetados no chão, e os pontos à
   direita. Os anéis giram devagar porque são o holograma ligado, não enfeite de canto.
 - **Pontos de atributo:** nove linhas em trios, com a sigla do anime numa placa. O que já é do herói tem a cor

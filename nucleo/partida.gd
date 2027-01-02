@@ -2,6 +2,8 @@ class_name Partida
 extends RefCounted
 
 const NUMERO_CASAS := 4
+## Do portão para fora: só se chega a um passando pelos anteriores.
+const LOCAIS := ["firstia", "campos", "borda", "fundo", "clareira"]
 
 var progressao: Progressao = Progressao.new()
 var arvore: Arvore
@@ -124,3 +126,16 @@ func importar(d: Dictionary) -> void:
 	pontos = {}
 	for id: String in d.get("pontos", {}):
 		gastar_ponto(id, int(d.pontos[id]))
+	_deduzir_descobertos()
+
+## Partida de antes do mapa: quem fez algo num lugar já esteve nele e em todos os do caminho.
+func _deduzir_descobertos() -> void:
+	var mais_longe := -1
+	for feito in feitos.lista:
+		mais_longe = maxi(mais_longe, LOCAIS.find(feito.local))
+	for i in mais_longe + 1:
+		descobrir(LOCAIS[i])
+
+func descobrir(id: String) -> void:
+	if not id in descobertos:
+		descobertos.append(id)
