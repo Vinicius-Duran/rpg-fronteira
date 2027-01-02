@@ -1,7 +1,7 @@
 {
 	"nome": "Velho Continente",
 	"cidades": [
-		{"id": "firstia", "numero": 1, "nome": "Firstia", "pos": [0.895, 0.535], "raio": 0.055, "texto": "Cidade murada onde todo desbravador começa. Além do portão, a lei é da mata."},
+		{"id": "firstia", "numero": 1, "nome": "Firstia", "pos": [0.895, 0.535], "raio": 0.055, "locais": ["campos"], "texto": "Cidade murada onde todo desbravador começa. Além do portão, a lei é da mata."},
 		{"id": "secondil", "numero": 2, "nome": "Secondil", "pos": [0.765, 0.5], "raio": 0.045, "texto": "Vila de paliçada e torres de vigia. Vive de caça e de couro curtido."},
 		{"id": "thirdrema", "numero": 3, "nome": "Thirdrema", "pos": [0.645, 0.5], "raio": 0.05, "texto": "Cidade de canais e alquimistas. Três rotas saem dela, e todas acabam no mesmo porto."},
 		{"id": "fourfolkshire", "numero": 4, "nome": "Fourfolkshire", "pos": [0.56, 0.26], "raio": 0.045, "texto": "Posto murado de clérigos. Os sinos de bronze tocam para manter os mortos longe."},
