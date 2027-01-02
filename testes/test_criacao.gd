@@ -194,6 +194,17 @@ func _nascer(origem: String) -> Dictionary:
 	for m: Node3D in _arvore().get_nodes_in_group("monstros"):
 		r.perto = minf(r.perto, m.global_position.distance_to(r.onde))
 	await _arvore().process_frame
+	# Quem chega pela estrada pisa no chão durante a caminhada.
+	r["flutua"] = 0.0
+	if not abertura._na_mata:
+		abertura._t = abertura.duracao() - Abertura.DURACAO_NASCER + 0.5
+		for i in 20:
+			await _arvore().physics_frame
+		for i in 60:
+			await _arvore().physics_frame
+			var onde := jogador.global_position
+			r.flutua = maxf(r.flutua, absf(onde.y - Mundo.altura_em(onde.x, onde.z)))
+		r["andou"] = jogador.global_position.z - r.onde.z
 	# Deitado, nenhum osso pode ficar dentro do chão.
 	jogador._anim.play("Death01")
 	jogador._anim.seek(jogador._anim.current_animation_length, true)
@@ -221,7 +232,7 @@ func test_andarilho_nasce_na_mata_e_os_outros_na_estrada() -> bool:
 		ok = ok and r.presa and r.solta and not r.nascendo and r.salvo.get("personagem", {}).get("nome") == "Ana"
 		ok = ok and r.onde.distance_to(r.depois) < 0.5
 		ok = ok and r.capsula.is_equal_approx(Vector3.ONE) and is_equal_approx(r.corpo, 1.06) # altura é só visual
-	ok = ok and mata.folga > 0.0
+	ok = ok and mata.folga > 0.0 and nobre.flutua < 0.1 and nobre.andou > 0.5
 	if not ok or mata.ouro != 0 or nobre.ouro != 120:
 		print(mata, nobre)
 	return ok and mata.ouro == 0 and nobre.ouro == 120
