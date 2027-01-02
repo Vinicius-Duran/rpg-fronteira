@@ -15,16 +15,19 @@ func _correr(pressa: int) -> void:
 	Engine.time_scale = pressa
 
 ## Herói com `arma` e um monstro parado à frente.
-func _preparar(arma: String) -> Array:
-	_correr(PRESSA) # a cada vez: o herói que sai da cena devolve o tempo ao normal
+func _preparar(arma: String, personagem: Dictionary = {}, pontos: Dictionary = {}, conjunto: String = "") -> Array:
 	Jogo.nova(0)
-	Jogo.partida.personagem = {"arma": arma}
+	Jogo.partida.personagem = personagem.merged({"arma": arma})
+	Jogo.partida.pontos = pontos
+	for lugar in Armadura.LUGARES:
+		Jogo.partida.armaduras[lugar] = "%s_%s" % [conjunto, lugar] if conjunto else ""
 	Jogo.partida.progressao.nivel = 6 # no ar já ataca e mergulha
 	_arena = load("res://mundo/arena.tscn").instantiate()
 	_arvore().root.add_child(_arena)
 	await _arvore().process_frame
 	for monstro in _arvore().get_nodes_in_group("monstros"):
 		monstro.free()
+	_correr(PRESSA) # só agora, para o monstro da arena não bater antes; e a cada vez, porque o herói que sai devolve o tempo ao normal
 	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
 	jogador.teletransportar(Vector3(0.0, 0.05, 4.0))
 	jogador._visual.basis = Basis()
@@ -211,4 +214,36 @@ func test_arqueiro_recua_com_a_passada_ao_contrario() -> bool:
 		ok = ok and not _falhou(absf(local.z) > 0.4 and signf(jogador._anim.speed_scale) == -signf(local.z), "%s: passada %.2f, rumo %.2f" % [tecla, jogador._anim.speed_scale, local.z])
 		Input.action_release(tecla)
 	await _destruir()
+	return ok
+
+## O que a ficha promete é o que a luta faz: vida, fôlego, energia, dano recebido e passo, com raça,
+## classe, pontos e armadura juntos. O arqueiro anda também enquanto atira.
+func test_ficha_e_jogo_dao_os_mesmos_numeros() -> bool:
+	var ok := true
+	for caso: Array in [
+		["espada", {}, {}, ""],
+		["espada_longa", {"nome": "Ana", "raca": "meio_gigante", "classe": "cavaleiro", "subclasse": "espada_longa", "origem": "gente_comum"}, {"vitalidade": 10, "vida": 5}, "placas"],
+		["arco", {"nome": "Ana", "raca": "elfo", "classe": "arqueiro", "subclasse": "cacador", "origem": "filho_das_feras"}, {"agilidade": 12}, "couro"],
+	]:
+		var cena := await _preparar(caso[0], caso[1], caso[2], caso[3])
+		var jogador: Jogador = cena[0]
+		var v := Distribuidor.valores(Jogo.partida, Jogo.partida.pontos)
+		var onde: String = caso[0]
+		ok = ok and not _falhou(jogador.vida_maxima == int(v.vida) and jogador.vida == int(v.vida), "%s vida %d de %d, ficha %s" % [onde, jogador.vida, jogador.vida_maxima, v.vida])
+		ok = ok and not _falhou(roundf(jogador.folego.maximo) == v.folego and roundf(jogador.energia.maximo) == v.energia, onde + " fôlego e energia")
+		Input.action_press("tras")
+		await _avancar(0.6)
+		var passo := jogador._no_plano(jogador.velocity).length() / Jogador.VELOCIDADE_ANDAR * 100.0
+		ok = ok and not _falhou(absf(passo - v.velocidade) < 0.1, "%s anda a %.1f, ficha %.1f" % [onde, passo, v.velocidade])
+		if jogador._regras.has("anda"):
+			jogador.atacar("leve")
+			await _avancar(0.2)
+			passo = jogador._no_plano(jogador.velocity).length() / Jogador.VELOCIDADE_ANDAR / float(jogador._regras.anda) * 100.0
+			ok = ok and not _falhou(jogador.estado == "atacando" and absf(passo - v.velocidade) < 0.1, "%s atira andando a %.1f, ficha %.1f" % [onde, passo, v.velocidade])
+		Input.action_release("tras")
+		await _ate(func() -> bool: return jogador.estado == "livre")
+		var antes := jogador.vida
+		jogador.receber_golpe(100, cena[1])
+		ok = ok and not _falhou(antes - jogador.vida == roundi(v.defesa), "%s perde %d, ficha %.1f" % [onde, antes - jogador.vida, v.defesa])
+		await _destruir()
 	return ok

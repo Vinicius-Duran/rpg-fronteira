@@ -2,6 +2,8 @@ class_name Partida
 extends RefCounted
 
 const NUMERO_CASAS := 4
+## Do portão para fora: só se chega a um passando pelos anteriores.
+const LOCAIS := ["firstia", "campos", "borda", "fundo", "clareira"]
 
 var progressao: Progressao = Progressao.new()
 var arvore: Arvore
@@ -17,10 +19,25 @@ var personagem: Dictionary = {}
 var pontos: Dictionary = {}
 ## Regiões e cidades já visitadas, para o mapa do mundo.
 var descobertos: Array = []
+## Peça em cada lugar do corpo e se o elmo aparece. Ver atores/armadura.gd.
+var armaduras: Dictionary = Armadura.vazia()
 
 func _init(habilidades: Dictionary, missoes_defs: Array) -> void:
 	arvore = Arvore.new(habilidades)
 	missoes = Missoes.new(missoes_defs)
+
+## Em que pé está a missão atual: "apresentar" (ainda não falou com a guilda), "aceitar", "andamento",
+## "pronta" ou "fim". Partida sem personagem é de antes da guilda: entra apresentada e com tudo aceito.
+func etapa_da_missao() -> String:
+	var missao := missoes.atual()
+	if missao.is_empty():
+		return "fim"
+	if not personagem.is_empty():
+		if feitos.contar("falou", "guilda") == 0:
+			return "apresentar"
+		if feitos.contar("aceitou", missao.id) == 0:
+			return "aceitar"
+	return "pronta" if missoes.pronta(feitos) else "andamento"
 
 ## Cada habilidade só ocupa uma casa por vez: equipar numa casa nova tira das demais, em vez de
 ## duplicar (ver testes/test_partida.gd::test_equipar).
@@ -87,6 +104,7 @@ func exportar() -> Dictionary:
 		"personagem": personagem,
 		"pontos": pontos,
 		"descobertos": descobertos,
+		"armaduras": armaduras,
 	}
 
 ## JSON devolve número com vírgula (float): cada campo numérico, mesmo dentro de array ou
@@ -117,6 +135,21 @@ func importar(d: Dictionary) -> void:
 	if not Personagem.valido(personagem):
 		personagem = {}
 	descobertos = d.get("descobertos", [])
+	armaduras = Armadura.ler(d.get("armaduras", {}), inventario.itens)
 	pontos = {}
 	for id: String in d.get("pontos", {}):
 		gastar_ponto(id, int(d.pontos[id]))
+	if descobertos.is_empty():
+		_deduzir_descobertos()
+
+## Partida de antes do mapa: quem fez algo num lugar já esteve nele e em todos os do caminho.
+func _deduzir_descobertos() -> void:
+	var mais_longe := -1
+	for feito in feitos.lista:
+		mais_longe = maxi(mais_longe, LOCAIS.find(feito.local))
+	for i in mais_longe + 1:
+		descobrir(LOCAIS[i])
+
+func descobrir(id: String) -> void:
+	if not id in descobertos:
+		descobertos.append(id)

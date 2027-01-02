@@ -112,6 +112,7 @@ func _palco() -> SubViewport:
 	palco.msaa_3d = Viewport.MSAA_4X
 	_heroi = TelaInventario.heroi_de_vitrine(_partida.personagem, _partida.inventario.espada)
 	palco.add_child(_heroi)
+	Armadura.vestir(_heroi, _partida.personagem, _partida.armaduras)
 	_heroi.rotation_degrees.y = TelaInventario.giro_de_vitrine(Personagem.arma(_partida.personagem), rad_to_deg(DE_FRENTE))
 	var chao := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
@@ -170,7 +171,7 @@ func _pode_sair() -> bool:
 
 
 func _input(evento: InputEvent) -> void:
-	for par: Array in [["pausa", ""], ["ficha", ""], ["arvore", "res://interface/arvore.tscn"], ["inventario", "res://interface/inventario.tscn"]]:
+	for par: Array in [["pausa", ""], ["ficha", ""], ["arvore", "res://interface/arvore.tscn"], ["inventario", "res://interface/inventario.tscn"], ["mapa", "res://interface/mapa.tscn"]]:
 		if evento.is_action_pressed(par[0]):
 			get_viewport().set_input_as_handled()
 			if _pode_sair():

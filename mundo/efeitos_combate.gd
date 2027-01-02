@@ -170,14 +170,13 @@ static func _apagado(cor: Color, soma: bool) -> StandardMaterial3D:
 	material.albedo_color = cor
 	return material
 
-## Silhueta parada do corpo (cena do modelo) na pose deste instante, que some aos poucos. É uma cópia
-## do modelo com os ossos no mesmo lugar: assar a malha na pose custava mais de 100 ms por vulto.
+## Silhueta parada do corpo (cena do modelo) na pose deste instante, que some aos poucos. Leva o que o
+## corpo veste agora, com os ossos no mesmo lugar, e não o que está nas mãos: assar a malha na pose custava mais de 100 ms por vulto.
 static func vulto(raiz: Node, corpo: Node3D, cor: Color, duracao: float) -> void:
 	var material := _apagado(cor, false)
 	var copia: Node3D = load(corpo.scene_file_path).instantiate()
-	for malha: MeshInstance3D in copia.find_children("*", "MeshInstance3D", true, false):
-		malha.material_override = material
-		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for malha in copia.find_children("*", "MeshInstance3D", true, false):
+		malha.free()
 	var de: Skeleton3D = corpo.find_child("Skeleton3D", true, false)
 	var para: Skeleton3D = copia.find_child("Skeleton3D", true, false)
 	raiz.add_child(copia)
@@ -185,9 +184,26 @@ static func vulto(raiz: Node, corpo: Node3D, cor: Color, duracao: float) -> void
 	para.transform = de.transform
 	for osso in de.get_bone_count():
 		para.set_bone_pose(osso, de.get_bone_pose(osso))
+	for malha: MeshInstance3D in de.find_children("*", "MeshInstance3D", true, false):
+		if not malha.visible or (malha.skin == null and not _preso_no_corpo(malha)):
+			continue
+		var sombra := MeshInstance3D.new()
+		sombra.mesh = malha.mesh
+		sombra.skin = malha.skin
+		sombra.material_override = material
+		sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		para.add_child(sombra)
+		sombra.skeleton = NodePath("..") if malha.skin else NodePath()
+		sombra.transform = de.global_transform.affine_inverse() * malha.global_transform
 	var tween := copia.create_tween()
 	tween.tween_property(material, "albedo_color:a", 0.0, duracao)
 	tween.tween_callback(copia.queue_free)
+
+## Cabelo, máscara e cauda: presos na cabeça ou no quadril.
+static func _preso_no_corpo(malha: Node) -> bool:
+	while malha and not malha is BoneAttachment3D:
+		malha = malha.get_parent()
+	return malha != null and malha.bone_name in ["J_Bip_C_Head", "J_Bip_C_Hips"]
 
 ## Riscos finos espalhados num cilindro em volta de `posicao`, todos na direção de `velocidade`.
 static func riscos(raiz: Node, posicao: Vector3, velocidade: Vector3, quantidade: int, cor: Color, comprimento: float, duracao: float, soma: bool = false, grossura: float = 0.03) -> void:

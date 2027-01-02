@@ -12,6 +12,8 @@ const ALTURA := 2.3
 
 var peca := "vila/Door_4_Round"
 var cores := {}
+## Da folha começar a abrir até encostar de novo: é quando se vê o lado de dentro.
+var aberta := false
 var _trava: CollisionShape3D
 var _folha: Node3D
 var _giro: Tween
@@ -54,9 +56,12 @@ func _ao_mudar(quem: Node3D, abrir: bool) -> void:
 	if not quem.is_in_group("jogador") or not is_inside_tree():
 		return
 	_trava.set_deferred("disabled", abrir)
+	aberta = true
 	Som.tocar("porta_abrir" if abrir else "porta_fechar", global_position)
 	if _giro:
 		_giro.kill()
 	_giro = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# A frente do prédio é +Z e a folha sai da dobradiça para +X: ângulo positivo a leva para -Z.
 	_giro.tween_property(_folha, "rotation:y", deg_to_rad(ANGULO_ABERTO) if abrir else 0.0, DURACAO)
+	if not abrir:
+		_giro.tween_callback(set.bind("aberta", false))

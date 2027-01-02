@@ -56,7 +56,9 @@ func _montar_fundo() -> void:
 	Jogo.nova(0)
 	var recente := mais_recente()
 	if recente > 0: # quem espera diante da fronteira é o herói da última partida jogada
-		Jogo.partida.personagem = ler_espaco(recente).personagem
+		var salva := ler_espaco(recente)
+		Jogo.partida.personagem = salva.personagem
+		Jogo.partida.armaduras = salva.armaduras
 	Jogo.partida.relogio.segundos = HORA_DO_FUNDO
 	var mundo: Mundo = load("res://mundo/mundo.tscn").instantiate()
 	add_child(mundo)

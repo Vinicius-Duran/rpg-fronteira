@@ -209,7 +209,6 @@
 		],
 		"espera": "bracos_cruzados",
 		"sorri": false,
-		"servico": "missoes",
 		"acessorios": [
 			{
 				"modelo": "res://modelos/moradores/ombreira.glb",
@@ -293,7 +292,7 @@
 		],
 		"falas": {
 			"sempre": [
-				"Firstia tem muro, portão e nove guardas. O resto da fronteira tem você.",
+				"Firstia tem muro, portão e nove guardas. O resto da fronteira é com a Guilda dos Caçadores: serviço se pega lá, no prédio de pedra ao norte da praça.",
 				"Coelho Vorpal é pequeno. Enterrei gente grande que pensava só nisso.",
 				"Na clareira do fundo há um trono de ossos. Ainda não mandei ninguém lá. Ainda."
 			],
@@ -302,7 +301,7 @@
 			],
 			"missoes": {
 				"1": [
-					"Trabalho limpo com os coelhos. Tenho coisa pior, se quiser."
+					"Trabalho limpo com os coelhos. A guilda tem coisa pior, se quiser."
 				],
 				"2": [
 					"A trilha está quieta pela primeira vez no mês. Os homens dormiram. Eu, quase."
@@ -1069,5 +1068,566 @@
 			"gola"
 		],
 		"escala": 1.03
+	},
+	"recepcionista": {
+		"nome": "Mirena",
+		"oficio": "Recepcionista da Guilda dos Caçadores",
+		"corpo": "nobre",
+		"cabelo": "moca",
+		"escala": 0.97,
+		"cores": {
+			"cabelo": "#35507e"
+		},
+		"trajes": {},
+		"espera": "parado",
+		"servico": "missoes",
+		"falas": {
+			"sempre": [
+				"Aceita aqui, entrega aqui, recebe aqui. É simples. O difícil fica do outro lado do portão.",
+				"Os crânios na parede são de quem subestimou um caçador. Os nomes no livro são de quem subestimou um crânio.",
+				"Se quebrar alguma coisa lá fora, traga um pedaço. Se quebrar aqui dentro, traga ouro."
+			],
+			"noite": [
+				"De noite o livro fica aberto. Nunca se sabe quem volta tarde."
+			],
+			"missoes": {
+				"1": [
+					"Cinco coelhos a menos e dez dedos no lugar. Você ficaria surpreso com a média."
+				],
+				"2": [
+					"A trilha está livre. Dois caçadores veteranos pediram para ver a sua ficha. Cobrei a consulta."
+				],
+				"3": [
+					"Três serviços, três datas na coluna da volta. É a minha parte preferida do livro."
+				]
+			}
+		}
+	},
+	"mestre": {
+		"nome": "Mestre Hakon",
+		"oficio": "Mestre da Guilda dos Caçadores",
+		"corpo": "rapaz",
+		"cabelo": "rapaz",
+		"escala": 1.04,
+		"cores": {
+			"cabelo": "#d5d2c8"
+		},
+		"trajes": {
+			"roupa": "lenhador",
+			"baixo": "cinza",
+			"sapato": "couro",
+			"pele": "bracadeira"
+		},
+		"espera": "bracos_cruzados",
+		"sem": [
+			"gola"
+		],
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_longa.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			},
+			{
+				"modelo": "res://modelos/moradores/capa_viajante.glb",
+				"osso": "J_Bip_C_UpperChest",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": [
+					0.95,
+					1.0,
+					0.95
+				]
+			}
+		],
+		"falas": {
+			"sempre": [
+				"O nosso povo atravessou o mar sabendo fazer pontes, relógios e barcos que não afundam. Hoje comemoramos quando o moinho gira. O que perdemos está lá fora. Vá buscar.",
+				"Este mapa termina onde o último desbravador parou. A mancha no canto não é tinta.",
+				"Já ouvi o uivo de perto. Não era fome. Era convite."
+			],
+			"noite": [
+				"Conto os passos dele pelo silêncio dos grilos. Hoje ele está ao sul."
+			],
+			"missoes": {
+				"3": [
+					"A carroça não foi saqueada, foi deixada. Alguma coisa quis que a encontrássemos. Pense nisso antes de dormir, eu não durmo."
+				]
+			}
+		}
+	},
+	"cacadora": {
+		"nome": "Runa",
+		"oficio": "Caçadora",
+		"corpo": "agil",
+		"cabelo": "nobre",
+		"escala": 1.02,
+		"cores": {
+			"cabelo": "#c9ccd6"
+		},
+		"trajes": {},
+		"espera": "bracos_cruzados",
+		"falas": {
+			"sempre": [
+				"O da coroa é meu. Assim que eu descobrir como se vence aquilo.",
+				"Leia o papel até o fim. A parte que mata é sempre a da última linha."
+			],
+			"noite": [
+				"O melhor serviço é o que ninguém pendurou ainda."
+			],
+			"missoes": {
+				"1": [
+					"Coelhos, é? Todo mundo ri. Ninguém ri duas vezes."
+				]
+			}
+		}
+	},
+	"cacador_1": {
+		"nome": "Kael",
+		"oficio": "Caçador",
+		"corpo": "capuz",
+		"cabelo": "rapaz",
+		"escala": 1.0,
+		"cores": {
+			"cabelo": "#4b3a2e"
+		},
+		"trajes": {
+			"roupa": "lenhador",
+			"baixo": "cinza",
+			"sapato": "couro"
+		},
+		"espera": "sentado",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Três costelas, dois dentes e uma bota. Foi o que a mata me cobrou este ano.",
+				"O segredo é ouvir. Goblin respira pela boca."
+			],
+			"noite": [
+				"Senta. De noite a gente só conta história."
+			]
+		}
+	},
+	"cacador_2": {
+		"nome": "Tobias",
+		"oficio": "Caçador",
+		"corpo": "rapaz",
+		"cabelo": "agil",
+		"escala": 1.0,
+		"cores": {
+			"cabelo": "#a86a32"
+		},
+		"trajes": {},
+		"espera": "sentado",
+		"falas": {
+			"sempre": [
+				"Não acredite no Kael. Foram quatro costelas, eu contei.",
+				"Quando eu cheguei, a mesa era maior e a gente cabia menos."
+			]
+		}
+	},
+	"padeira": {
+		"nome": "Berta",
+		"oficio": "Padeira do Pão da Aurora",
+		"corpo": "criada",
+		"cabelo": "dama",
+		"escala": 1.22,
+		"cores": {
+			"cabelo": "#d8a45c"
+		},
+		"trajes": {},
+		"espera": "parado",
+		"falas": {
+			"sempre": [
+				"O pão sai quando o galo canta. Se o galo atrasa, eu canto.",
+				"Coelho vorpal não come pão. Testei. Ele preferiu a mão da vassoura.",
+				"Leve um para o capitão. Diga que foi você, de mim ele não aceita."
+			],
+			"noite": [
+				"A esta hora só tem massa crescendo. E eu, acordada, olhando ela crescer."
+			]
+		}
+	},
+	"banqueiro": {
+		"nome": "Anselmo",
+		"oficio": "Cambista da Casa da Moeda",
+		"corpo": "rapaz",
+		"cabelo": "rapaz",
+		"escala": 0.95,
+		"cores": {
+			"cabelo": "#2b2622"
+		},
+		"trajes": {
+			"roupa": "mercador",
+			"baixo": "vinho",
+			"sapato": "couro"
+		},
+		"espera": "parado",
+		"sem": [
+			"gola"
+		],
+		"sorri": false,
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Guardamos ouro, joia e segredo. O segredo paga juros.",
+				"O cofre tem sete trancas. Eu tenho seis chaves. Não pergunte.",
+				"Aventureiro não deposita. Aventureiro promete depositar."
+			]
+		}
+	},
+	"sacerdotisa": {
+		"nome": "Irmã Aurélia",
+		"oficio": "Guardiã da Capela da Alvorada",
+		"corpo": "dama",
+		"cabelo": "longa",
+		"escala": 1.02,
+		"cores": {
+			"cabelo": "#f0ead8"
+		},
+		"trajes": {
+			"roupa": "dama_azul",
+			"sapato": "dama",
+			"pele": "dama"
+		},
+		"espera": "parado",
+		"sem": [
+			"enfeite"
+		],
+		"falas": {
+			"sempre": [
+				"A luz entra por ali todo dia, sem cobrar nada. É mais do que se pode dizer do resto.",
+				"Acendo uma vela para cada um que sai pelo portão. Tenho gastado muita vela.",
+				"Sente-se. Os bancos são duros de propósito: ninguém dorme no sermão."
+			],
+			"noite": [
+				"Quando ele uiva, as velas se inclinam para o sul. Todas. Mesmo sem vento."
+			]
+		}
+	},
+	"alfaiate": {
+		"nome": "Mestre Fausto",
+		"oficio": "Alfaiate do Linha & Dedal",
+		"corpo": "rapaz",
+		"cabelo": "agil",
+		"escala": 0.97,
+		"cores": {
+			"cabelo": "#3a2a46",
+			"roupa": "#d9c2ea"
+		},
+		"trajes": {
+			"roupa": "armeiro",
+			"baixo": "vinho",
+			"sapato": "couro"
+		},
+		"espera": "bracos_cruzados",
+		"sem": [
+			"gola"
+		],
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Pare. Dê uma volta. Não. Mais devagar. Não. Está bem, respire.",
+				"O vermelho esconde sangue, o azul esconde medo. O marrom só esconde mau gosto.",
+				"Costurei a capa do capitão três vezes. A garra sempre pega no mesmo lugar."
+			]
+		}
+	},
+	"sargento": {
+		"nome": "Sargento Ilda",
+		"oficio": "Guarda de Firstia",
+		"corpo": "longa",
+		"cabelo": "agil",
+		"escala": 1.05,
+		"cores": {
+			"cabelo": "#7a2f26"
+		},
+		"trajes": {
+			"roupa": "guarda_longa",
+			"baixo": "guarda_longa",
+			"pele": "guarda_longa",
+			"sapato": "longa"
+		},
+		"espera": "bracos_cruzados",
+		"sem": [
+			"gola",
+			"enfeite"
+		],
+		"sorri": false,
+		"falas": {
+			"sempre": [
+				"Cama feita, lança limpa, bota fora da mesa. O resto a gente perdoa.",
+				"Recruta bom é o que volta. Recruta ótimo é o que volta e lava a caneca."
+			],
+			"noite": [
+				"Quem está dormindo está de folga. Quem está de folga está dormindo. Fale baixo."
+			]
+		}
+	},
+	"guarda_folga": {
+		"nome": "Odo",
+		"oficio": "Guarda de folga",
+		"corpo": "rapaz",
+		"cabelo": "rapaz",
+		"escala": 0.99,
+		"cores": {
+			"cabelo": "#6b5a3a"
+		},
+		"trajes": {
+			"roupa": "guarda",
+			"baixo": "cinza",
+			"sapato": "aco",
+			"pele": "manopla"
+		},
+		"espera": "sentado",
+		"sem": [
+			"gola"
+		],
+		"falas": {
+			"sempre": [
+				"Estou de folga. Se o muro cair, avise a Ilda.",
+				"Perdi o soldo nos dados. Ganhei a ronda do muro. Não sei qual dos dois dói mais."
+			]
+		}
+	},
+	"medico": {
+		"nome": "Doutor Bento",
+		"oficio": "Médico",
+		"corpo": "capuz",
+		"cabelo": "rapaz",
+		"escala": 0.99,
+		"cores": {
+			"cabelo": "#b9b4a8"
+		},
+		"trajes": {
+			"roupa": "anciao",
+			"baixo": "cinza",
+			"sapato": "couro"
+		},
+		"espera": "parado",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Dói quando faz assim? Então não faça assim. Próximo.",
+				"A Selene vende o que cura. Eu explico o que não devia ter sido mordido.",
+				"Pescoço coberto na mata. Não é moda, é estatística."
+			]
+		}
+	},
+	"relojoeiro": {
+		"nome": "Ezra",
+		"oficio": "Relojoeiro",
+		"corpo": "rapaz",
+		"cabelo": "agil",
+		"escala": 0.96,
+		"cores": {
+			"cabelo": "#8a8f98"
+		},
+		"trajes": {
+			"roupa": "armeiro",
+			"baixo": "marrom",
+			"sapato": "couro"
+		},
+		"espera": "consertando",
+		"sem": [
+			"gola"
+		],
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_curta.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Um segundo. Não, é sério, falta um segundo aqui.",
+				"Os antigos faziam relógios que não precisavam de corda. Eu tenho um. Não sei como funciona, então não mexo."
+			],
+			"noite": [
+				"Está ouvindo? Exato. Pararam todos."
+			]
+		}
+	},
+	"estudante": {
+		"nome": "Noa",
+		"oficio": "Estudante",
+		"corpo": "moca",
+		"cabelo": "criada",
+		"escala": 1.0,
+		"cores": {
+			"cabelo": "#503a68"
+		},
+		"trajes": {},
+		"espera": "sentado",
+		"sem": [
+			"gola"
+		],
+		"falas": {
+			"sempre": [
+				"Estou estudando. Esta é a minha cara de estudar.",
+				"Sabia que o trono de ossos é mais velho que a cidade? Está na página que eu ainda não li."
+			],
+			"noite": [
+				"Mais uma vela e eu termino. Foi o que eu disse há três velas."
+			]
+		}
+	},
+	"escriba": {
+		"nome": "Ivo",
+		"oficio": "Escriba de Firstia",
+		"corpo": "capuz",
+		"cabelo": "agil",
+		"escala": 0.98,
+		"cores": {
+			"cabelo": "#d9d6cc"
+		},
+		"trajes": {
+			"roupa": "mercador",
+			"baixo": "areia",
+			"sapato": "couro"
+		},
+		"espera": "sentado",
+		"acessorios": [
+			{
+				"modelo": "res://modelos/moradores/barba_longa.glb",
+				"osso": "J_Bip_C_Head",
+				"posicao": [
+					0,
+					0,
+					0
+				],
+				"giro": [
+					0,
+					0,
+					0
+				],
+				"escala": 1.0
+			}
+		],
+		"falas": {
+			"sempre": [
+				"Escrevo o que aconteceu. O que devia ter acontecido fica na prateleira de baixo.",
+				"Se for fazer algo memorável, faça devagar. Minha mão cansa."
+			]
+		}
+	},
+	"estalajadeira": {
+		"nome": "Petra",
+		"oficio": "Dona da Estalagem do Portão",
+		"corpo": "criada",
+		"cabelo": "longa",
+		"escala": 1.24,
+		"cores": {
+			"cabelo": "#3f2a20",
+			"roupa": "#cfe0c8"
+		},
+		"trajes": {
+			"roupa": "taverneira"
+		},
+		"espera": "parado",
+		"sem": [
+			"enfeite"
+		],
+		"falas": {
+			"sempre": [
+				"Estamos lotados. Sempre estamos lotados de promessas de pagamento. Para dormir, tente a Marla.",
+				"Ouço cada carroça que entra pelo portão. Falta uma, faz três semanas.",
+				"A escada está fechada: a Iris ocupa o andar de cima e a paciência do de baixo."
+			]
+		}
 	}
 }

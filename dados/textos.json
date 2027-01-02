@@ -22,7 +22,8 @@
 		"dormir_manha": "Dormir até de manhã",
 		"dormir_noite": "Dormir até anoitecer",
 		"devolver_pontos": "Esquecer habilidades e atributos e recuperar os pontos",
-		"entregar": "Entregar: %s"
+		"entregar": "Entregar: %s",
+		"aceitar": "Aceitar: %s"
 	},
 	"respostas": {
 		"comprou": "Feito. %s é sua.",
@@ -44,13 +45,51 @@
 	"interacao": {
 		"tecla": "E",
 		"falar": "Falar com %s",
-		"quadro": "Ler o quadro de missões",
-		"cama": "Dormir",
+		"ler": "Ler",
 		"bau": "Abrir o baú"
 	},
-	"quadro": {"nome": "Quadro de missões", "oficio": "Avisos da guarda de Firstia", "servico": "missoes"},
-	"cama": {"nome": "Cama da pousada", "oficio": "Lençol limpo", "servico": "pousada"},
-	"rastreador": {"andamento": "%s: %d de %d", "pronta": "Volte ao Capitão Aldric ou ao quadro da praça"},
+	"quadro": {"nome": "Quadro da praça", "oficio": "Avisos da guarda de Firstia", "rotulo": "Ler o quadro da praça", "altura": 2.0,
+		"texto": "AVISO: serviço de caça agora é com a Guilda dos Caçadores, no prédio de pedra ao norte da praça. Lá se aceita, lá se entrega, lá se recebe. Arrancar papel deste quadro não conta como aceitar."},
+	"cama": {"nome": "Cama da pousada", "rotulo": "Dormir", "altura": 0.9, "oficio": "Lençol limpo", "servico": "pousada"},
+	"guilda": {
+		"quadro": {"nome": "Quadro de missões", "oficio": "Guilda dos Caçadores", "rotulo": "Ler o quadro de missões", "altura": 1.75, "servico": "missoes"},
+		"boas_vindas": "Rosto novo, bota limpa. Você veio de longe ou ainda não saiu. Sou Mirena. Aqui a guilda manda gente para além da muralha atrás do que o nosso povo perdeu, e paga pelo que volta. Nome para o livro?",
+		"apresentar": "Meu nome é %s",
+		"apresentado": "%s. Escrito a tinta, então trate de merecer. A coluna ao lado é a data da volta: eu não gosto dela vazia. Tenho um serviço para começar.",
+		"so_apresentado": "Os papéis só valem para quem tem o nome no livro da guilda. A recepcionista atende no balcão, aqui ao lado.",
+		"oferta": "%s. %s\nPaga %d de experiência e %d de ouro.",
+		"aceita": "Carimbado. Volte aqui para receber."
+	},
+	"casas": {
+		"SalaoDaGuilda": {"nome": "Livro dos desbravadores", "oficio": "Aberto na página de ontem", "rotulo": "Ler o livro da guilda", "altura": 1.35, "texto": "Cada linha é alguém que saiu pelo portão. Nome, arma, o que foi buscar. Na última coluna, a data da volta. Há mais nomes que datas. Alguém passou os dedos tantas vezes pelas linhas vazias que o papel ficou liso."},
+		"Padaria": {"nome": "Receita pregada na mesa", "oficio": "Farinha até na letra", "rotulo": "Ler a receita", "altura": 0.95, "texto": "PÃO DA AURORA. Acordar antes do galo. Acordar o galo. Sovar até o braço reclamar, depois sovar o braço. Um pão por dia para a guarda do portão, sem cobrar: eles acham que é erro na conta. Não corrigir."},
+		"BancoDeFirstia": {"nome": "Livro-caixa", "oficio": "Casa da Moeda de Firstia", "rotulo": "Ler o livro-caixa", "altura": 0.95, "texto": "Entradas: taxas do portão, aluguel do moinho, uma moeda achada no sapato. Saídas: 'empréstimo ao senhor Orin, para recuperar uma carroça'. Ao lado, em vermelho: 'De novo?'"},
+		"Capela": {"nome": "Livro de orações", "oficio": "Gasto nas pontas", "rotulo": "Ler o livro", "altura": 1.3, "texto": "Que a alvorada encontre de pé quem a noite derrubou. Que o portão abra para quem volta. E que aquilo que uiva na mata, seja o que for, também encontre o seu descanso. A última frase foi escrita por outra mão."},
+		"CasaDoAlfaiate": {"nome": "Caderno de medidas", "oficio": "Linha & Dedal", "rotulo": "Ler as medidas", "altura": 0.95, "texto": "Capitão Aldric: ombro 52. Ano passado, 54. Não comentar. Brok: pediu avental 'que não pegue fogo'. Expliquei o que é pano. Selene: chapéu, aba larga, 'para não ver ninguém'."},
+		"QuartelDaGuarda": {"nome": "Escala da semana", "oficio": "Nove nomes, sete noites", "rotulo": "Ler a escala", "altura": 0.95, "texto": "Portão: Rudd e Hilde. Posto da mata: Tolen, Bram e Sefa. Ronda dos muros: quem perder nos dados. Embaixo, a letra do capitão: 'Ninguém passa da borda depois do pôr do sol. Quem ouvir o uivo anota a hora e entra.' Há onze horas anotadas."},
+		"Estalagem": {"nome": "Livro de hóspedes", "oficio": "Estalagem do Portão", "rotulo": "Ler os hóspedes", "altura": 1.1, "texto": "Iris, viajante: 'uma noite'. Iris, viajante: 'mais uma'. A mesma linha se repete por quatro páginas. Na coluna do motivo ela escreveu 'ensopado' e nem é o nosso."},
+		"CasaDoPortao": {"nome": "Carta sem selo", "oficio": "Em cima do móvel", "rotulo": "Ler a carta", "altura": 1.0, "texto": "'Mãe, o turno da noite paga dobrado. Comprei a cortina que a senhora queria. Se eu me atrasar, não me espere na janela: a guarda fica nervosa com vulto.' Assinado: Rudd."},
+		"CasaDoTanoeiro": {"nome": "Encomendas", "oficio": "Riscadas a carvão", "rotulo": "Ler as encomendas", "altura": 0.95, "texto": "Taberna: seis barris. Taberna: mais seis. Vinhateiros: dez, 'e que desta vez não cheirem a peixe'. Pescador: devolveu dez, 'cheiram a vinho'. Solução: trocar entre os dois e cobrar o frete."},
+		"CasaDoCorreio": {"nome": "Carta devolvida", "oficio": "Três carimbos, nenhum destino", "rotulo": "Ler a carta", "altura": 0.9, "texto": "'Ao irmão que foi para além da serra.' Carimbo: não encontrado. Carimbo: estrada fechada. Carimbo: a cidade não existe mais. A carteira guardou mesmo assim, na gaveta de cima, com as outras."},
+		"CasaDoMercador": {"nome": "Contrato", "oficio": "Selo de três cidades", "rotulo": "Ler o contrato", "altura": 0.9, "texto": "Dez sacos de sal, quatro de açafrão, uma carroça. O contrato tem uma cláusula para chuva, uma para ladrão e uma para goblin. A de goblin está sublinhada duas vezes, com data da semana passada."},
+		"CasaDoEscriba": {"nome": "Crônica da fronteira", "oficio": "Página ainda úmida", "rotulo": "Ler a crônica", "altura": 1.35, "texto": "'Nosso povo chegou ao Velho Continente com navios, livros e certezas. Dos navios sobrou um mastro na praça antiga. Dos livros, o que cabe nesta sala. Das certezas, nenhuma.' O resto da página espera por alguém que vá ver e volte para contar."},
+		"CasaDaCostureira": {"nome": "Bilhete no tecido", "oficio": "Preso com um alfinete", "rotulo": "Ler o bilhete", "altura": 0.95, "texto": "'Fausto só faz roupa para quem pode pagar. Eu faço para quem vai passar frio. Dividimos a linha, não a opinião.' Ao lado há sete casacos pequenos, todos do mesmo azul."},
+		"CasaDoMedico": {"nome": "Anotações do dia", "oficio": "Letra de médico", "rotulo": "Decifrar as anotações", "altura": 0.95, "texto": "Mordida de coelho: quatro. Mordida de coelho 'mas era só um coelhinho': três. Um guarda com insônia: receitei chá. O mesmo guarda disse que o uivo para quando ele fecha os olhos. Receitei companhia."},
+		"CasaDosEstudantes": {"nome": "Trabalho atrasado", "oficio": "Entregar ontem", "rotulo": "Ler o trabalho", "altura": 0.95, "texto": "'Por que os goblins trocam de rei, mas não de trono?' O texto para na segunda linha. Na margem: 'Ir até lá e perguntar?' Outra letra responde: 'Vai você.' Uma terceira: 'Aluguel vence sexta.'"},
+		"CasaDoTecelao": {"nome": "Trama inacabada", "oficio": "O desenho de um mapa", "rotulo": "Olhar a trama", "altura": 1.1, "texto": "De perto, as listras são caminhos: a muralha em creme, a mata em verde, uma linha vermelha que entra e não sai. A tecelã deixou a ponta solta de propósito. Diz que termina quando o marido voltar com o resto do desenho."},
+		"CelaDoSineiro": {"nome": "Sino rachado", "oficio": "Aposentado, como o dono", "rotulo": "Ler a inscrição", "altura": 0.9, "texto": "'Toquei na enchente, no incêndio e na noite do primeiro uivo.' Debaixo da rachadura alguém gravou com prego: 'Nessa noite toquei sozinho.'"},
+		"CasaDoCurtume": {"nome": "Tabela de preços", "oficio": "Cheira antes de se ler", "rotulo": "Ler a tabela", "altura": 1.0, "texto": "Couro de coelho: barato e fura. Couro de bruto: caro e fura quem tenta tirar. Pelo de lobo grande: 'pago o que pedir'. Ninguém nunca pediu. A tinta do recado já está desbotando."},
+		"CasaDoFerrador": {"nome": "Lista de cavalos", "oficio": "Ferraduras por fazer", "rotulo": "Ler a lista", "altura": 1.0, "texto": "Pardal: as quatro. Trovão: as quatro, e cuidado com a de trás. Cavalo da carroça do Orin: riscado. Embaixo: 'Voltou sozinho, sem a carroça, olhando para trás.'"},
+		"CasaDosVinhateiros": {"nome": "Etiqueta da safra", "oficio": "Colheita do ano do frio", "rotulo": "Ler a etiqueta", "altura": 1.1, "texto": "'Uva pouca, doce e colhida correndo.' As vinhas ficavam do lado de fora do muro. As garrafas desta prateleira são as últimas: abrem uma por casamento e uma por enterro. Este ano empataram."},
+		"CasaDoOleiro": {"nome": "Marca no barro", "oficio": "Ainda mole", "rotulo": "Olhar o vaso", "altura": 1.0, "texto": "No fundo de cada peça o oleiro risca o que ouviu no dia. 'Chuva.' 'Riso na praça.' 'Brok cantando.' No vaso do torno a palavra foi alisada com o polegar, mas ainda se lê: 'Uivo.'"},
+		"Armazem": {"nome": "Inventário", "oficio": "O que entrou, o que falta", "rotulo": "Ler o inventário", "altura": 1.05, "texto": "Trigo: dá até a primavera. Sal: dá até o outono. Mantimentos da carroça da mata: 'a caminho', escrito há três semanas. A palavra foi reforçada com tinta nova todo dia."},
+		"CasaDoPescador": {"nome": "Recado na mesa", "oficio": "Com escama e tudo", "rotulo": "Ler o recado", "altura": 0.95, "texto": "'O rio da mata dá o dobro do peixe. Também dá o dobro de olhos na margem. Fico com o lago.' A rede da parede tem um rasgo de três palmos. Nenhum peixe faz aquilo."},
+		"CasaDoJardineiro": {"nome": "Diário do canteiro", "oficio": "Terra entre as páginas", "rotulo": "Ler o diário", "altura": 1.0, "texto": "Dia 12: plantei. Dia 15: brotou. Dia 16: coelho. Dia 17: plantei dentro de casa. Dia 20: brotou. Dia 21: coelho. Ninguém sabe por onde ele entra."},
+		"CasaDoRelojoeiro": {"nome": "Relógio aberto", "oficio": "Parado numa hora só", "rotulo": "Olhar o relógio", "altura": 1.0, "texto": "Todos os relógios da sala marcam a mesma hora, menos este. Um bilhete explica: 'Parou no primeiro uivo. Troquei a mola, o eixo e o pêndulo. Volta a andar de dia.'"},
+		"CasaDaParteira": {"nome": "Caderno de nascimentos", "oficio": "Capa de pano azul", "rotulo": "Ler o caderno", "altura": 0.9, "texto": "Trezentos e doze nomes, e a hora em que cada um chorou pela primeira vez. Ao lado de alguns, uma folha seca: os que passaram do portão. Ela não escreve se voltaram. Só guarda a folha."},
+		"CasaDosLenhadores": {"nome": "Regras da casa", "oficio": "Entalhadas na mesa", "rotulo": "Ler as regras", "altura": 0.95, "texto": "1. Machado dorme pendurado. 2. Bota dorme fora. 3. Ninguém corta árvore com marca de garra. 4. Ninguém pergunta de quem é a garra."}
+	},
+	"rastreador": {"andamento": "%s: %d de %d", "pronta": "Volte à Guilda dos Caçadores", "guilda": "Guilda dos Caçadores", "apresentar": "Apresente-se na guilda, ao norte da praça", "aceitar": "Aceite o serviço na Guilda dos Caçadores"},
 	"avisos": {
 		"missao_pronta": "Missão cumprida",
 		"missao_concluida": "Missão concluída",
@@ -165,8 +204,9 @@
 			"energia": "Energia",
 			"velocidade": "Velocidade",
 			"folego": "Fôlego",
-			"defesa": "Armadura"
-		}
+			"defesa": "Defesa"
+		},
+		"dano_recebido": "Dano recebido"
 	},
 	"pausa": {
 		"titulo": "Pausa",
@@ -184,8 +224,30 @@
 		"sem_missao": "Nenhuma por enquanto",
 		"dia": "Dia %d",
 		"noite": ", noite",
-		"lista_controles": [["W A S D", "Andar"], ["Shift", "Correr"], ["Espaço", "Pular"], ["Ctrl", "Esquivar"], ["Clique", "Golpe; segure: pesado"], ["Botão direito", "Aparar"], ["Tab", "Travar a mira"], ["1 a 4", "Habilidades"], ["R", "Suprema"], ["Q", "Beber poção"], ["E", "Falar, abrir, ler"], ["K", "Árvore de habilidades"], ["I", "Inventário"], ["C", "Ficha do herói"], ["F4", "Arena de treino"]],
+		"lista_controles": [["W A S D", "Andar"], ["Shift", "Correr"], ["Espaço", "Pular"], ["Ctrl", "Esquivar"], ["Clique", "Golpe; segure: pesado"], ["Botão direito", "Aparar"], ["Tab", "Travar a mira"], ["1 a 4", "Habilidades"], ["R", "Suprema"], ["Q", "Beber poção"], ["E", "Falar, abrir, ler"], ["K", "Árvore de habilidades"], ["I", "Inventário"], ["C", "Ficha do herói"], ["M", "Mapa"], ["F4", "Arena de treino"]],
 		"teclas": [["W S", "escolhe"], ["E", "confirma"], ["Esc", "volta ao jogo"]]
+	},
+	"mapa": {
+		"continente": "Velho Continente",
+		"cidade": "Cidade %d",
+		"encoberto": "Ainda não visitado. O que vive ali, você só descobre indo.",
+		"encoberta_cidade": "Ainda não visitada.",
+		"voce": "Você está aqui",
+		"nivel": "Nível sugerido",
+		"nivel_valor": "%d a %d",
+		"liga": "Fica entre",
+		"dentro": "Fica em",
+		"perto": "Arredores de",
+		"caminhos": "Caminhos para",
+		"monstros": "Monstros",
+		"chefe": "Chefe de área",
+		"destino": "Destino da missão",
+		"missao": "Missão atual",
+		"entregar": "Entregar a missão",
+		"zona_encoberta": "Lugar sem registro",
+		"norte": "N",
+		"escala": "%d m",
+		"teclas": [["W A S D", "escolhe"], ["E", "chega perto"], ["Tab", "troca de mapa"], ["Roda", "aproxima"], ["Arrastar", "move"], ["M", "fecha"]]
 	},
 	"opcoes": {
 		"titulo": "Opções",
@@ -320,5 +382,34 @@
 		"pular": ["E", "segure para pular"],
 		"objetivo": "Novo objetivo",
 		"objetivo_texto": "Apresente-se na Guilda dos Caçadores"
+	},
+	"armaduras": {
+		"opcao": "Ver armaduras",
+		"titulo": "Quatro conjuntos, do mato ao torneio. Qual deles?",
+		"conjunto": "Conjunto do %s   defesa %d   nível %d",
+		"oferta": "%s   defesa %d",
+		"tem": "%s   na mochila",
+		"comprou": "Negócio fechado: %s. Está na mochila.",
+		"vestiu": "Negócio fechado: %s. Já está no corpo.",
+		"ja_tem": "Você já tem essa peça. Para trocar, abra a mochila.",
+		"nivel_baixo": "Ainda não. Peso errado no corpo errado mata mais que goblin.",
+		"defesa": "Defesa",
+		"valor": "Defesa %d",
+		"peso": "Velocidade -%d%%",
+		"igual": "igual à atual",
+		"em_uso": "Em uso",
+		"esconder_elmo": "Esconder",
+		"mostrar_elmo": "Mostrar",
+		"lugares": {
+			"cabeca": "Cabeça",
+			"tronco": "Tronco",
+			"bracos": "Braços",
+			"pernas": "Pernas"
+		},
+		"vazio": "Nada vestido aqui. O armeiro de Firstia vende armaduras.",
+		"teclas": [
+			["Enter", "veste ou tira"],
+			["H", "mostra ou esconde o elmo"]
+		]
 	}
 }

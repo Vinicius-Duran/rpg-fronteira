@@ -114,6 +114,7 @@ var suprema_equipada: Habilidade = null
 var _habilidades_criadas: Dictionary = {} # por id
 ## Mudados por habilidades enquanto duram (Segunda Marcha).
 var fator_velocidade: float = 1.0
+var _armaduras_no_corpo: Dictionary = {}
 var fator_dano: float = 1.0
 
 var _anexo_mao: BoneAttachment3D
@@ -207,6 +208,7 @@ func _ready() -> void:
 	add_child(_contador)
 	AparenciaHeroi.vestir(_visual, Jogo.partida.personagem)
 	_pivot.position.y *= AparenciaHeroi.altura(Jogo.partida.personagem)
+	vestir_armaduras()
 	reequipar()
 	_escala_corpo = _esqueleto.scale
 	interpolar(self)
@@ -472,6 +474,10 @@ func _direcao_entrada() -> Vector3:
 	var entrada := Input.get_vector("esquerda", "direita", "frente", "tras")
 	return (Basis(Vector3.UP, _pivot.rotation.y) * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 
+## O que a classe, o peso da armadura e as habilidades fazem com a velocidade. Todo jeito de andar passa por aqui.
+func _fator_do_passo() -> float:
+	return fator_velocidade * float(_atributos.velocidade) * Armadura.velocidade(Jogo.partida.armaduras)
+
 func _mover(delta: float) -> void:
 	var direcao := _direcao_entrada()
 	var controle := fator_velocidade * (1.0 if is_on_floor() else CONTROLE_NO_AR)
@@ -484,9 +490,10 @@ func _mover(delta: float) -> void:
 		return
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
 	var velocidade := VELOCIDADE_CORRER if correndo else VELOCIDADE_ANDAR
+	velocidade *= _fator_do_passo()
 	# Mudar de sentido freia com tudo antes de ganhar velocidade de novo.
 	var taxa := FREIO if velocity.dot(direcao) < 0.0 else ACELERACAO
-	_aproximar_velocidade(direcao * velocidade * fator_velocidade * float(_atributos.velocidade), taxa * controle * delta)
+	_aproximar_velocidade(direcao * velocidade, taxa * controle * delta)
 	# Sem use_model_front: heroi.glb (VRM/glTF) olha para -Z local, não +Z (medido pelos ossos —
 	# ver code review ciclo 2, achado 1). Com use_model_front=true, o código antigo alinhava o +Z
 	# do modelo à direção de movimento e o personagem corria de costas.
@@ -928,7 +935,7 @@ func _andar_mirando(delta: float) -> void:
 	if not is_on_floor():
 		return
 	var direcao := _direcao_entrada()
-	_aproximar_velocidade(direcao * VELOCIDADE_ANDAR * float(_regras.anda) * float(_atributos.velocidade) * fator_velocidade, (ACELERACAO if direcao != Vector3.ZERO else FREIO) * delta)
+	_aproximar_velocidade(direcao * VELOCIDADE_ANDAR * float(_regras.anda) * _fator_do_passo(), (ACELERACAO if direcao != Vector3.ZERO else FREIO) * delta)
 	var local := _frente_golpe.inverse() * _no_plano(velocity)
 	if local.length() < 0.4:
 		_arco().rumo_das_pernas = 0.0
@@ -1264,7 +1271,7 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 	_encerrar_golpe()
 	_combo = 0
 	_contador.zerar()
-	vida = maxi(vida - maxi(roundi(dano / float(_atributos.defesa)), mini(dano, 1)), 0)
+	vida = maxi(vida - Armadura.reduzir(dano, Jogo.partida.armaduras, Jogo.partida.atributos().defesa), 0)
 	_tremor = 1.5
 	vida_mudou.emit(vida, vida_maxima)
 	if vida == 0:
@@ -1321,6 +1328,12 @@ func _sincronizar_com_partida() -> void:
 	var itens: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_ITENS))
 	dano_base = partida.inventario.dano_da_espada(itens)
 	_armar(Personagem.arma(partida.personagem), partida.inventario.espada)
+	if is_node_ready() and _armaduras_no_corpo != partida.armaduras:
+		vestir_armaduras()
+
+func vestir_armaduras() -> void:
+	_armaduras_no_corpo = Jogo.partida.armaduras.duplicate()
+	Armadura.vestir(_visual, Jogo.partida.personagem, _armaduras_no_corpo)
 
 ## Reserva e recuperação crescem juntas: encher do zero leva o mesmo tempo em toda classe.
 static func _dimensionar(recurso: Recurso, base: Vector2, fator: float) -> void:

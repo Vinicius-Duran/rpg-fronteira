@@ -12,9 +12,17 @@ var pausa_o_mundo: bool = true
 var _huds: Array[Node] = [] # os que esta tela escondeu: na cena de chefe ele já estava escondido
 
 
+## Na arena de treino não há mapa: o lugar não fica no continente e a partida é emprestada.
+static func pode_abrir(caminho: String) -> bool:
+	return not caminho.ends_with("/mapa.tscn") or (Engine.get_main_loop() as SceneTree).get_first_node_in_group("arena") == null
+
+
 ## Nada abre por cima de outra tela.
 static func abrir_cena(caminho: String) -> Tela:
 	if Jogo.tela_aberta:
+		return null
+	if not pode_abrir(caminho):
+		som("menu_erro")
 		return null
 	var tela: Tela = load(caminho).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(tela)
@@ -62,6 +70,9 @@ static func som(nome: String) -> void:
 
 ## Fecha esta e abre outra no lugar.
 func trocar_por(caminho: String) -> void:
+	if not pode_abrir(caminho):
+		som("menu_erro")
+		return
 	fechar()
 	Tela.abrir_cena(caminho)
 

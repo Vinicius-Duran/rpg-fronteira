@@ -42,7 +42,13 @@ func _ready() -> void:
 	if _quem is Morador:
 		if _jogador:
 			_quem.comecar_conversa(_jogador)
-		_inicio(_quem.proxima_fala())
+		if _quem.dados.get("servico", "") == "missoes" and Jogo.partida.etapa_da_missao() == "apresentar":
+			_apresentar()
+		else:
+			_inicio(_quem.proxima_fala())
+	elif _quem.dados.has("texto"):
+		falar(_quem.dados.texto)
+		_mostrar([[TEXTOS.conversa.sair, fechar]])
 	else:
 		_abrir_servico()
 	# Quem fala pode sumir junto com a cena (troca para a arena): a tela não pode ficar presa.
@@ -216,7 +222,9 @@ func _abrir_servico() -> void:
 func _listar(foco: int = 0) -> void:
 	var lista: Array = []
 	match String(_quem.dados.servico):
-		"espadas": lista = _ofertas_espadas()
+		"espadas":
+			lista = _ofertas_espadas()
+			lista.append([TEXTOS.armaduras.opcao, _mostrar_conjuntos])
 		"pocoes": lista = _ofertas_pocoes()
 		"forja": lista = _ofertas_forja()
 		"pousada": lista = _ofertas_pousada()
@@ -252,6 +260,43 @@ func _ofertas_espadas() -> Array:
 		var texto: String = TEXTOS.ofertas.dano % [nome, Loja.ITENS.espadas[i].dano]
 		lista.append([texto, _comprar.bind(id, nome), Loja.preco(id)])
 	return lista
+
+
+func _mostrar_conjuntos(foco: int = 0) -> void:
+	falar(TEXTOS.armaduras.titulo)
+	var lista: Array = []
+	for conjunto: String in Armadura.DADOS.conjuntos:
+		var dados: Dictionary = Armadura.DADOS.conjuntos[conjunto]
+		var defesa := 0
+		for lugar in Armadura.LUGARES:
+			defesa += int(Armadura.peca("%s_%s" % [conjunto, lugar]).defesa)
+		lista.append([TEXTOS.armaduras.conjunto % [dados.nome, defesa, int(dados.nivel)], _mostrar_pecas.bind(conjunto)])
+	lista.append([TEXTOS.conversa.voltar, _abrir_servico])
+	_mostrar(lista, foco)
+
+
+func _mostrar_pecas(conjunto: String, foco: int = 0) -> void:
+	var lista: Array = []
+	for lugar in Armadura.LUGARES:
+		var id := "%s_%s" % [conjunto, lugar]
+		var peca := Armadura.peca(id)
+		if Armadura.tem(id):
+			lista.append([TEXTOS.armaduras.tem % peca.nome, _comprar_peca.bind(id, lista.size())])
+		else:
+			lista.append([TEXTOS.armaduras.oferta % [peca.nome, int(peca.defesa)], _comprar_peca.bind(id, lista.size()), int(peca.preco)])
+	lista.append([TEXTOS.conversa.voltar, _mostrar_conjuntos.bind(Armadura.DADOS.conjuntos.keys().find(conjunto))])
+	_mostrar(lista, foco)
+
+
+func _comprar_peca(id: String, linha: int) -> void:
+	var recusa := Armadura.motivo_compra(id)
+	var peca := Armadura.peca(id)
+	if Armadura.comprar(id):
+		falar(TEXTOS.armaduras["vestiu" if Jogo.partida.armaduras[peca.lugar] == id else "comprou"] % peca.nome)
+	else:
+		som("menu_erro")
+		falar(TEXTOS.armaduras.get(recusa, TEXTOS.respostas.get(recusa, "")))
+	_mostrar_pecas(peca.conjunto, linha)
 
 
 func _ofertas_pocoes() -> Array:
@@ -308,21 +353,38 @@ func _dormir(periodo: String) -> void:
 	passo.tween_callback(fechar)
 
 
+## Primeira conversa na guilda: o herói diz quem é, entra no livro e já ouve a primeira missão.
+func _apresentar() -> void:
+	falar(TEXTOS.guilda.boas_vindas)
+	_mostrar([[TEXTOS.guilda.apresentar % Jogo.partida.personagem.nome, func() -> void:
+		QuadroMissoes.combinar("falou", "guilda")
+		Som.tocar("missao_cumprida")
+		falar(TEXTOS.guilda.apresentado % Jogo.partida.personagem.nome)
+		_listar()], [TEXTOS.conversa.sair, fechar]])
+
+
 func _situacao_da_missao() -> String:
 	var partida := Jogo.partida
 	var missao := partida.missoes.atual()
-	if missao.is_empty():
-		return TEXTOS.respostas.sem_missoes
-	if partida.missoes.pronta(partida.feitos):
-		return TEXTOS.respostas.missao_pronta
+	match partida.etapa_da_missao():
+		"fim": return TEXTOS.respostas.sem_missoes
+		"apresentar": return TEXTOS.guilda.so_apresentado
+		"aceitar": return TEXTOS.guilda.oferta % [missao.nome, missao.pedido, missao.xp, missao.ouro]
+		"pronta": return TEXTOS.respostas.missao_pronta
 	return TEXTOS.respostas.missao_andamento % [missao.pedido, missao.objetivo, partida.missoes.progresso(partida.feitos), missao.quantidade]
 
 
 func _ofertas_missoes() -> Array:
-	var partida := Jogo.partida
-	if not partida.missoes.pronta(partida.feitos):
+	var missao := Jogo.partida.missoes.atual()
+	var etapa := Jogo.partida.etapa_da_missao()
+	if etapa == "aceitar":
+		return [[TEXTOS.ofertas.aceitar % missao.nome, func() -> void:
+			QuadroMissoes.combinar("aceitou", missao.id)
+			falar(TEXTOS.guilda.aceita + "\n" + _situacao_da_missao())
+			_listar()]]
+	if etapa != "pronta":
 		return []
-	return [[TEXTOS.ofertas.entregar % partida.missoes.atual().nome, func() -> void:
+	return [[TEXTOS.ofertas.entregar % missao.nome, func() -> void:
 		var feita := QuadroMissoes.entregar()
 		falar(TEXTOS.respostas.missao_entregue % [feita.nome, feita.xp, feita.ouro] + "\n" + _situacao_da_missao())
 		_listar()]]
