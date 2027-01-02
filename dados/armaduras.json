@@ -1,0 +1,221 @@
+{
+	"base_da_defesa": 100,
+	"cobre": {
+		"cabeca": {},
+		"tronco": {
+			"J_Bip_C_Hips": [0, 1],
+			"J_Bip_C_Spine": [0, 1],
+			"J_Bip_C_Chest": [0, 1],
+			"J_Bip_C_UpperChest": [0, 1],
+			"J_Bip_C_Neck": [0, 0.45],
+			"J_Bip_*_Shoulder": [0, 1],
+			"J_Bip_*_UpperArm": [0, 0.48]
+		},
+		"bracos": {
+			"J_Bip_*_UpperArm": [0.45, 1],
+			"J_Bip_*_LowerArm": [0, 1],
+			"J_Bip_*_Hand": [0, 1]
+		},
+		"pernas": {
+			"J_Bip_C_Hips": [0, 1],
+			"J_Bip_*_UpperLeg": [0, 1],
+			"J_Bip_*_LowerLeg": [0, 1],
+			"J_Bip_*_Foot": [0, 1],
+			"J_Bip_*_ToeBase": [0, 1]
+		}
+	},
+	"conjuntos": {
+		"couro": {
+			"nome": "Batedor",
+			"nivel": 1,
+			"elmo": {
+				"abre": 50,
+				"testa": 0.16
+			},
+			"some": {
+				"cabeca": ["orelhas", "chifres", "barba"]
+			}
+		},
+		"manto": {
+			"nome": "Arcanista",
+			"nivel": 3,
+			"elmo": {
+				"abre": 52,
+				"testa": 0.17
+			},
+			"some": {
+				"cabeca": ["orelhas", "chifres", "barba"],
+				"tronco": ["cauda"]
+			}
+		},
+		"malha": {
+			"nome": "Guarda",
+			"nivel": 4,
+			"elmo": {
+				"abre": 50,
+				"testa": 0.13
+			},
+			"some": {
+				"cabeca": ["orelhas", "chifres"]
+			}
+		},
+		"placas": {
+			"nome": "Cavaleiro",
+			"nivel": 7,
+			"elmo": {
+				"abre": 75,
+				"testa": -9
+			},
+			"some": {
+				"cabeca": ["orelhas", "chifres", "barba"],
+				"tronco": ["cauda"]
+			}
+		}
+	},
+	"pecas": {
+		"couro_cabeca": {
+			"conjunto": "couro",
+			"lugar": "cabeca",
+			"nome": "Capuz do Batedor",
+			"texto": "Aba curta e uma pena de gavião. A pena não serve para nada, e ninguém tira.",
+			"defesa": 2,
+			"peso": 0,
+			"preco": 12
+		},
+		"couro_tronco": {
+			"conjunto": "couro",
+			"lugar": "tronco",
+			"nome": "Gibão do Batedor",
+			"texto": "Couro fervido, gola de pelo e bolsos que fecham de verdade.",
+			"defesa": 5,
+			"peso": 0,
+			"preco": 24
+		},
+		"couro_bracos": {
+			"conjunto": "couro",
+			"lugar": "bracos",
+			"nome": "Braçadeiras do Batedor",
+			"texto": "Tiras cruzadas até o cotovelo. O arco agradece.",
+			"defesa": 2,
+			"peso": 0,
+			"preco": 8
+		},
+		"couro_pernas": {
+			"conjunto": "couro",
+			"lugar": "pernas",
+			"nome": "Botas do Batedor",
+			"texto": "Cano dobrado no joelho e sola que não range na trilha.",
+			"defesa": 3,
+			"peso": 0,
+			"preco": 16
+		},
+		"manto_cabeca": {
+			"conjunto": "manto",
+			"lugar": "cabeca",
+			"nome": "Capuz do Arcanista",
+			"texto": "Uma gema na testa e sombra nos olhos. Metade do respeito vem da sombra.",
+			"defesa": 3,
+			"peso": 0,
+			"preco": 30
+		},
+		"manto_tronco": {
+			"conjunto": "manto",
+			"lugar": "tronco",
+			"nome": "Manto do Arcanista",
+			"texto": "Pano grosso bordado a ouro, com pala dupla nos ombros.",
+			"defesa": 7,
+			"peso": 0,
+			"preco": 55
+		},
+		"manto_bracos": {
+			"conjunto": "manto",
+			"lugar": "bracos",
+			"nome": "Mangas do Arcanista",
+			"texto": "Largas o bastante para esconder o gesto antes do golpe.",
+			"defesa": 3,
+			"peso": 0,
+			"preco": 20
+		},
+		"manto_pernas": {
+			"conjunto": "manto",
+			"lugar": "pernas",
+			"nome": "Botas do Arcanista",
+			"texto": "Couro claro. Andar limpo na lama também é magia.",
+			"defesa": 5,
+			"peso": 0,
+			"preco": 35
+		},
+		"malha_cabeca": {
+			"conjunto": "malha",
+			"lugar": "cabeca",
+			"nome": "Elmo do Guarda",
+			"texto": "Aço em cima, anéis até os ombros. O nasal já salvou muito nariz.",
+			"defesa": 6,
+			"peso": 1,
+			"preco": 45
+		},
+		"malha_tronco": {
+			"conjunto": "malha",
+			"lugar": "tronco",
+			"nome": "Cota do Guarda",
+			"texto": "Milhares de anéis sob o azul da guarda de Firstia.",
+			"defesa": 12,
+			"peso": 2,
+			"preco": 85
+		},
+		"malha_bracos": {
+			"conjunto": "malha",
+			"lugar": "bracos",
+			"nome": "Manoplas do Guarda",
+			"texto": "Talas de aço sobre o couro. Dobram só para o lado certo.",
+			"defesa": 4,
+			"peso": 1,
+			"preco": 30
+		},
+		"malha_pernas": {
+			"conjunto": "malha",
+			"lugar": "pernas",
+			"nome": "Grevas do Guarda",
+			"texto": "Aço na frente, couro atrás: a guarda não pretende fugir.",
+			"defesa": 8,
+			"peso": 1,
+			"preco": 60
+		},
+		"placas_cabeca": {
+			"conjunto": "placas",
+			"lugar": "cabeca",
+			"nome": "Elmo do Cavaleiro",
+			"texto": "Asas, crista e uma fresta. Entra pouca luz e menos ainda lâmina.",
+			"defesa": 10,
+			"peso": 2,
+			"preco": 85
+		},
+		"placas_tronco": {
+			"conjunto": "placas",
+			"lugar": "tronco",
+			"nome": "Couraça do Cavaleiro",
+			"texto": "Aço polido com flores de ouro, e a capa de quem quer ser visto.",
+			"defesa": 20,
+			"peso": 4,
+			"preco": 165
+		},
+		"placas_bracos": {
+			"conjunto": "placas",
+			"lugar": "bracos",
+			"nome": "Manoplas do Cavaleiro",
+			"texto": "Cada dedo tem a própria armadura.",
+			"defesa": 8,
+			"peso": 1,
+			"preco": 55
+		},
+		"placas_pernas": {
+			"conjunto": "placas",
+			"lugar": "pernas",
+			"nome": "Grevas do Cavaleiro",
+			"texto": "Do quadril à ponta do pé. O chão sente a diferença.",
+			"defesa": 12,
+			"peso": 3,
+			"preco": 115
+		}
+	}
+}

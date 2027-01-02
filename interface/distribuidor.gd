@@ -9,7 +9,7 @@ signal mudou(pontos: Dictionary)
 const LARGURA_VALORES := 440.0
 const CORES := {"vida": "vida", "energia": "energia", "folego": "folego"} # as outras usam a do holograma
 const INTEIROS := ["vida", "energia", "folego"]
-const PORCENTO := ["habilidade", "velocidade", "sorte"]
+const PORCENTO := ["habilidade", "velocidade", "sorte", "defesa"]
 const RESERVA := 100.0 # energia e fôlego do herói antes dos atributos, como em atores/jogador.gd
 
 ## Falso esconde a coluna da direita, para quem já mostra os valores em outro lugar.
@@ -102,9 +102,9 @@ static func valores(partida: Partida, pontos: Dictionary) -> Dictionary:
 		"folego": roundf(RESERVA * float(a.folego)),
 		"dano": Combate.dano(partida.inventario.dano_da_espada(Loja.ITENS), nivel, 1.0) * float(a.dano),
 		"habilidade": 100.0 * float(a.habilidade),
-		"velocidade": 100.0 * float(a.velocidade),
+		"velocidade": 100.0 * float(a.velocidade) * Armadura.velocidade(partida.armaduras),
 		"sorte": 100.0 * float(a.sorte),
-		"defesa": 100.0 * (float(a.defesa) - 1.0),
+		"defesa": 100.0 * Armadura.recebido(partida.armaduras, float(a.defesa)),
 	}
 
 
@@ -208,7 +208,7 @@ func _montar_valores() -> void:
 		_coluna_de_valor(Tela.rotulo(grade, titulo, "Rotulo"), titulo == "")
 	_titulos.assign(grade.get_children().slice(2))
 	for chave: String in _textos.valores:
-		var linha: Array[Label] = [Tela.rotulo(grade, _textos.valores[chave], "Fraco")]
+		var linha: Array[Label] = [Tela.rotulo(grade, _textos.dano_recebido if chave == "defesa" else _textos.valores[chave], "Fraco")]
 		for tipo: String in ["Numero", "Subtitulo", "Ouro"]:
 			linha.append(Tela.rotulo(grade, "", tipo))
 		linha[2].add_theme_color_override("font_color", get_theme_color("ouro", "Cores"))
