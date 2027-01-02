@@ -597,30 +597,47 @@ func test_adorno_corta_o_cabelo_e_sai_com_o_elmo() -> bool:
 	return ok
 
 
-## Em cada quadro das corridas, os joelhos ficam do lado de dentro do pano da frente e do de trás.
+## Em toda animação do herói, o pano onde está o joelho subiu pelo menos o que a coxa subiu, na frente e atrás,
+## mesmo com a perna cruzada para o outro lado, e a barra do manto não entra no chão.
 func test_perna_nao_atravessa_o_pano() -> bool:
 	await _arvore().process_frame
-	var heroi := TelaInventario.heroi_de_vitrine(AparenciaHeroi.completa(_pessoa("andarilho")).merged(_pessoa("andarilho")), 1)
+	var p := _pessoa("andarilho")
+	p.aparencia.merge({"cima": "manto"}, true)
+	var heroi := TelaInventario.heroi_de_vitrine(AparenciaHeroi.completa(p).merged(p), 1)
 	_arvore().root.add_child(heroi)
 	var e := _esqueleto(heroi)
 	var tocador: AnimationPlayer = heroi.find_children("*", "AnimationPlayer", false, false)[0]
-	var pior := INF
+	var manto: Array = e.find_children("cima_manto*", "MeshInstance3D", false, false)
+	var canela: float = e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin.y
+	var desce: float = canela - manto.reduce(func(menor: float, m: MeshInstance3D) -> float: return minf(menor, m.mesh.get_aabb().position.y), INF)
+	var falta := 0.0
+	var chao := INF
 	var quadros := 0
-	for anim: String in ["Sword_Idle", "Walk", "Jog_Fwd", "Sprint", "Sword_Attack"]:
+	for anim in tocador.get_animation_list():
 		tocador.play(anim)
 		for i in 12:
 			tocador.seek(tocador.get_animation(anim).length * i / 12.0, true)
 			e.advance(0.1)
 			await e.skeleton_updated
+			var quadril := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips")).affine_inverse()
+			var ponto := func(nome: String) -> Vector3: return quadril * e.get_bone_global_pose(e.find_bone("J_Bip_" + nome)).origin
 			for lado in ["L", "R"]:
-				var pano := e.get_bone_global_pose(e.find_bone("J_Bip_%s_PanoAtras" % lado)).basis
-				var coxa := e.get_bone_global_pose(e.find_bone("J_Bip_%s_LowerLeg" % lado)).origin - e.get_bone_global_pose(e.find_bone("J_Bip_%s_UpperLeg" % lado)).origin
-				pior = minf(pior, -(pano.inverse() * coxa).normalized().z)
+				var joelho: Vector3 = ponto.call(lado + "_LowerLeg")
+				var coxa: Vector3 = joelho - ponto.call(lado + "_UpperLeg")
+				var esquerda := smoothstep(0.085, -0.085, joelho.x) # a mistura dos dois lados em trajes.py
+				for parte: String in Panos.SENTIDOS:
+					var s: float = Panos.SENTIDOS[parte]
+					var pano: Vector3 = (ponto.call("R_%s2" % parte) - ponto.call("R_UpperLeg")).lerp(ponto.call("L_%s2" % parte) - ponto.call("L_UpperLeg"), esquerda)
+					var subiu: float = atan2(coxa.z * s, -coxa.y) - Panos.ABERTA[parte]
+					if subiu > 0.0 and absf(coxa.z) > 0.05:
+						falta = maxf(falta, minf(subiu, Panos.LIMITE) - atan2(pano.z * s, -pano.y))
+					var dobra := e.get_bone_global_pose(e.find_bone("J_Bip_%s_%s2" % [lado, parte]))
+					chao = minf(chao, (dobra * Vector3(0, -desce, 0)).y)
 			quadros += 1
 			await _arvore().process_frame # sai de dentro do sinal do esqueleto antes de soltá-lo
 	heroi.free()
-	print("joelho contra o pano de trás: ", pior, " em ", quadros)
-	return quadros == 60 and pior > -0.05
+	print("perna além do pano: ", falta, " rad; barra: ", chao, " em ", quadros, " quadros")
+	return manto.size() > 0 and quadros >= 150 and falta < 0.25 and chao > -0.12
 
 
 ## Com o tronco e as pernas cobertos não sobra saia, e o elmo esconde o adorno; tirar devolve tudo.

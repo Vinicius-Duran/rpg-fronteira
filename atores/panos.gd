@@ -5,27 +5,40 @@ extends SkeletonModifier3D
 ## devagar. Com o peso direto nas pernas, a que fica para trás atravessava o que a outra puxava.
 
 const VOLTA := 9.0 # por segundo: quanto da queda o pano faz
-const LIMITE := 1.9
+const LIMITE := 2.5
 const SENTIDOS := {"PanoFrente": -1.0, "PanoAtras": 1.0} # a frente do modelo é -Z
 ## A saia já nasce aberta à frente da coxa: sem descontar isso, o joelho alto jogava o pano por cima do cinto.
 const ABERTA := {"PanoFrente": 0.25, "PanoAtras": 0.0}
+const FOLGA := 0.08 # a barra é mais rodada que o osso
 const LADOS := {"L": -1.0, "R": 1.0}
 
 var _angulos: Dictionary = {} # "L_PanoAtras": coxa e canela, em radianos
+var _barra := -1.0 # quanto a peça mais comprida desce do joelho
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	var e := get_skeleton()
 	if e.find_bone("J_Bip_L_PanoAtras") < 0:
 		return
-	var quadril := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips")).affine_inverse()
+	if _barra < 0.0:
+		_barra = 0.05
+		for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", false, false):
+			if String(m.name).get_slice("_", 0) in ["cima", "extra"]:
+				_barra = maxf(_barra, e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin.y - m.mesh.get_aabb().position.y)
+	var bacia := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips"))
+	var quadril := bacia.affine_inverse()
 	var abertura := {}
 	var alvos := {}
+	var cruza := {} # quanto o joelho e o pé passam para o lado da outra perna
+	var coxas := {}
 	for lado: String in LADOS:
 		var pontos := ["UpperLeg", "LowerLeg", "Foot"].map(func(nome: String) -> Vector3:
 			return quadril * e.get_bone_global_pose(e.find_bone("J_Bip_%s_%s" % [lado, nome])).origin)
 		var coxa: Vector3 = pontos[1] - pontos[0]
+		coxas[lado] = coxa.length()
 		abertura[lado] = clampf(atan2(coxa.x * LADOS[lado], Vector2(coxa.y, coxa.z).length()), 0.0, 0.9)
+		var largura := absf(pontos[0].x)
+		cruza[lado] = Vector2(smoothstep(largura, 0.0, pontos[1].x * LADOS[lado]), smoothstep(largura, 0.0, pontos[2].x * LADOS[lado]))
 		for parte: String in SENTIDOS:
 			var s: float = SENTIDOS[parte]
 			var cima := clampf(atan2(coxa.z * s, -coxa.y) - ABERTA[parte], 0.0, LIMITE)
@@ -33,12 +46,42 @@ func _process_modification_with_delta(delta: float) -> void:
 			var canela: Vector3 = pontos[2] - dobra
 			alvos["%s_%s" % [lado, parte]] = Vector2(cima, clampf(atan2(canela.z * s, -canela.y), 0.0, LIMITE))
 	for nome: String in alvos:
-		var outro: Vector2 = alvos[("R" if nome[0] == "L" else "L") + nome.substr(1)]
-		var alvo: Vector2 = alvos[nome].max(outro * 0.5) # o pano é um só: um lado puxa o outro
+		var lado := nome[0]
+		var vizinho := "R" if lado == "L" else "L"
+		# O pano é um só: um lado puxa o outro pela metade, e por inteiro quando a perna cruza para lá.
+		var alvo: Vector2 = alvos[nome].max(alvos[vizinho + nome.substr(1)] * (Vector2.ONE + cruza[vizinho]) * 0.5)
 		alvo = alvo.max((_angulos.get(nome, alvo) as Vector2).lerp(alvo, 1.0 - exp(-VOLTA * delta)))
-		_angulos[nome] = alvo
 		var s: float = SENTIDOS[nome.substr(2)]
-		e.set_bone_pose_rotation(e.find_bone("J_Bip_" + nome), Quaternion(Vector3.BACK, abertura[nome[0]] * LADOS[nome[0]]) * Quaternion(Vector3.RIGHT, -alvo.x * s))
-		e.set_bone_pose_rotation(e.find_bone("J_Bip_%s2" % nome), Quaternion(Vector3.RIGHT, (alvo.x - alvo.y) * s))
+		var raiz := e.get_bone_global_pose(e.find_bone("J_Bip_%s_UpperLeg" % lado)).origin
+		alvo.x = _acima_do_chao(alvo.x, raiz.y, coxas[lado], bacia, abertura[lado] * LADOS[lado], s)
+		var joelho: Vector3 = raiz + bacia.basis * _rumo(alvo.x, abertura[lado] * LADOS[lado], s) * coxas[lado]
+		alvo.y = _acima_do_chao(alvo.y, joelho.y - FOLGA, _barra, bacia, abertura[lado] * LADOS[lado], s)
+		_angulos[nome] = alvo
+		e.set_bone_pose_rotation(e.find_bone("J_Bip_" + nome), Quaternion(Vector3.RIGHT, -alvo.x * s) * Quaternion(Vector3.BACK, abertura[lado] * LADOS[lado]))
+		# A dobra gira no eixo do quadril, não no do pano já aberto para o lado.
+		var aberto := Quaternion(Vector3.BACK, abertura[lado] * LADOS[lado])
+		e.set_bone_pose_rotation(e.find_bone("J_Bip_%s2" % nome), aberto.inverse() * Quaternion(Vector3.RIGHT, (alvo.x - alvo.y) * s) * aberto)
 	if e.find_bone("Cauda") >= 0: # a cauda sai por fora da capa e sobe com ela
 		e.set_bone_pose_rotation(e.find_bone("Cauda"), Quaternion(Vector3.RIGHT, -0.9 * maxf(_angulos.L_PanoAtras.x, _angulos.R_PanoAtras.x)))
+
+
+## Para onde aponta, no quadril, um pano caído que subiu `cima` e abriu `lado`.
+static func _rumo(cima: float, lado: float, s: float) -> Vector3:
+	return Vector3(sin(lado), -cos(lado) * cos(cima), cos(lado) * sin(cima) * s)
+
+
+## O ângulo mais perto de `cima` que deixa a ponta do pano no chão (y = 0 do esqueleto), se ela passaria dele.
+static func _acima_do_chao(cima: float, altura: float, comprimento: float, bacia: Transform3D, lado: float, s: float) -> float:
+	var alto := bacia.basis.inverse() * Vector3.UP
+	var giro := atan2(alto.y, alto.z * s)
+	var falta := (-altura / comprimento - alto.x * sin(lado)) / (cos(lado) * Vector2(alto.y, alto.z).length())
+	var volta := wrapf(cima - giro, -PI / 2.0, 1.5 * PI)
+	if sin(volta) >= falta:
+		return cima
+	var certo := asin(clampf(falta, -1.0, 1.0))
+	if volta < PI / 2.0:
+		return clampf(cima - volta + certo, cima, LIMITE)
+	# Passou do alto: ou ele desce (deitado, subir mais é entrar no chão) ou dá a volta. Vale o que ficar mais alto.
+	var desce := maxf(cima - volta + PI - certo, 0.0)
+	var sobe := clampf(cima - volta + TAU + certo, cima, LIMITE)
+	return desce if sin(desce - giro) >= minf(sin(sobe - giro), falta) - 0.001 else sobe
