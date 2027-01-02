@@ -101,7 +101,8 @@ static func montar_palco(heroi: Node3D) -> SubViewport:
 	palco.add_child(heroi)
 	var camera := Camera3D.new()
 	camera.fov = 26.0
-	camera.position = Vector3(-0.2, 0.92, 4.6) * AparenciaHeroi.afastar(heroi, 1.92) # o meio-gigante precisa caber
+	# Cabem a galhada do meio-gigante no alto e, dos lados, a ponta da espada e a barra da roupa mais larga.
+	camera.position = Vector3(-0.07, 0.92, 4.6) * AparenciaHeroi.afastar(heroi, 1.92, 1.07 * maxf(1.0, AparenciaHeroi.largura(heroi)))
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)

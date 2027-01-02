@@ -14,10 +14,12 @@ const OSSOS_DE_APOIO := {"Cabeca": "J_Bip_C_Head", "Cauda": "Cauda"}
 ## Altura do quadril do modelo que gravou as animações.
 const ALTURA_QUADRIL := 1.008256
 const CORES_FIXAS := {
-	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#b9bec9"), "chifre": Color("#a39380"), "pedra": Color("#8d8a84"), "dentro": Color("#d99a8c"),
+	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#e3e8f2"), "chifre": Color("#a39380"), "pedra": Color("#8d8a84"), "dentro": Color("#d99a8c"),
 	"osso": Color("#eee6cf"), "ouro": Color("#d9b45a"), "joia": Color("#7fd9cc"),
 }
 const CORTAM_O_CABELO := ["chapeu", "capuz"]
+## Adorno que toma o lugar de um traço da raça: galhada com chifre vira um emaranhado.
+const TOMAM_O_LUGAR := {"cervo": ["chifres", "chifres_pedra"], "chapeu": ["chifres", "chifres_pedra", "orelhas_fera"], "raposa": ["orelhas_fera"]}
 ## Na malha de cabelo ou barba aparada: ela inteira. O elmo esconde o adorno e volta a contar com o pelo todo.
 const SEM_CORTE := &"sem_corte"
 ## Feitos para cabeças um pouco menores que a dos rostos daqui.
@@ -85,6 +87,12 @@ static func _na_cabeca(no: Node) -> bool:
 ## altura `cabe`; quem passa disso afasta a câmera na mesma proporção, com os pés no mesmo lugar.
 static func afastar(modelo: Node3D, cabe: float, minimo: float = 1.0) -> float:
 	return maxf(topo(modelo) / cabe, minimo)
+
+
+## Quantas vezes o herói, com a roupa, é mais largo que o de medidas normais. A saia engorda com a coxa.
+static func largura(modelo: Node3D) -> float:
+	var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
+	return esqueleto.scale.x * lerpf(1.0, esqueleto.get_meta("volumes", {}).get("L_UpperLeg", Vector3.ONE).x, 0.27)
 
 
 ## As peças e as cores de um traje pronto, no formato da aparência.
@@ -206,14 +214,14 @@ static func _pintar_peca(malha: MeshInstance3D, material: String, lugar: String)
 	var chave := material if material in CORES_FIXAS else "cor_detalhe"
 	if material == "cor" and lugar != "extra":
 		chave = "cor_" + lugar
-	_pintar(malha, load(PASTA + ("couro" if material in ["couro", "metal"] or lugar == "calcado" else "pano") + ".png"), chave)
+	_pintar(malha, load(PASTA + ("metal" if material == "metal" else ("couro" if material == "couro" or (lugar == "calcado" and material != "linho") else "pano")) + ".png"), chave)
 	if material in ["couro", "metal"] and lugar in ["cima", "extra"]: # cinto, correia e fivela: o tronco dobrado os engoliria
-		_marcar(malha, {"recuo": -0.03})
+		_marcar(malha, {"recuo": -0.012})
 
 
 ## Parte da peça que depende de outra: `so_X` só com a peça X, `sem_X_Y` sem nenhuma delas.
 static func _cabe(quando: String, a: Dictionary) -> bool:
-	var tem := Array(quando.split("_")).any(func(p: String) -> bool: return p != "" and LUGARES.any(func(lugar: String) -> bool: return a[lugar] == p))
+	var tem := LUGARES.any(func(lugar: String) -> bool: return a[lugar] != "" and "_%s_" % a[lugar] in quando + "_")
 	return tem == quando.begins_with("so_")
 
 
@@ -294,12 +302,12 @@ static func _montar_cabeca(esqueleto: Skeleton3D, personagem: Dictionary, a: Dic
 		var cabelo := _penteado(penteado)
 		apoio.Cabeca.add_child(cabelo)
 		for malha: MeshInstance3D in cabelo.find_children("*", "MeshInstance3D", true, false):
-			_aparar(malha, _cortes(a))
+			_aparar(malha, _cortes(a) + (["solto"] if not "capa" in _cortes(a) else []))
 	if a.barba != "":
 		var pelos := _solto("barba_" + a.barba, apoio.Cabeca)
 		if "barba_cheia" in da_raca:
 			pelos.scale = Vector3(1.12, 1.15, 1.1)
-		if a.extra == "cachecol":
+		if a.extra in ["cachecol", "capa"]:
 			for malha: MeshInstance3D in pelos.find_children("*", "MeshInstance3D", true, false):
 				_aparar(malha, ["cachecol"])
 	if a.mascara != "":
@@ -308,7 +316,8 @@ static func _montar_cabeca(esqueleto: Skeleton3D, personagem: Dictionary, a: Dic
 	var tracos := _solto("tracos", apoio.Cabeca)
 	for malha: MeshInstance3D in tracos.find_children("*", "MeshInstance3D", true, false):
 		var nome := String(malha.name)
-		if not nome.get_slice("__", 0) in da_raca:
+		var traco := nome.get_slice("__", 0)
+		if not traco in da_raca or traco in TOMAM_O_LUGAR.get(a.mascara, []):
 			malha.get_parent().remove_child(malha)
 			malha.queue_free()
 		elif nome.begins_with("cauda"):
@@ -347,11 +356,18 @@ static func _sobra(corte: String, p: Vector3) -> bool:
 			return p.y > 0.14 - 0.02 * aba + (0.012 * cos(2.0 * atan2(p.x, 0.008 - p.z)) - 0.004) * aba * aba
 		"capuz": # só fica a franja
 			return p.z > -0.05 or p.y > 0.165 or absf(p.x) > 0.122
-		"capa": # o rabo de cavalo solto atravessaria a gola: acaba dentro dela
-			return p.y < (-0.1 if p.z < 0.0 else -0.055)
+		"capa": # já recolhido para dentro da gola
+			return p.y < -0.1
 		"cachecol": # a barba entra nele, em vez de sair por baixo
 			return p.y < -0.075
 	return false
+
+
+## O cabelo comprido entra na gola ou no capuz arriado, em vez de atravessar o pano.
+static func _recolher(p: Vector3) -> Vector3:
+	var longe := Vector2(p.x, p.z).length()
+	var fecha := lerpf(1.0, minf(1.0, 0.052 / maxf(longe, 0.001)), 1.0 - smoothstep(-0.07, 0.0, p.y))
+	return Vector3(p.x * fecha, p.y, p.z * fecha)
 
 
 ## Tira do pelo os triângulos que sobram.
@@ -379,7 +395,17 @@ static func _cortar(malha: MeshInstance3D, cortes: Array) -> ArrayMesh:
 	for s in malha.mesh.get_surface_count():
 		var dados := malha.mesh.surface_get_arrays(s)
 		var fica := PackedByteArray()
-		for v: Vector3 in dados[Mesh.ARRAY_VERTEX]:
+		var pontos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+		if "capa" in cortes:
+			for i in pontos.size():
+				pontos[i] = para_cabeca.affine_inverse() * _recolher(para_cabeca * pontos[i])
+			dados[Mesh.ARRAY_VERTEX] = pontos
+		elif "solto" in cortes: # cai por fora das costas: preso à cabeça, na corrida ele entraria na roupa
+			for i in pontos.size():
+				if pontos[i].z > 0.0:
+					pontos[i].z += 0.045 * smoothstep(0.0, 0.05, pontos[i].z) * smoothstep(0.02, -0.12, pontos[i].y)
+			dados[Mesh.ARRAY_VERTEX] = pontos
+		for v: Vector3 in pontos:
 			fica.append(int(not cortes.any(func(c: String) -> bool: return _sobra(c, para_cabeca * v))))
 		var antes: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
 		var indices := PackedInt32Array()

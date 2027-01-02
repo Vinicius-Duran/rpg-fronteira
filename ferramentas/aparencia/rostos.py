@@ -15,6 +15,15 @@ ROSTOS = ["capuz", "rapaz", "nobre", "moca", "agil", "criada", "longa", "dama"]
 N = 1024
 
 
+def normal_de_desenho(p):
+    """Para a luz, o rosto é uma forma simples, plana na frente e que vira só nas beiras: a sombra sai numa
+    curva limpa em vez de contornar nariz, lábio e pálpebra triângulo por triângulo."""
+    x, y, z = (p - [0.0, -0.035, 0.035]).T
+    lado, alto = x / 0.1, y / 0.16
+    nor = np.stack([lado * np.abs(lado) ** 1.7, alto * np.abs(alto) * 0.7, z / 0.15], 1)
+    return nor / np.linalg.norm(nor, axis=1, keepdims=True)
+
+
 def rostos():
     g = Glb()
     alvo = np.array([244.0, 222.0, 200.0])
@@ -24,6 +33,7 @@ def rostos():
         m = c.malha("rosto")
         escala = 0.2377 / np.ptp(m.pos[:, 1])
         m.pos = (m.pos - c.onde["J_Bip_C_Head"]) * escala
+        m.nor = normal_de_desenho(m.pos)
         g.malha(nome, {"pos": m.pos.astype(np.float32), "nor": m.nor.astype(np.float32), "uv": m.uv.astype(np.float32), "ind": m.tri.ravel()}, True)
         a = np.asarray(Image.open(MORADORES / f"rosto_{nome}.png").convert("RGBA"), np.float32).copy()
         if nome == "agil":

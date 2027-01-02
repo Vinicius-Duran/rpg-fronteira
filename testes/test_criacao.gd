@@ -338,6 +338,7 @@ func test_cada_raca_mostra_os_proprios_tracos() -> bool:
 	for r: String in Personagem.DADOS.racas:
 		var p := _pessoa("andarilho")
 		p["raca"] = r
+		p.aparencia["mascara"] = "" # a de raposa tem as próprias orelhas
 		var heroi := AparenciaHeroi.corpo(p)
 		var nomes: Array = _esqueleto(heroi).find_children("*", "MeshInstance3D", true, false).map(func(m: Node) -> String: return String(m.name).get_slice("__", 0))
 		var tracos: Array = Personagem.raca(p).tracos
@@ -683,3 +684,60 @@ func test_nome_da_malha_diz_com_que_roupa_ela_aparece() -> bool:
 	var a := {"maos": "bracadeira", "cima": "manto", "extra": "", "baixo": "", "calcado": "", "mascara": ""}
 	return not AparenciaHeroi._cabe("sem_bracadeira", a) and not AparenciaHeroi._cabe("sem_manto_casaco", a) \
 		and AparenciaHeroi._cabe("so_manto", a) and not AparenciaHeroi._cabe("so_casaco", a) and AparenciaHeroi._cabe("", a)
+
+
+## Com o foco fora dos cartões, herói e ficha mostram o escolhido, e não a última raça por onde se passou.
+func test_previa_acaba_quando_o_foco_sai_do_cartao() -> bool:
+	await _arvore().process_frame
+	var criacao := Criacao.new()
+	_arvore().root.add_child(criacao)
+	criacao.ir_para(0)
+	await _arvore().process_frame
+	var ok := true
+	for i in criacao._cartoes.size(): # desce até sair da lista
+		await _tecla(KEY_DOWN)
+		var foco := _arvore().root.gui_get_focus_owner()
+		ok = ok and (foco in criacao._cartoes) != is_same(criacao._vista, criacao.personagem)
+	ok = ok and not _arvore().root.gui_get_focus_owner() in criacao._cartoes
+	var mouse := InputEventMouseMotion.new()
+	mouse.relative = Vector2.ONE
+	var outra: Button = criacao._cartoes[-1]
+	outra.gui_input.emit(mouse)
+	ok = ok and outra.has_focus() and criacao._vista.raca != criacao.personagem.raca
+	var seguir: Button = criacao._conteudo.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.visible and not b in criacao._cartoes)[-1]
+	seguir.gui_input.emit(mouse)
+	ok = ok and seguir.has_focus() and is_same(criacao._vista, criacao.personagem)
+	criacao.free()
+	return ok
+
+
+func test_adorno_toma_o_lugar_do_traco_que_atravessaria() -> bool:
+	var ok := true
+	for caso: Array in [["draconiano", "cervo", "chifres", false], ["draconiano", "raposa", "chifres", true], ["draconiano", "", "chifres", true]]:
+		var p := _pessoa("andarilho")
+		p["raca"] = caso[0]
+		p.aparencia["mascara"] = caso[1]
+		var heroi := AparenciaHeroi.corpo(p)
+		ok = ok and _esqueleto(heroi).find_children(caso[2] + "__*", "MeshInstance3D", true, false).is_empty() != caso[3]
+		heroi.free()
+	return ok
+
+
+func test_parte_da_peca_depende_do_que_mais_se_veste() -> bool:
+	var a := {"cima": "gibao", "baixo": "larga", "calcado": "bota_alta", "maos": "", "extra": "capa"}
+	var ok := AparenciaHeroi._cabe("so_perneira_bota_alta", a) and not AparenciaHeroi._cabe("sem_perneira_bota_alta", a)
+	a.calcado = "bota_curta"
+	return ok and AparenciaHeroi._cabe("", a) and AparenciaHeroi._cabe("sem_perneira_bota_alta", a) and not AparenciaHeroi._cabe("so_perneira_bota_alta", a)
+
+
+## Larguras medidas na imagem do palco, no lado da barra do vestido: 0,70 m no corpo comum e 0,92 m no maior.
+func test_roupa_larga_cabe_no_palco_do_inventario() -> bool:
+	var ok := true
+	for caso: Array in [[1.0, 0.5, 0.70], [1.2, 1.0, 0.92]]:
+		var p := _pessoa("andarilho")
+		p.aparencia.merge(AparenciaHeroi.traje("aldea").merged({"corpo": "mulher", "mascara": "", "altura": caso[0], "peso": caso[1]}), true)
+		var palco := TelaInventario.montar_palco(TelaInventario.heroi_de_vitrine(p, 1))
+		var camera: Camera3D = palco.find_children("*", "Camera3D", false, false)[0]
+		ok = ok and camera.position.x + camera.position.z * tan(deg_to_rad(camera.fov / 2.0)) * 475.0 / 640.0 >= caso[2]
+		palco.free()
+	return ok

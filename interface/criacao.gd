@@ -169,6 +169,8 @@ func _ready() -> void:
 	_cor = PanelContainer.new()
 	add_child(_cor)
 	get_viewport().gui_focus_changed.connect(func(quem: Control) -> void:
+		if not is_same(_vista, personagem) and not quem in _cartoes: # a prévia acaba com o foco no cartão
+			_mostrar(personagem)
 		if quem != _linha_da_cor and not _cor.is_ancestor_of(quem): # aberto, D cairia nele de qualquer linha
 			_cor.hide()
 			_linha_da_cor = null)

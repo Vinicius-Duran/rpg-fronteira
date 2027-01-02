@@ -17,6 +17,9 @@ uniform bool dois_lados = false;
 uniform bool recorta_alpha = false;
 uniform float limiar_alpha : hint_range(0.0, 1.0, 0.01) = 0.5;
 uniform float espessura_contorno : hint_range(0.0, 0.1, 0.001) = 0.012;
+// Teto na tela, em parte da altura dela (3 pixels em 1080): de perto, a espessura em metros viraria uma
+// faixa descolada do desenho. Da distância do jogo ele não age.
+const float CONTORNO_NA_TELA = 0.0028;
 // Metros na linha da câmera: muda quem cobre quem, não o lugar na tela. Contorno recuado só sobra na
 // silhueta (o pano dobrado mostraria o dele por cima); cinto e correia vêm à frente da roupa que apertam.
 uniform float recuo = 0.0;
@@ -62,7 +65,8 @@ void vertex() {
 		VERTEX = dar_formato(VERTEX);
 	}
 	if (modo_contorno) {
-		VERTEX += NORMAL * espessura_contorno;
+		float fundo = (PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0))).w;
+		VERTEX += NORMAL * min(espessura_contorno, CONTORNO_NA_TELA * 2.0 * fundo / abs(PROJECTION_MATRIX[1][1]));
 	}
 	if (recuo != 0.0) {
 		VERTEX += normalize(VERTEX - (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz) * recuo;
