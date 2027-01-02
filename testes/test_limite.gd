@@ -14,9 +14,9 @@ func _preparar_mundo() -> Dictionary:
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
-	# Aqui só interessa o terreno: sem monstro para matar o herói no caminho.
+	# Aqui só interessa o terreno: sem monstro para matar o herói no caminho, nem passagem que o leve embora.
 	for no in mundo.get_node("Floresta").get_children():
-		if no is Grupo:
+		if no is Grupo or no is Passagem:
 			no.queue_free()
 	var mapa := jogador.get_world_3d().get_navigation_map()
 	for i in 300:
