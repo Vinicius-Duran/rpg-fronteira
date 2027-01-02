@@ -16,6 +16,8 @@ func _ready() -> void:
 				if posto.has_meta("casa"):
 					morador.add_to_group("dentro_" + posto.get_meta("casa"))
 				add_child(morador)
+				if posto.get_meta("da_rua", true):
+					_da_rua(morador)
 		var circuito := get_parent().get_node_or_null("Firstia/Rotas/" + id) as Path3D
 		if circuito:
 			var passante := Morador.criar(id)
@@ -23,8 +25,14 @@ func _ready() -> void:
 			passante.percorrido = randf() * circuito.curve.get_baked_length()
 			passante.position = circuito.curve.sample_baked(passante.percorrido)
 			add_child(passante)
+			_da_rua(passante)
 	_por_ponto("Firstia/QuadroDeMissoes", "quadro")
 	_por_ponto("Firstia/Cama", "cama")
+
+
+func _da_rua(morador: Morador) -> void:
+	for malha: GeometryInstance3D in morador.find_children("*", "GeometryInstance3D", true, false):
+		malha.layers = Pecas.CAMADA_RUA
 
 
 func _por_ponto(caminho: String, chave: String) -> void:

@@ -50,6 +50,7 @@ var _casas: Array[Dictionary] = []
 var _noturnas: Array[OmniLight3D] = []
 var _chamas: Array[OmniLight3D] = []
 var _tempo := 0.0
+var _noite := -1.0
 
 
 func _ready() -> void:
@@ -62,7 +63,7 @@ func _ready() -> void:
 	var alvenaria := Pecas.new()
 	_montar_muralha(alvenaria)
 	_montar_portao(alvenaria)
-	alvenaria.montar(self, 0.0, true, ["/"])
+	alvenaria.montar(self, 0.0, true, ["/"], true)
 	_montar_predios()
 	_montar_ruas()
 	_espalhar_mato()
@@ -85,10 +86,18 @@ func _mostrar_interiores(delta: float) -> void:
 	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
 	if jogador == null:
 		return
+	var camera := get_viewport().get_camera_3d()
+	var fechado := false
 	for casa in _casas:
 		var onde: Vector3 = casa["volta"] * jogador.global_position
 		var dentro: bool = absf(onde.x) < casa["meia"].x and absf(onde.z) < casa["meia"].y
-		var perto: bool = dentro or casa["portas"].any(func(porta: Porta) -> bool: return porta.aberta)
+		var aberta := false
+		for porta: Porta in casa["portas"]:
+			aberta = aberta or porta.aberta
+		var perto := dentro or aberta
+		if dentro and not aberta and not casa["vazada"] and onde.y < casa["teto"] and camera: # acima do teto ele está no telhado
+			var olho: Vector3 = casa["volta"] * camera.global_position
+			fechado = absf(olho.x) < casa["meia"].x and absf(olho.z) < casa["meia"].y
 		var brilho := move_toward(casa["brilho"], float(perto), delta / ACENDER)
 		if brilho != casa["brilho"]:
 			casa["brilho"] = brilho
@@ -102,6 +111,9 @@ func _mostrar_interiores(delta: float) -> void:
 			for morador: Node3D in get_tree().get_nodes_in_group("dentro_" + casa["nome"]):
 				morador.visible = perto
 				morador.process_mode = Node.PROCESS_MODE_INHERIT if perto else Node.PROCESS_MODE_DISABLED
+	# De dentro de casa fechada, com vidro opaco, nada da rua se vê. No vazio de Gojo a câmera já tem máscara própria.
+	if camera and camera.cull_mask != VazioIlimitado.CAMADA:
+		camera.set_cull_mask_value(Pecas.NUMERO_DA_RUA, not fechado)
 
 
 # --- Noite: lampiões e janelas ---
@@ -111,6 +123,9 @@ func _atualizar_noite() -> void:
 	if Jogo.partida != null:
 		var agora: float = Jogo.partida.relogio.segundos
 		noite = clampf((agora - Relogio.INICIO_NOITE + 60.0) / 60.0, 0.0, 1.0) * clampf((Relogio.DURACAO_DIA - agora) / 60.0, 0.0, 1.0)
+	if noite == _noite:
+		return
+	_noite = noite
 	Pecas.vidro_aceso().set_shader_parameter("noite", noite)
 	Pecas.material_de_caixa("chama").emission_energy_multiplier = 0.4 + noite * 4.0
 	for luz in _noturnas:
@@ -263,7 +278,7 @@ func _montar_predios() -> void:
 		_mobiliar(ficha, base * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0)), dentro, vitrine)
 		if not vitrine:
 			_casas[-1]["portas"] = get_children().slice(antes).filter(func(no: Node) -> bool: return no is Porta)
-	pecas.montar(self, 0.0, true, Pecas.FACHADA)
+	pecas.montar(self, 0.0, true, Pecas.FACHADA, true)
 
 
 ## Móveis, luzes, moradores e o que se lê ou se usa ali dentro, em coordenadas do piso do prédio.
@@ -283,7 +298,7 @@ func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool
 	interior.add_child(_baixos)
 	for item: Array in ficha.get("moveis", []):
 		_por(item, base, pecas)
-	pecas.montar(interior, ALCANCE_INTERIOR, false)
+	pecas.montar(interior, ALCANCE_INTERIOR, false, ["/"] if vitrine else []) # atrás do vidro transparente é vista da rua
 	for ponto: Array in ficha.get("pontos", []):
 		var marca := QuadroMissoes.new()
 		marca.chave = ponto[0]
@@ -294,16 +309,18 @@ func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool
 		posto.name = id
 		posto.transform = base * _lugar_do([id] + ficha["gente"][id])
 		posto.set_meta("casa", nome)
+		posto.set_meta("da_rua", vitrine)
 		$Postos.add_child(posto)
 	add_child(interior)
 	if not vitrine:
 		var luzes := interior.find_children("*", "OmniLight3D", true, false)
 		for luz: OmniLight3D in luzes:
 			luz.light_energy = 0.0
-			luz.light_cull_mask &= ~Pecas.CAMADA_RUA
+			luz.light_cull_mask &= ~(Pecas.CAMADA_RUA | Pecas.CAMADA_FACHADA)
 			luz.set_meta("brilho", 0.0)
 		_casas.append({"nome": nome, "no": interior, "volta": base.affine_inverse(), "meia": Vector2(ficha["larg"], ficha["comp"]) / 2.0,
-			"luzes": luzes, "brilho": 0.0, "aceso": true})
+			"teto": Construtor.andares_abertos(ficha) * Construtor.ANDAR, "luzes": luzes, "brilho": 0.0, "aceso": true,
+			"vazada": str(ficha.get("frente", [])).contains("g")}) # "g" é treliça sem vidro: por ela se vê a rua
 	_alvo = self
 	_corpo = $Objetos
 	_baixos = null
@@ -341,7 +358,7 @@ func _montar_ruas() -> void:
 	_placa(dados["titulo_do_quadro"], quadro * Transform3D(Basis.from_scale(Vector3.ONE * 0.6), Vector3(0.0, 2.22, 0.08)), pecas)
 	for varal: Array in dados["varais"]:
 		_varal(Vector3(varal[0], varal[1], varal[2]), Vector3(varal[3], varal[4], varal[5]))
-	pecas.montar(self, 0.0, true, ["/"])
+	pecas.montar(self, 0.0, true, ["/"], true)
 
 
 ## Além das peças dos kits: "@nome" (conjunto de dados.conjuntos), "caixa/material", "papel/aviso_nome",

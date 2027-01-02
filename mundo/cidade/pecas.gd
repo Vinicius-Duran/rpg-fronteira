@@ -30,13 +30,22 @@ const SEM_SOMBRA := ["Window_", "Shutters", "DoorFrame", "Door_", "Corner_", "Vi
 	"Potion", "Bottle", "Mug", "Plate", "Lantern", "chama", "papel", "agua", "Sword", "Axe", "FarmCrate"]
 
 ## Camada de quem só existe na rua: as luzes das salas, que não param na parede, não a alcançam.
-const CAMADA_RUA := 1 << 17
+const NUMERO_DA_RUA := 18
+const CAMADA_RUA := 1 << (NUMERO_DA_RUA - 1)
+## Fachada que faz sombra (sacada, cobertura de janela): a luz das salas também não a alcança, mas ela nunca sai do
+## desenho, porque a câmera que deixa de ver uma camada perde também a sombra do sol que ela joga no piso.
+const CAMADA_FACHADA := 1 << 19
 ## Peças de fachada que não se veem de dentro. Parede, porta e telhado têm os dois lados e ficam na camada comum.
 const FACHADA := ["Shutters", "Prop_Support", "Vine", "Balcony", "Stairs_Exterior", "Window_Roof", "BottomCover", "Chimney"]
+
+## Até quantos triângulos uma superfície é fundida com as outras. As maiores precisam das reduções para longe.
+const MAIOR_FUNDIDA := 1000
 
 # Compartilhados por todas as instâncias de Firstia: carregar e pintar cada peça uma vez só.
 static var _malhas := {}
 static var _materiais := {}
+static var _iguais := {}
+static var _brancos := {}
 
 var _lotes := {}
 
@@ -53,27 +62,112 @@ func por(peca: String, onde: Transform3D, cores := {}) -> void:
 
 
 ## `da_rua`: trechos dos nomes das peças que só existem na rua ("/" são todas).
-func montar(pai: Node3D, alcance := 0.0, sombra := true, da_rua: Array = []) -> void:
+## `fundir`: as peças leves viram malhas únicas, uma por material. É o que tira da
+## CPU centenas de desenhos por quadro; só serve para o que nunca sai do lugar.
+func montar(pai: Node3D, alcance := 0.0, sombra := true, da_rua: Array = [], fundir := false) -> void:
+	var fundidas := {} # [material, tem tangente, projeta sombra, camada] -> SurfaceTool
 	for chave: String in _lotes:
 		var lote: Dictionary = _lotes[chave]
-		var lugares: Array = lote["onde"]
+		var projeta: bool = sombra and not SEM_SOMBRA.any(func(nome: String) -> bool: return lote["peca"].contains(nome))
+		var camada: int = CAMADA_RUA if da_rua.any(func(nome: String) -> bool: return lote["peca"].contains(nome)) else 1
+		if camada == CAMADA_RUA and projeta and da_rua == FACHADA:
+			camada = CAMADA_FACHADA
 		for par in malhas(lote["peca"], lote["cores"]):
-			var multi := MultiMesh.new()
-			multi.transform_format = MultiMesh.TRANSFORM_3D
-			multi.mesh = par[0]
-			multi.instance_count = lugares.size()
-			for i in lugares.size():
-				multi.set_instance_transform(i, lugares[i] * par[1])
-			var no := MultiMeshInstance3D.new()
-			no.multimesh = multi
-			if alcance > 0.0:
-				no.visibility_range_end = alcance
-			if not sombra or SEM_SOMBRA.any(func(nome: String) -> bool: return lote["peca"].contains(nome)):
-				no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if da_rua.any(func(nome: String) -> bool: return lote["peca"].contains(nome)):
-				no.layers = CAMADA_RUA
-			pai.add_child(no)
+			var lugares: Array = lote["onde"].map(func(onde: Transform3D) -> Transform3D: return onde * par[1])
+			for malha: Mesh in _fundir(par[0], lugares, projeta, camada, fundidas) if fundir else [par[0]]:
+				var multi := MultiMesh.new()
+				multi.transform_format = MultiMesh.TRANSFORM_3D
+				multi.mesh = malha
+				multi.instance_count = lugares.size()
+				for i in lugares.size():
+					multi.set_instance_transform(i, lugares[i])
+				var no := MultiMeshInstance3D.new()
+				no.multimesh = multi
+				_acrescentar(pai, no, alcance, projeta, camada)
+	for chave: Array in fundidas:
+		var no := MeshInstance3D.new()
+		no.mesh = (fundidas[chave] as SurfaceTool).commit()
+		no.mesh.surface_set_material(0, chave[0])
+		_acrescentar(pai, no, alcance, chave[2], chave[3])
 	_lotes.clear()
+
+
+static func _acrescentar(pai: Node3D, no: GeometryInstance3D, alcance: float, projeta: bool, camada: int) -> void:
+	no.visibility_range_end = alcance
+	if not projeta:
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.layers = camada
+	pai.add_child(no)
+
+
+## Passa as superfícies leves para `fundidas` e devolve as malhas do que sobrou, a desenhar em MultiMesh.
+static func _fundir(malha: Mesh, lugares: Array, projeta: bool, camada: int, fundidas: Dictionary) -> Array[Mesh]:
+	var restos: Array[Mesh] = []
+	for i in malha.get_surface_count():
+		var material := malha.surface_get_material(i)
+		var partes := malha.surface_get_arrays(i)
+		var triangulos: int = (partes[Mesh.ARRAY_INDEX] if partes[Mesh.ARRAY_INDEX] else partes[Mesh.ARRAY_VERTEX]).size() / 3
+		if triangulos > MAIOR_FUNDIDA or not _pode_fundir(material):
+			restos.append(_avulsa(partes, material))
+			continue
+		var tinta := Color.WHITE
+		if material is BaseMaterial3D and not material.vertex_color_use_as_albedo and not material.emission_enabled: # a chama muda à noite
+			tinta = material.albedo_color
+			partes[Mesh.ARRAY_COLOR] = null
+			material = _sem_cor(material)
+		if partes[Mesh.ARRAY_COLOR] == null:
+			var cores := PackedColorArray()
+			cores.resize(partes[Mesh.ARRAY_VERTEX].size())
+			cores.fill(tinta)
+			partes[Mesh.ARRAY_COLOR] = cores
+		for sem_uso in range(Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX):
+			partes[sem_uso] = null
+		var avulsa := _avulsa(partes, null)
+		material = _igual(material)
+		var chave := [material, partes[Mesh.ARRAY_TANGENT] != null, projeta, camada]
+		if not fundidas.has(chave):
+			fundidas[chave] = SurfaceTool.new()
+			fundidas[chave].begin(Mesh.PRIMITIVE_TRIANGLES)
+		for onde: Transform3D in lugares:
+			fundidas[chave].append_from(avulsa, 0, onde)
+	# Nada fundido: a malha inteira ainda tem as reduções do importador.
+	return [malha] if restos.size() == malha.get_surface_count() else restos
+
+
+static func _avulsa(partes: Array, material: Material) -> ArrayMesh:
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, partes)
+	malha.surface_set_material(0, material)
+	return malha
+
+
+## Fundida, a peça perde a posição própria: fica de fora quem a usa no desenho (vidro das casas, grão dos tecidos).
+static func _pode_fundir(material: Material) -> bool:
+	if material is ShaderMaterial:
+		return material.shader == TELHA
+	return material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA and (not material.uv1_triplanar or material.uv1_world_triplanar)
+
+
+## O mesmo material branco, com a cor vindo do vértice: casas de cores diferentes cabem no mesmo desenho.
+static func _sem_cor(material: BaseMaterial3D) -> BaseMaterial3D:
+	if not _brancos.has(material):
+		var branco: BaseMaterial3D = material.duplicate()
+		branco.albedo_color = Color.WHITE
+		branco.vertex_color_use_as_albedo = true
+		branco.vertex_color_is_srgb = true
+		_brancos[material] = branco
+	return _brancos[material]
+
+
+## Cada arquivo de peça traz a sua cópia dos mesmos materiais do kit: devolve a primeira igual.
+static func _igual(material: Material) -> Material:
+	if not _iguais.has(material):
+		var valores := [material.get_class()]
+		for ficha in material.get_property_list():
+			if ficha["usage"] & PROPERTY_USAGE_STORAGE and not ficha["name"] in ["resource_path", "resource_name", "resource_scene_unique_id", "metadata/extras"]:
+				valores.append(material.get(ficha["name"]))
+		_iguais[material] = _iguais.get_or_add(valores, material)
+	return _iguais[material]
 
 
 ## [[Mesh, Transform3D], ...] da peça, já com os materiais nas cores pedidas.

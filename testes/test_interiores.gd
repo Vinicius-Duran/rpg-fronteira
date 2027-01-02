@@ -91,6 +91,30 @@ func test_interior_so_aparece_com_a_porta_aberta_ou_o_heroi_dentro() -> bool:
 		return false
 	return true
 
+## A rua só deixa de ser desenhada com o herói e a câmera numa casa de portas fechadas; no telhado ela volta.
+func test_rua_some_so_de_dentro_da_casa_fechada() -> bool:
+	var cena := await _preparar_mundo()
+	var jogador: Jogador = cena["jogador"]
+	jogador.set_physics_process(false)
+	var ficha: Dictionary = _predios().filter(func(f: Dictionary) -> bool: return f["nome"] == "SalaoDaGuilda")[0]
+	var casa := Construtor.lugar(ficha) * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0))
+	var vistas := []
+	for ponto: Vector3 in [Vector3(0.0, 0.1, 0.0), Vector3(0.0, Construtor.altura(ficha) + 0.1, 0.0), Vector3(Construtor.x_da_porta(ficha), 0.1, ficha["comp"] / 2.0 - 1.0), Vector3(0.0, 0.1, 30.0)]:
+		jogador.teletransportar(casa * ponto)
+		await _arvore().create_timer(1.0).timeout
+		vistas.append(jogador._camera.get_cull_mask_value(Pecas.NUMERO_DA_RUA))
+	# O Armazém tem treliça sem vidro na frente: por ela se vê a rua.
+	jogador.teletransportar(Construtor.lugar(_predios().filter(func(f: Dictionary) -> bool: return f["nome"] == "Armazem")[0]) * Vector3(0.0, 0.1, 0.0))
+	await _arvore().create_timer(1.0).timeout
+	vistas.append(jogador._camera.get_cull_mask_value(Pecas.NUMERO_DA_RUA))
+	# A sacada faz sombra no piso de dentro: fica numa camada que a câmera nunca deixa de ver.
+	var fachadas: int = cena["mundo"].get_node("Firstia").find_children("*", "GeometryInstance3D", false, false).filter(func(no: GeometryInstance3D) -> bool: return no.layers == Pecas.CAMADA_FACHADA).size()
+	await _destruir(cena["mundo"])
+	if vistas != [false, true, true, true, true] or fachadas == 0:
+		print("    rua desenhada no salão, no telhado, à porta aberta, fora e no armazém: ", vistas, "; peças de fachada com sombra: ", fachadas)
+		return false
+	return true
+
 func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 	var usados := {}
 	for ficha: Dictionary in _predios():

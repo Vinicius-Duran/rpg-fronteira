@@ -200,7 +200,7 @@ func test_morador_dorme_longe_e_acorda_perto() -> bool:
 	_arvore().root.add_child(nina)
 	var esqueleto: Skeleton3D = nina.find_children("*", "Skeleton3D", true, false)[0]
 	var estados := []
-	for distancia: float in [5.0, Morador.DISTANCIA_SONO + 5.0, 5.0]:
+	for distancia: float in [4.0, Morador.DISTANCIA_SONO + 5.0, 4.0]:
 		jogador.global_position = nina.global_position + Vector3(distancia, 0.0, 0.0)
 		for i in 3:
 			await _arvore().process_frame
@@ -208,6 +208,68 @@ func test_morador_dorme_longe_e_acorda_perto() -> bool:
 	nina.free()
 	await _destruir(jogador)
 	return estados == [[true, true], [false, false], [true, true]]
+
+func test_morador_fora_da_tela_espera() -> bool:
+	var jogador := await _jogador()
+	jogador.set_physics_process(false)
+	var nina := Morador.criar("camponesa")
+	_arvore().root.add_child(nina)
+	var frente: Vector3 = -jogador._camera.global_basis.z
+	frente.y = 0.0
+	var estados := []
+	for lado: float in [1.0, -1.0, 1.0]:
+		nina.global_position = jogador.global_position + frente.normalized() * 15.0 * lado
+		for i in 3:
+			await _arvore().process_frame
+		estados.append(nina._anim.active)
+	nina.free()
+	await _destruir(jogador)
+	return estados == [true, false, true]
+
+## Fundir as peças leves só muda quantos desenhos são: cada triângulo continua lá, no mesmo lugar e na mesma cor.
+func test_pecas_fundidas_mantem_tudo() -> bool:
+	var medidas := []
+	var esperada := AABB()
+	for i in 4:
+		for par: Array in [["vila/Wall_Plaster_Straight", Transform3D(Basis(Vector3.UP, i), Vector3(i * 3.0, 0.0, 1.0))], ["vila/Window_Wide_Flat1", Transform3D(Basis.IDENTITY, Vector3(i * 3.0, 0.0, 0.0))]]:
+			for malha: Array in Pecas.malhas(par[0]):
+				for ponto: Vector3 in (malha[0] as Mesh).get_faces():
+					ponto = par[1] * malha[1] * ponto
+					esperada = AABB(ponto, Vector3.ZERO) if esperada == AABB() else esperada.expand(ponto)
+	for fundir: bool in [false, true]:
+		var pai := Node3D.new()
+		var pecas := Pecas.new()
+		for i in 4:
+			pecas.por("vila/Wall_Plaster_Straight", Transform3D(Basis(Vector3.UP, i), Vector3(i * 3.0, 0.0, 1.0)), {"reboco": ["ff0000", "00ff00"][i % 2]})
+			pecas.por("vila/Window_Wide_Flat1", Transform3D(Basis.IDENTITY, Vector3(i * 3.0, 0.0, 0.0)), {"vidro": "aceso"})
+		pecas.montar(pai, 0.0, true, [], fundir)
+		var caixa := AABB()
+		var triangulos := 0
+		var desenhos := 0
+		var cores := {}
+		for no in pai.get_children():
+			var malha: Mesh = no.multimesh.mesh if no is MultiMeshInstance3D else no.mesh
+			var vezes: int = no.multimesh.instance_count if no is MultiMeshInstance3D else 1
+			if fundir and no is MeshInstance3D: # sem tela o MultiMesh não guarda o lugar das peças
+				caixa = malha.get_aabb() if caixa.size == Vector3.ZERO else caixa.merge(malha.get_aabb())
+			desenhos += malha.get_surface_count()
+			for i in malha.get_surface_count():
+				var partes := malha.surface_get_arrays(i)
+				triangulos += partes[Mesh.ARRAY_INDEX].size() / 3 * vezes
+				var material := malha.surface_get_material(i) as StandardMaterial3D
+				if material and material.vertex_color_use_as_albedo:
+					for cor: Color in partes[Mesh.ARRAY_COLOR]:
+						cores[cor.to_html(false)] = true
+				elif material:
+					cores[material.albedo_color.to_html(false)] = true
+		medidas.append([triangulos, caixa, desenhos, cores])
+		pai.free()
+	var a: Array = medidas[0]
+	var b: Array = medidas[1]
+	if a[0] != b[0] or not esperada.grow(0.01).encloses(b[1]) or not b[1].grow(0.01).encloses(esperada) or b[2] >= a[2] or not b[3].has_all(a[3].keys()):
+		print("    ", esperada, medidas)
+		return false
+	return true
 
 func test_aviso_escolhe_o_mais_perto() -> bool:
 	var jogador := await _jogador()
