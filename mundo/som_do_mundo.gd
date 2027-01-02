@@ -4,7 +4,7 @@ extends Node
 ## depende deste nó.
 
 ## Instantes de cada animação em que um pé encosta no chão, medidos nos ossos dos pés.
-const PISADAS := {"Trote": [0.42, 0.91], "Sprint": [0.01, 0.34]}
+const PISADAS := {"Walk": [0.62, 1.29], "Trote": [0.42, 0.91], "Sprint": [0.01, 0.34]}
 ## Menos que isto sem chão é só o relevo, não uma queda.
 const QUEDA := 0.15
 const MUSICAS := {"firstia": "cidade"} # fora da cidade é sempre a floresta
