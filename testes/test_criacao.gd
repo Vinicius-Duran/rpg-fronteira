@@ -238,6 +238,42 @@ func test_andarilho_nasce_na_mata_e_os_outros_na_estrada() -> bool:
 	return ok and mata.ouro == 0 and nobre.ouro == 120
 
 
+## Herói criado do zero: a tela e o mapa mandam à guilda e calam sobre os coelhos até ele se apresentar.
+func test_missao_so_aparece_depois_da_apresentacao() -> bool:
+	var guilda := TelaMapa.uv_de(TelaMapa.DADOS.regiao_atual.guilda)
+	var tudo := true
+	for origem: String in Personagem.DADOS.origens:
+		_apagar()
+		var menu := await _menu()
+		menu._comecar_do_zero(3)
+		menu._criacao.terminou.emit(_pessoa(origem))
+		menu.free()
+		Jogo.tela_aberta = false
+		var p := Jogo.partida
+		var vistos := []
+		for passo in ["", "falou:guilda", "aceitou:coelhos"]:
+			if passo != "":
+				p.feitos.registrar(passo.get_slice(":", 0), passo.get_slice(":", 1), "firstia", 1)
+			var hud: HUD = load("res://interface/hud.tscn").instantiate()
+			_arvore().root.add_child(hud)
+			hud._atualizar_missao()
+			var mapa := Tela.abrir_cena("res://interface/mapa.tscn") as TelaMapa
+			mapa.mostrar(true)
+			await _arvore().process_frame
+			var textos := hud._missao_nome.text + hud._missao_objetivo.text
+			for r: Label in mapa.find_children("*", "Label", true, false):
+				textos += "|" + r.text
+			vistos.append([textos.to_lower().contains("coelho"), mapa.destino().pos == guilda, textos.contains(Conversa.TEXTOS.rastreador.apresentar)])
+			mapa.fechar()
+			hud.free()
+			await _arvore().process_frame
+		if vistos[0] != [false, true, true] or vistos[1].slice(1) != [true, false] or vistos[2] != [true, false, false]:
+			print("    %s: %s" % [origem, vistos])
+			tudo = false
+		_limpar()
+	return tudo
+
+
 func test_abertura_dura_entre_30_e_50_segundos() -> bool:
 	var falas: Dictionary = Conversa.TEXTOS.abertura.falas
 	return Abertura.duracao() >= 30.0 and Abertura.duracao() <= 50.0 and falas.keys() == Personagem.DADOS.origens.keys()
