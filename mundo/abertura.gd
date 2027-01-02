@@ -192,7 +192,7 @@ func _terminar(duracao_da_volta: float) -> void:
 	_acabando = true
 	if is_instance_valid(_uivo):
 		_uivo.queue_free()
-	_jogador.global_position = _ponto
+	_jogador.teletransportar(_ponto)
 	_jogador.velocity = Vector3.ZERO
 	if not _de_pe:
 		_jogador._anim.play("Sword_Idle")

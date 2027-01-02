@@ -11,6 +11,23 @@ signal aparou(atacante: Node3D)
 const VELOCIDADE_ANDAR := 3.5
 const VELOCIDADE_CORRER := 6.0
 const CUSTO_FOLEGO_CORRER := 10.0
+# Em m/s²: chega a correr em 0,1 s e para em 0,14 s. No ar só um terço disso obedece às teclas.
+const ACELERACAO := 60.0
+const FREIO := 44.0
+const CONTROLE_NO_AR := 0.35
+## Velocidade em que o pé de cada passada fica parado no chão, medida no próprio herói.
+const PASSADAS := {"Trote": 3.35, "Sprint": 6.2}
+const MISTURA_PASSADA := 0.2
+# O corpo alcança para onde o herói já olha: 83% do giro em 0,1 s.
+const RITMO_GIRO := 18.0
+const INCLINACAO_NA_CURVA := 0.16
+const RITMO_CAMERA := 14.0
+const ATRASO_MAXIMO_CAMERA := 9.0 # além disso foi teletransporte, e a câmera vai junto
+const ABERTURA_CORRENDO := 7.0
+const TOLERANCIA_BORDA := 0.1
+const TOLERANCIA_POUSO := 0.12
+# Passada a janela de acerto, andar encurta a recuperação depois deste tanto do movimento.
+const SAIDA_ANDANDO := 0.05
 # Gravidade própria, mais forte que a do projeto: com 9,8 um pulo de 2 m dura 1,3 s e parece flutuar.
 # Com estes dois números o pulo sobe 2 m e dura 0,9 s.
 const GRAVIDADE := 20.0
@@ -115,6 +132,20 @@ var _alvos_acertados: Array[Monstro] = []
 var _clique_guardado: String = ""
 var _tempo_clique_guardado: float = 0.0
 var _tween_camera: Tween
+## Graus somados ao campo de visão por golpes e habilidades.
+var abertura_camera: float = 0.0
+var _abertura_corrida: float = 0.0
+var _ponto_camera: Vector3 # por onde a câmera passa, um pouco atrás do corpo
+var _camera_salta_ate: int = 0 # quadro desenhado até o qual ela acompanha um teletransporte
+var _embalo: Vector3 = Vector3.ZERO # velocidade trazida da corrida para dentro do golpe
+var _rumo_anterior: float = 0.0
+var _giro_resto: float = 0.0 # quanto o corpo ainda tem de girar até onde o herói olha
+var _inclinacao: float = 0.0
+var _escala_corpo: Vector3 = Vector3.ONE
+var _fora_do_chao: float = 0.0
+var _altura_do_chao: float = 0.0
+var _pulo_guardado: float = 0.0
+var _resta_golpe: float = 0.0 # recuperação que o herói cortou andando: o golpe seguinte ainda a espera
 var _tempo_congelado: float = 0.0
 var _velocidade_anim_salva: float = 1.0
 var _tremor: float = 0.0
@@ -167,8 +198,19 @@ func _ready() -> void:
 	AparenciaHeroi.vestir(_visual, Jogo.partida.personagem)
 	_pivot.position.y *= AparenciaHeroi.altura(Jogo.partida.personagem)
 	reequipar()
+	_escala_corpo = _esqueleto.scale
+	interpolar(self)
+	_ponto_camera = global_position
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Pública, também para monstros e moradores. Interpola só o lugar do corpo entre dois tiques da física;
+## visual, câmera e efeitos pendurados nele já se movem a cada quadro desenhado.
+static func interpolar(corpo: Node3D) -> void:
+	corpo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	var desligar := func(filho: Node) -> void: filho.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	corpo.get_children().map(desligar)
+	corpo.child_entered_tree.connect(desligar)
 
 ## Afasta a câmera. Cada um que pede tem o seu recuo, e eles se somam: ninguém guarda o comprimento do braço.
 func recuar_camera(quem: String, metros: float) -> void:
@@ -239,6 +281,7 @@ func _physics_process(delta: float) -> void:
 		if _tempo_clique_guardado == 0.0:
 			_clique_guardado = ""
 	_tempo_protegido = maxf(_tempo_protegido - delta, 0.0)
+	_pulo_guardado = maxf(_pulo_guardado - delta, 0.0)
 	folego.avancar(delta)
 	energia.avancar(delta)
 	# "velocity.y <= 0": no quadro do pulo o corpo ainda está no chão, e zerar aqui o cancelaria.
@@ -246,6 +289,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVIDADE * delta
+	# Conta em qualquer estado: esquivar ou apanhar no meio não pode adiar o golpe seguinte.
+	var devia_golpe := _resta_golpe > 0.0
+	_resta_golpe = maxf(_resta_golpe - delta, 0.0)
 	match estado:
 		"livre":
 			_tempo_sem_atacar += delta
@@ -253,27 +299,31 @@ func _physics_process(delta: float) -> void:
 				_combo = 0
 			_pairar(delta)
 			_mover(delta)
+			if devia_golpe and _resta_golpe == 0.0 and _clique_guardado != "":
+				_liberar()
 		"mergulhando":
 			_processar_mergulho(delta)
 		"esquivando":
 			_processar_esquiva(delta)
 		"atacando":
-			_parar_no_chao()
 			_processar_ataque(delta)
 		"carregando":
-			_parar_no_chao()
+			_parar_no_chao(delta)
 			_processar_carga(delta)
 		"aparando":
 			_processar_aparo(delta)
 		"ferido":
-			_parar_no_chao()
+			_parar_no_chao(delta)
 			_tempo_estado += delta
 			if _tempo_estado > DURACAO_MAXIMA_FERIDO:
 				estado = "livre"
 		_:
-			_parar_no_chao()
+			_parar_no_chao(delta)
 	move_and_slide()
+	_fora_do_chao += delta
 	if is_on_floor():
+		_fora_do_chao = 0.0
+		_altura_do_chao = global_position.y
 		_pulou_duas = false
 		_golpes_no_ar = 0
 		_resta_pairar = float(COMBATE.ar.pairar.duracao)
@@ -281,10 +331,14 @@ func _physics_process(delta: float) -> void:
 		_no_ar = false
 		if estado == "livre":
 			_tocar_animacao("Jump_Land")
-	elif not is_on_floor():
+			if _pulo_guardado > 0.0:
+				pular()
+	elif _fora_do_chao > 0.06: # um degrau ou lombada não é queda
 		_no_ar = true
 
 func _process(delta: float) -> void:
+	_girar_corpo(delta)
+	_mover_camera(delta)
 	_sumir_perto_da_camera(delta)
 	if _tremor <= 0.0:
 		return
@@ -294,6 +348,35 @@ func _process(delta: float) -> void:
 	if _tremor == 0.0:
 		_camera.h_offset = 0.0
 		_camera.v_offset = 0.0
+
+## O herói olha na hora para onde vai, e é isso que conta para os golpes; o corpo chega lá girando.
+func _girar_corpo(delta: float) -> void:
+	# Durante o golpe conta a frente dele: o rodopio da lâmina não pode atrasar.
+	var base := _frente_golpe if estado in ["atacando", "carregando", "mergulhando"] else _visual.basis
+	var rumo := base.get_euler().y
+	_giro_resto = wrapf(_giro_resto - angle_difference(_rumo_anterior, rumo), -PI, PI) * exp(-RITMO_GIRO * delta)
+	_rumo_anterior = rumo
+	_ajustar_corpo()
+
+func _mover_camera(delta: float) -> void:
+	var corpo := get_global_transform_interpolated().origin
+	if _ponto_camera.distance_to(corpo) > ATRASO_MAXIMO_CAMERA or Engine.get_process_frames() <= _camera_salta_ate:
+		_ponto_camera = corpo
+	_ponto_camera = _ponto_camera.lerp(corpo, 1.0 - exp(-RITMO_CAMERA * delta))
+	_braco.position = _pivot.basis.inverse() * (_ponto_camera - corpo)
+	var correndo := smoothstep(VELOCIDADE_ANDAR, VELOCIDADE_CORRER, _no_plano(velocity).length())
+	_abertura_corrida = lerpf(_abertura_corrida, ABERTURA_CORRENDO * correndo, 1.0 - exp(-5.0 * delta))
+	_camera.fov = CAMPO_DE_VISAO + abertura_camera + _abertura_corrida
+
+static func _no_plano(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+## Posto em outro lugar de uma vez: nem o corpo nem a câmera atravessam o caminho até lá.
+func teletransportar(ponto: Vector3) -> void:
+	global_position = ponto
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	_camera_salta_ate = Engine.get_process_frames() + 2 # a posição interpolada só vale depois do próximo quadro
 
 ## Encurralado, o braço da câmera encolhe e ela entra no corpo: o herói sai da frente para se ver a luta.
 ## Conversa e cena de chefe têm câmera própria, e nelas ele aparece sempre.
@@ -318,10 +401,14 @@ func tremer(forca: float) -> void:
 	_tremor = maxf(_tremor, forca)
 
 ## No ar o embalo do pulo continua durante golpe, habilidade e dano; no chão o herói para.
-func _parar_no_chao() -> void:
+func _parar_no_chao(delta: float) -> void:
 	if is_on_floor():
-		velocity.x = 0.0
-		velocity.z = 0.0
+		_aproximar_velocidade(Vector3.ZERO, FREIO * delta)
+
+func _aproximar_velocidade(alvo_plano: Vector3, passo: float) -> void:
+	var plano := _no_plano(velocity).move_toward(alvo_plano, passo)
+	velocity.x = plano.x
+	velocity.z = plano.z
 
 func _direcao_movimento_atual() -> Vector3:
 	var direcao := _direcao_entrada()
@@ -336,9 +423,9 @@ func _direcao_entrada() -> Vector3:
 
 func _mover(delta: float) -> void:
 	var direcao := _direcao_entrada()
+	var controle := fator_velocidade * (1.0 if is_on_floor() else CONTROLE_NO_AR)
 	if direcao == Vector3.ZERO:
-		velocity.x = 0.0
-		velocity.z = 0.0
+		_aproximar_velocidade(Vector3.ZERO, FREIO * controle * delta)
 		if _no_ar:
 			_animar_no_ar()
 		elif not _tocando("Jump_Land") and not _terminando_golpe():
@@ -346,9 +433,9 @@ func _mover(delta: float) -> void:
 		return
 	var correndo := Input.is_action_pressed("correr") and folego.gastar(CUSTO_FOLEGO_CORRER * delta)
 	var velocidade := VELOCIDADE_CORRER if correndo else VELOCIDADE_ANDAR
-	velocidade *= fator_velocidade
-	velocity.x = direcao.x * velocidade
-	velocity.z = direcao.z * velocidade
+	# Mudar de sentido freia com tudo antes de ganhar velocidade de novo.
+	var taxa := FREIO if velocity.dot(direcao) < 0.0 else ACELERACAO
+	_aproximar_velocidade(direcao * velocidade * fator_velocidade, taxa * controle * delta)
 	# Sem use_model_front: heroi.glb (VRM/glTF) olha para -Z local, não +Z (medido pelos ossos —
 	# ver code review ciclo 2, achado 1). Com use_model_front=true, o código antigo alinhava o +Z
 	# do modelo à direção de movimento e o personagem corria de costas.
@@ -356,7 +443,15 @@ func _mover(delta: float) -> void:
 	if _no_ar:
 		_animar_no_ar()
 	else:
-		_tocar_animacao("Jog_Fwd" if correndo else "Walk", true)
+		_tocar_passada("Sprint" if correndo else "Trote")
+
+## No ritmo da velocidade real, para o pé não patinar; ao trocar de passada, a perna da frente continua.
+func _tocar_passada(nome: StringName) -> void:
+	if not _tocando(nome):
+		var fase := _anim.current_animation_position / _anim.current_animation_length if _anim.is_playing() and PASSADAS.has(_anim.current_animation) else 0.0
+		_anim.play(nome, MISTURA_PASSADA)
+		_anim.seek(fase * _anim.current_animation_length)
+	_anim.speed_scale = clampf(_no_plano(velocity).length() / float(PASSADAS[nome]), 0.5, 1.6)
 
 ## Parado depois do golpe, o corpo termina o movimento em vez de cortar para a postura de espera.
 func _terminando_golpe() -> bool:
@@ -377,8 +472,14 @@ func pular() -> bool:
 		return false
 	if estado != "livre":
 		return false
-	if not is_on_floor():
-		return _pulo_duplo()
+	# Quem acabou de sair da borda ainda pula; no ar, o botão apertado quase no chão vale ao pousar.
+	var na_borda := _fora_do_chao < TOLERANCIA_BORDA and velocity.y <= 0.0 and absf(global_position.y - _altura_do_chao) < 0.3
+	if not is_on_floor() and not na_borda:
+		if _pulo_duplo():
+			return true
+		_pulo_guardado = TOLERANCIA_POUSO
+		return false
+	_pulo_guardado = 0.0
 	velocity.y = VELOCIDADE_PULO
 	_no_ar = true
 	Som.tocar("pulo", global_position)
@@ -403,8 +504,14 @@ func _pulo_duplo() -> bool:
 
 ## Gira o corpo em torno do quadril, para a frente se negativo, sem mudar para onde o herói olha.
 func _inclinar_corpo(angulo: float) -> void:
+	_inclinacao = angulo
+	_ajustar_corpo()
+
+func _ajustar_corpo() -> void:
 	var quadril := Vector3.UP * ALTURA_QUADRIL
-	_esqueleto.transform = Transform3D(Basis.IDENTITY, quadril) * Transform3D(Basis(Vector3.RIGHT, angulo), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -quadril) * Transform3D(Basis.from_scale(Vector3.ONE * AparenciaHeroi.altura(Jogo.partida.personagem)), Vector3.ZERO)
+	var tombo := Basis(Vector3.BACK, _giro_resto * INCLINACAO_NA_CURVA if estado == "livre" else 0.0) # para dentro da curva
+	_esqueleto.transform = Transform3D(Basis(Vector3.UP, _giro_resto) * tombo, Vector3.ZERO) * Transform3D(Basis.IDENTITY, quadril) \
+		* Transform3D(Basis(Vector3.RIGHT, _inclinacao), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -quadril) * Transform3D(Basis.from_scale(_escala_corpo), Vector3.ZERO)
 
 ## Segurar o pulo durante a queda.
 func _pairar(delta: float) -> void:
@@ -470,8 +577,10 @@ func _processar_esquiva(delta: float) -> void:
 	_tempo_estado += delta
 	if invulneravel and _tempo_estado >= DURACAO_INVULNERAVEL:
 		invulneravel = false
-	velocity.x = _direcao_esquiva.x * VELOCIDADE_ESQUIVA
-	velocity.z = _direcao_esquiva.z * VELOCIDADE_ESQUIVA
+	# Arranca mais forte e já sai do rolamento perto do passo da corrida, no mesmo espaço percorrido.
+	var ritmo := VELOCIDADE_ESQUIVA * lerpf(1.3, 0.7, minf(_tempo_estado / DURACAO_ESQUIVA, 1.0))
+	velocity.x = _direcao_esquiva.x * ritmo
+	velocity.z = _direcao_esquiva.z * ritmo
 	if _tempo_estado >= DURACAO_ESQUIVA:
 		_liberar()
 
@@ -501,6 +610,9 @@ func atacar(tipo: String) -> bool:
 		_guardar_clique(tipo)
 		return false
 	if estado != "livre":
+		return false
+	if _resta_golpe > 0.0:
+		_guardar_clique(tipo)
 		return false
 	if _pode_atacar_no_ar() and (tipo == "pesado" or _golpes_no_ar >= int(COMBATE.ar.ataque.golpes)):
 		return _iniciar_mergulho()
@@ -595,6 +707,9 @@ func _iniciar_golpe(chave: String, carga: float = 0.0) -> void:
 	estado = "atacando"
 	_golpe_atual = golpe
 	_golpe_aereo = _pode_atacar_no_ar()
+	# O contragolpe e o mergulho param onde estão: o embalo levaria o herói para longe de quem aparou.
+	_embalo = Vector3.ZERO if chave in ["aparo", "mergulho"] else _no_plano(velocity)
+	_resta_golpe = 0.0
 	_golpes_no_ar += int(_golpe_aereo)
 	_carga = carga
 	_alvos_acertados.clear()
@@ -608,6 +723,10 @@ func _iniciar_golpe(chave: String, carga: float = 0.0) -> void:
 
 func _processar_ataque(delta: float) -> void:
 	var golpe := _golpe_atual
+	_embalo = _embalo.move_toward(Vector3.ZERO, FREIO * delta)
+	if is_on_floor():
+		velocity.x = _embalo.x
+		velocity.z = _embalo.z
 	var janela_de := float(golpe["janela_de"])
 	var janela_ate := float(golpe["janela_ate"])
 	var freio := 1.0
@@ -638,8 +757,8 @@ func _processar_ataque(delta: float) -> void:
 	_visual.position.y = float(golpe.get("salto", 0.0)) * sin(PI * minf(feito * 1.15, 1.0))
 	if is_on_floor() and feito > feito_antes and not _colado_no_inimigo():
 		var avanco := -_frente_golpe.z * float(golpe.get("avanco", 0.0)) * (feito - feito_antes) / delta
-		velocity.x = avanco.x
-		velocity.z = avanco.z
+		velocity.x += avanco.x
+		velocity.z += avanco.z
 	# Compara com o quadro anterior: numa janela curta, um quadro lento pularia por cima dela inteira.
 	if _pos_golpe >= janela_de and antes <= janela_ate:
 		_tentar_acertar(golpe)
@@ -651,8 +770,19 @@ func _processar_ataque(delta: float) -> void:
 		_espada.riscar(Espada.COR_FORTE if golpe.get("forte", false) else Espada.COR_LEVE)
 	elif _pos_golpe >= janela_ate + 0.05:
 		_espada.parar_de_riscar()
-	if _pos_golpe >= float(golpe["livre"]):
+	var falta := float(golpe["livre"]) - _pos_golpe
+	if falta <= 0.0:
 		_liberar()
+	elif _pos_golpe > janela_ate and _quer_sair(_pos_golpe - janela_ate):
+		_resta_golpe = falta / float(golpe.get("ritmo", 1.0))
+		_liberar()
+
+## A lâmina já passou: esquivar, pular ou aparar cortam o resto na hora, e andar logo depois. Golpe
+## guardado não corta nada, para a sequência manter o ritmo.
+func _quer_sair(depois_da_janela: float) -> bool:
+	if _clique_guardado in ["esquiva", "pular", "aparar"]:
+		return true
+	return _clique_guardado == "" and is_on_floor() and depois_da_janela >= SAIDA_ANDANDO and _direcao_entrada() != Vector3.ZERO
 
 ## O avanço do golpe para antes de empurrar quem está na frente.
 func _colado_no_inimigo() -> bool:
@@ -718,9 +848,12 @@ func _inimigo_mais_perto(alcance: float) -> Monstro:
 
 func _processar_aparo(delta: float) -> void:
 	_tempo_estado += delta
-	_parar_no_chao()
-	var resta := 1.0 - _tempo_estado / float(COMBATE.aparo.duracao_passo)
-	if resta > 0.0 and is_on_floor():
+	# Na janela o passo é constante: adiantá-lo afastaria do alcance o golpe que segue o aparo.
+	if _direcao_passo == Vector3.ZERO:
+		_parar_no_chao(delta)
+	elif _tempo_estado >= float(COMBATE.aparo.duracao_passo):
+		_parar_no_chao(delta * 4.0) # assenta em três quadros, em vez de estancar
+	elif is_on_floor():
 		velocity.x = _direcao_passo.x * float(COMBATE.aparo.velocidade_passo)
 		velocity.z = _direcao_passo.z * float(COMBATE.aparo.velocidade_passo)
 	if _tempo_estado >= float(COMBATE.aparo.duracao):
@@ -759,8 +892,8 @@ func _aproximar_camera(graus: float, duracao: float) -> void:
 	if _tween_camera:
 		_tween_camera.kill()
 	_tween_camera = create_tween().set_ignore_time_scale()
-	_tween_camera.tween_property(_camera, "fov", CAMPO_DE_VISAO - graus, duracao * 0.2).set_ease(Tween.EASE_OUT)
-	_tween_camera.tween_property(_camera, "fov", CAMPO_DE_VISAO, duracao * 0.8).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	_tween_camera.tween_property(self, "abertura_camera", -graus, duracao * 0.2).set_ease(Tween.EASE_OUT)
+	_tween_camera.tween_property(self, "abertura_camera", 0.0, duracao * 0.8).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 
 func _tentar_acertar(golpe: Dictionary) -> void:
 	# A espada atinge todo inimigo vivo dentro do alcance e do arco à frente — com ou sem mira
@@ -950,6 +1083,8 @@ func curar_completamente() -> void:
 func _tocar_animacao(nome: StringName, loop: bool = false, velocidade: float = 1.0) -> void:
 	if _anim.current_animation == nome and is_equal_approx(_anim.speed_scale, velocidade):
 		return
+	if _tempo_congelado <= 0.0:
+		_anim.speed_scale = 1.0 # a passada o deixa no ritmo do pé
 	_anim.play(nome, -1, velocidade)
 	if loop:
 		var clipe := _anim.get_animation(nome)

@@ -109,6 +109,10 @@ func _initialize() -> void:
 		biblioteca.add_animation(destino, await _gravar_animacao(linha[1], linha[2], linha[3]))
 		print("gravada ", destino)
 
+	if not biblioteca.has_animation("Trote"):
+		biblioteca.add_animation("Trote", _misturar(biblioteca.get_animation("Walk"), 0.2, biblioteca.get_animation("Jog_Fwd"), 0.08, 0.5, 1.0))
+		print("gravada Trote")
+
 	DirAccess.make_dir_recursive_absolute(CAMINHO_SAIDA.get_base_dir())
 	var erro := ResourceSaver.save(biblioteca, CAMINHO_SAIDA)
 	print("salvo ", CAMINHO_SAIDA, " erro=", erro)
@@ -169,6 +173,28 @@ func _gravar_animacao(nome_origem: String, indice_esqueleto: int, repete: bool) 
 			posicao = Vector3(0.0, posicao.y, -0.01)
 		saida.position_track_insert_key(trilha_posicao, tempo, posicao)
 	reprodutor_origem.stop()
+	return saida
+
+## Passada entre duas outras: o herói anda a 3,5 m/s, rápido demais para "Walk" e devagar demais para
+## "Jog_Fwd" sem o pé patinar. `fase_*` é o ponto do ciclo (0 a 1) em que o mesmo pé está no meio do apoio.
+func _misturar(a: Animation, fase_a: float, b: Animation, fase_b: float, peso: float, duracao: float) -> Animation:
+	var saida := Animation.new()
+	saida.length = duracao
+	saida.loop_mode = Animation.LOOP_LINEAR
+	var quadros := roundi(duracao * QUADROS_POR_SEGUNDO)
+	for i in a.get_track_count():
+		var tipo := a.track_get_type(i)
+		var j := b.find_track(a.track_get_path(i), tipo)
+		saida.add_track(tipo)
+		saida.track_set_path(i, a.track_get_path(i))
+		for quadro in quadros + 1:
+			var em_a := fposmod(quadro / float(quadros) + fase_a, 1.0) * a.length
+			var em_b := fposmod(quadro / float(quadros) + fase_b, 1.0) * b.length
+			var tempo := duracao * quadro / quadros
+			if tipo == Animation.TYPE_ROTATION_3D:
+				saida.rotation_track_insert_key(i, tempo, a.rotation_track_interpolate(i, em_a).slerp(b.rotation_track_interpolate(j, em_b), peso))
+			else:
+				saida.position_track_insert_key(i, tempo, a.position_track_interpolate(i, em_a).lerp(b.position_track_interpolate(j, em_b), peso))
 	return saida
 
 ## Aplica, no esqueleto do herói, a pose atual do esqueleto de origem (já avançado até o quadro

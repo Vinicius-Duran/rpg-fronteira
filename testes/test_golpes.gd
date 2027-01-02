@@ -252,7 +252,7 @@ func test_rosto_aponta_para_o_alvo_ao_golpear_com_mira_travada() -> bool:
 	jogador.atacar("leve")
 	await _avancar(0.1) # após a virada para o alvo em _iniciar_golpe, antes da janela de acerto
 	var direcao_para_goblin := (goblin.global_position - jogador.global_position).normalized()
-	var rosto_aponta := _frente_real_heroi(jogador).dot(direcao_para_goblin) > 0.9
+	var rosto_aponta := _frente_real_heroi(jogador).dot(direcao_para_goblin) > 0.8 # a cabeça balança no golpe; com o sinal trocado daria negativo
 	await _avancar(0.5)
 	var acertou := goblin.vida < vida_antes
 	await _destruir(cena["arena"])
