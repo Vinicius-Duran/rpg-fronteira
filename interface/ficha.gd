@@ -112,7 +112,7 @@ func _palco() -> SubViewport:
 	palco.msaa_3d = Viewport.MSAA_4X
 	_heroi = TelaInventario.heroi_de_vitrine(_partida.personagem, _partida.inventario.espada)
 	palco.add_child(_heroi)
-	Armadura.vestir(_heroi, _partida.armaduras)
+	Armadura.vestir(_heroi, _partida.personagem, _partida.armaduras)
 	_heroi.rotation.y = DE_FRENTE
 	var chao := MeshInstance3D.new()
 	var plano := PlaneMesh.new()

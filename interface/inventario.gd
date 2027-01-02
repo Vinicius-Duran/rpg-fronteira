@@ -214,7 +214,7 @@ func _montar_lugares(pai: Control) -> void:
 
 func _atualizar_armaduras() -> void:
 	var vestidas := _partida.armaduras
-	Armadura.vestir(_heroi, vestidas)
+	Armadura.vestir(_heroi, _partida.personagem, vestidas)
 	_defesa.text = str(Armadura.pontos(vestidas))
 	for lugar: String in _lugares:
 		(_lugares[lugar] as Casa).id = vestidas[lugar]

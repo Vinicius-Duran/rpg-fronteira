@@ -86,12 +86,13 @@ func test_vestir_e_tirar_devolve_o_corpo_como_era() -> bool:
 	for caminho in ["res://modelos/personagens/heroi.glb", "res://modelos/moradores/corpo_longa.glb"]:
 		var heroi := _heroi(caminho)
 		var antes := _malhas(heroi)
-		Armadura.vestir(heroi, _equipar("placas"))
+		var pessoa := {"aparencia": {"corpo": "mulher" if "longa" in caminho else "homem"}}
+		Armadura.vestir(heroi, pessoa, _equipar("placas"))
 		var vestido := _pecas_no_corpo(heroi)
 		var cortou := false
 		for malha: MeshInstance3D in antes:
 			cortou = cortou or malha.mesh != antes[malha]
-		Armadura.vestir(heroi, Armadura.vazia())
+		Armadura.vestir(heroi, {}, Armadura.vazia())
 		ok = ok and vestido.size() == 4 and cortou and _malhas(heroi) == antes
 		heroi.free()
 	return ok
@@ -102,7 +103,7 @@ func test_elmo_escondido_nao_aparece_mas_defende() -> bool:
 	var inteira := Armadura.defesa(e)
 	e.esconder_elmo = true
 	var heroi := _heroi()
-	Armadura.vestir(heroi, e)
+	Armadura.vestir(heroi, {}, e)
 	var ids := _pecas_no_corpo(heroi)
 	heroi.free()
 	return ids.size() == 3 and not "malha_cabeca" in ids and Armadura.defesa(e) == inteira
@@ -114,7 +115,7 @@ func test_elmo_nao_corta_a_arma() -> bool:
 	var espada := Jogador.montar_espada(heroi)
 	espada.vestir(Loja.ITENS.espadas[1])
 	var antes := _malhas(espada)
-	Armadura.vestir(heroi, _equipar("placas"))
+	Armadura.vestir(heroi, {}, _equipar("placas"))
 	var ok := not antes.is_empty() and _malhas(espada) == antes
 	heroi.free()
 	return ok
@@ -227,13 +228,13 @@ func test_traco_da_raca_some_sob_a_peca_e_volta() -> bool:
 		malha.mesh = caixa
 		anexo.add_child(malha)
 		tracos.append(malha)
-	Armadura.vestir(heroi, _equipar("malha"))
+	Armadura.vestir(heroi, {}, _equipar("malha"))
 	var ok: bool = not tracos[0].visible and tracos[1].visible
-	Armadura.vestir(heroi, _equipar("placas"))
+	Armadura.vestir(heroi, {}, _equipar("placas"))
 	ok = ok and not tracos[0].visible and not tracos[1].visible
 	var e := _equipar("malha")
 	e.esconder_elmo = true
-	Armadura.vestir(heroi, e)
+	Armadura.vestir(heroi, {}, e)
 	ok = ok and tracos[0].visible and tracos[1].visible
 	heroi.free()
 	return ok
@@ -244,7 +245,7 @@ func test_peca_engrossa_com_o_corpo() -> bool:
 	var heroi := _heroi("res://modelos/moradores/corpo_longa.glb")
 	var pele: MeshInstance3D = heroi.find_child("pele", true, false)
 	pele.skin = Armadura._com_volume(pele.skin, {&"J_Bip_C_Spine": Vector3(1.2, 1.0, 1.3)})
-	Armadura.vestir(heroi, _equipar("placas"))
+	Armadura.vestir(heroi, {}, _equipar("placas"))
 	var ok := false
 	for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
 		if malha.get_meta("armadura", "") == "placas_tronco":
@@ -255,10 +256,95 @@ func test_peca_engrossa_com_o_corpo() -> bool:
 	return ok
 
 
-func test_ficha_multiplica_armadura_e_vitalidade() -> bool:
+func test_ficha_mostra_dano_recebido_e_velocidade_como_no_combate() -> bool:
 	Jogo.nova(0)
-	for lugar in Armadura.LUGARES:
-		Jogo.partida.armaduras[lugar] = "placas_" + lugar
-	var valor: float = Distribuidor.valores(Jogo.partida, {"vitalidade": 30}).defesa
+	var nu := Distribuidor.valores(Jogo.partida, {})
+	Jogo.partida.armaduras = _equipar("placas")
+	var v := Distribuidor.valores(Jogo.partida, {"vitalidade": 30})
+	var golpe := Armadura.reduzir(1000, Jogo.partida.armaduras, Personagem.atributos({}, {"vitalidade": 30}).defesa)
 	Jogo.partida = null
-	return is_equal_approx(valor, 77.0)
+	return nu.defesa == 100.0 and nu.velocidade == 100.0 and is_equal_approx(v.velocidade, 90.0) \
+		and is_equal_approx(v.defesa, 100.0 / (1.5 * 1.18)) and roundi(v.defesa * 10.0) == golpe
+
+
+## O corpo vem da escolha do jogador: ombro largo ou estreito não muda a peça.
+func test_corpo_da_armadura_vem_da_aparencia() -> bool:
+	var ok := Armadura.corpo_de({}) == "homem" and Armadura.corpo_de({"aparencia": {"altura": 1.1}}) == "homem"
+	for corpo in ["homem", "mulher"]:
+		var heroi := _heroi()
+		var esqueleto: Skeleton3D = heroi.find_child("Skeleton3D", true, false)
+		for lado in ["L", "R"]:
+			var osso := esqueleto.find_bone("J_Bip_%s_UpperArm" % lado)
+			var repouso := esqueleto.get_bone_rest(osso)
+			repouso.origin.x *= 0.78 if corpo == "homem" else 1.22
+			esqueleto.set_bone_rest(osso, repouso)
+		Armadura.vestir(heroi, {"aparencia": {"corpo": corpo}}, _equipar("couro"))
+		var cena: Node3D = load(Armadura.PASTA + "couro_%s.glb" % corpo).instantiate()
+		for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+			if malha.get_meta("armadura", "") == "couro_tronco":
+				ok = ok and malha.mesh == (cena.find_child("tronco", true, false) as MeshInstance3D).mesh
+		cena.free()
+		heroi.free()
+	return ok
+
+
+func test_modelo_e_textura_usados_ficam_na_memoria() -> bool:
+	var heroi := _heroi()
+	Armadura.vestir(heroi, {}, _equipar("manto"))
+	heroi.free()
+	return ResourceLoader.has_cached(Armadura.PASTA + "manto_homem.glb") and ResourceLoader.has_cached(Armadura.PASTA + "manto_tronco.png")
+
+
+## Com a cabeça coberta, nenhum fio passa da abertura do rosto, em nenhum penteado e em nenhum elmo.
+func test_cabelo_nao_sobra_fora_do_elmo() -> bool:
+	var ok := true
+	for penteado: String in Personagem.DADOS.aparencia.penteado:
+		for conjunto: String in Armadura.DADOS.conjuntos:
+			var heroi := _heroi()
+			AparenciaHeroi.vestir(heroi, {"aparencia": {"penteado": penteado}})
+			Armadura.vestir(heroi, {}, {"cabeca": conjunto + "_cabeca"})
+			for malha: MeshInstance3D in heroi.find_child("Cabeca", true, false).find_children("*", "MeshInstance3D", true, false):
+				if not malha.visible:
+					continue
+				for s in malha.mesh.get_surface_count():
+					var dados := malha.mesh.surface_get_arrays(s)
+					var fora := 0
+					for i: int in dados[Mesh.ARRAY_INDEX]:
+						var p: Vector3 = dados[Mesh.ARRAY_VERTEX][i]
+						fora += int(p.z > 0.05 or p.y < -0.06 or absf(p.x) > 0.15)
+					ok = ok and fora <= 3 # a superfície vazia guarda um triângulo sem área
+			heroi.free()
+	return ok
+
+
+func test_save_com_tipo_errado_abre_e_compra() -> bool:
+	var ok := true
+	for ruim: Variant in ["sim", 3.0, null, [], {"esconder_elmo": "sim"}, {"esconder_elmo": {}, "tronco": 7.0, "cabeca": []}]:
+		Jogo.nova(0)
+		Jogo.partida.importar({"nivel": 5, "ouro": 500, "armaduras": ruim, "descobertos": ["firstia"]})
+		ok = ok and Jogo.partida.armaduras == Armadura.vazia() and "firstia" in Jogo.partida.descobertos
+		ok = ok and Armadura.comprar("couro_tronco") and Jogo.partida.armaduras.tronco == "couro_tronco"
+		Armadura.alternar_elmo()
+		ok = ok and Jogo.partida.armaduras.esconder_elmo == true
+	Jogo.partida = null
+	return ok
+
+
+func test_vulto_leva_a_armadura_e_nao_a_arma() -> bool:
+	var raiz := (Engine.get_main_loop() as SceneTree).root
+	var heroi := _heroi()
+	raiz.add_child(heroi)
+	Jogador.montar_espada(heroi).vestir(Loja.ITENS.espadas[1])
+	Armadura.vestir(heroi, {}, _equipar("placas"))
+	var esperadas := []
+	for malha: MeshInstance3D in heroi.find_child("Skeleton3D", true, false).find_children("*", "MeshInstance3D", true, false):
+		if malha.skin and malha.visible:
+			esperadas.append(malha.mesh)
+	var antes := raiz.get_child_count()
+	EfeitosCombate.vulto(raiz, heroi, Color.RED, 0.2)
+	var copia: Node3D = raiz.get_child(-1)
+	var achadas := _malhas(copia).values()
+	var ok := raiz.get_child_count() == antes + 1 and achadas == esperadas and achadas.size() > 4
+	copia.free()
+	heroi.free()
+	return ok

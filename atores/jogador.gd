@@ -1114,7 +1114,7 @@ func _sincronizar_com_partida() -> void:
 
 func vestir_armaduras() -> void:
 	_armaduras_no_corpo = Jogo.partida.armaduras.duplicate()
-	Armadura.vestir(_visual, _armaduras_no_corpo)
+	Armadura.vestir(_visual, Jogo.partida.personagem, _armaduras_no_corpo)
 
 ## Pública: relê `Partida.equipadas` e `Partida.suprema`. Quem muda o equipamento chama isto.
 func reequipar() -> void:

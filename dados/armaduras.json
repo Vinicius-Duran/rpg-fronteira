@@ -30,8 +30,7 @@
 			"nivel": 1,
 			"elmo": {
 				"abre": 50,
-				"testa": 0.16,
-				"nuca": -0.05
+				"testa": 0.16
 			},
 			"some": {
 				"cabeca": ["orelhas", "chifres", "barba"]
@@ -42,8 +41,7 @@
 			"nivel": 3,
 			"elmo": {
 				"abre": 52,
-				"testa": 0.17,
-				"nuca": -0.05
+				"testa": 0.17
 			},
 			"some": {
 				"cabeca": ["orelhas", "chifres", "barba"],
@@ -55,8 +53,7 @@
 			"nivel": 4,
 			"elmo": {
 				"abre": 50,
-				"testa": 0.13,
-				"nuca": -9
+				"testa": 0.13
 			},
 			"some": {
 				"cabeca": ["orelhas", "chifres"]
@@ -67,8 +64,7 @@
 			"nivel": 7,
 			"elmo": {
 				"abre": 75,
-				"testa": -9,
-				"nuca": -0.03
+				"testa": -9
 			},
 			"some": {
 				"cabeca": ["orelhas", "chifres", "barba"],

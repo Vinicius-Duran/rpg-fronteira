@@ -166,8 +166,9 @@
 			"energia": "Energia",
 			"velocidade": "Velocidade",
 			"folego": "Fôlego",
-			"defesa": "Armadura"
-		}
+			"defesa": "Defesa"
+		},
+		"dano_recebido": "Dano recebido"
 	},
 	"pausa": {
 		"titulo": "Pausa",
