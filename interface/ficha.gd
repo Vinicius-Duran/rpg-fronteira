@@ -119,6 +119,7 @@ func _palco() -> SubViewport:
 	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
 	anim.play("Sword_Idle")
 	Jogador.montar_espada(_heroi).vestir(Loja.ITENS.espadas[_partida.inventario.espada - 1])
+	Armadura.vestir(_heroi, _partida.armaduras)
 	_heroi.rotation.y = DE_FRENTE
 	var chao := MeshInstance3D.new()
 	var plano := PlaneMesh.new()

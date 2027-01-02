@@ -196,3 +196,15 @@ func test_inventario_veste_compara_e_esconde_o_elmo() -> bool:
 	tela.fechar()
 	Jogo.partida = null
 	return ok
+
+
+func test_ficha_mostra_a_armadura() -> bool:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	Jogo.nova(0)
+	Jogo.partida.inventario.itens["malha_tronco"] = 1
+	Jogo.partida.armaduras.tronco = "malha_tronco"
+	var tela: TelaFicha = Tela.abrir_cena("res://interface/ficha.tscn")
+	var ok := _pecas_no_corpo(tela._heroi) == ["malha_tronco"]
+	tela.fechar()
+	Jogo.partida = null
+	return ok
