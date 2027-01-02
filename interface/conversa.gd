@@ -8,11 +8,14 @@ extends Tela
 const LETRAS_POR_SEGUNDO := 55.0
 const LARGURA := 960.0
 const FOLGA_CAMERA := 0.25
+## Quem conversa sentado só vira até certo ponto: a câmera fica no máximo a estes graus da frente dele.
+const LADO_DO_SENTADO := 65.0
 
 static var TEXTOS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/textos.json"))
 
 var _quem: Node3D
 var _jogador: Jogador
+var _camera: Camera3D
 var _camera_anterior: Camera3D
 var _texto := Label.new()
 var _ouro := Label.new()
@@ -41,7 +44,7 @@ func _ready() -> void:
 	_montar()
 	if _quem is Morador:
 		if _jogador:
-			_quem.comecar_conversa(_jogador)
+			_quem.comecar_conversa(_jogador, _camera)
 		if _quem.dados.get("servico", "") == "missoes" and Jogo.partida.etapa_da_missao() == "apresentar":
 			_apresentar()
 		else:
@@ -65,18 +68,28 @@ func _enquadrar() -> void:
 	para_ca = para_ca.normalized() if para_ca.length() > 0.1 else -_quem.global_basis.z
 	if not _quem is Morador:
 		para_ca = _quem.global_basis.z # o quadro só tem papéis de um lado
-	var camera := Camera3D.new()
-	camera.fov = 45.0
-	add_child(camera)
-	# De um lado ou do outro, o que tiver mais espaço livre.
-	var lado := para_ca.cross(Vector3.UP) * 0.75
-	var de_frente := para_ca * 1.9 + Vector3.UP * 0.1
-	var a := _ate_a_parede(rosto, de_frente + lado)
-	var b := _ate_a_parede(rosto, de_frente - lado)
+	_camera = Camera3D.new()
+	_camera.fov = 45.0
+	add_child(_camera)
+	# Do lado que tiver mais espaço livre, a partir do preferido.
+	var lugares: Array[Vector3] = []
+	if _quem is Morador and _quem.sentado():
+		var frente: Vector3 = -_quem.global_basis.z
+		var giro := clampf(rad_to_deg(frente.signed_angle_to(para_ca, Vector3.UP)), -LADO_DO_SENTADO, LADO_DO_SENTADO)
+		for graus: float in [giro, LADO_DO_SENTADO, -LADO_DO_SENTADO, 30.0, -30.0]:
+			lugares.append(frente.rotated(Vector3.UP, deg_to_rad(graus)) * 2.0)
+	else:
+		var lado := para_ca.cross(Vector3.UP) * 0.75
+		lugares = [para_ca * 1.9 + lado, para_ca * 1.9 - lado]
+	var melhor := Vector3.ZERO
+	for lugar in lugares:
+		var livre := _ate_a_parede(rosto, lugar + Vector3.UP * 0.1)
+		if livre.length() > melhor.length() + 0.01:
+			melhor = livre
 	# Mira abaixo do rosto: o painel cobre a metade de baixo da tela.
-	camera.look_at_from_position(rosto + (b if b.length() > a.length() + 0.01 else a), rosto + Vector3.DOWN * 0.38)
+	_camera.look_at_from_position(rosto + melhor, rosto + Vector3.DOWN * 0.38)
 	_camera_anterior = get_viewport().get_camera_3d()
-	camera.make_current()
+	_camera.make_current()
 	_jogador.visible = false
 
 

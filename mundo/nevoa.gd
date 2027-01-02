@@ -51,7 +51,8 @@ func _physics_process(delta: float) -> void:
 			if dentro and vivo and _ha_nevoa():
 				_comecar()
 		"chegando", "dividindo":
-			if not vivo:
+			# Quem cai renasce na pousada no mesmo instante: aqui só se vê que ele não está mais na névoa.
+			if not vivo or not dentro:
 				_encerrar()
 		"cacando":
 			lycaon.ritmo = lerpf(1.0, float(lycaon._dados["ritmo_final"]), _progresso())
@@ -118,16 +119,17 @@ func _comecar() -> void:
 	# Do outro lado da área, no fundo da névoa.
 	var direcao := (global_position - _jogador.global_position).slide(Vector3.UP)
 	direcao = direcao.normalized() if direcao.length() > 1.0 else Vector3.BACK
+	var esta := encontro
 	var ponto := _jogador.global_position + direcao * (RAIO + 2.0)
 	ponto = global_position + (ponto - global_position).slide(Vector3.UP).limit_length(RAIO - Lycaon.FOLGA_BORDA)
 	lycaon.aparecer(ponto)
 	if not _apresentado:
 		await _apresentar(direcao)
-		_apresentado = estado == "chegando" # interrompida, ela volta na próxima
+		_apresentado = encontro == esta # interrompida, ela volta na próxima
 		await _fechar_cena()
 	else: # sem a cena, é o uivo que avisa que a caçada começou
 		Som.tocar("lycaon_uivo", ponto)
-	if estado == "chegando":
+	if encontro == esta:
 		estado = "cacando"
 		lycaon.cacar()
 
@@ -168,7 +170,6 @@ func _dividir() -> void:
 	if (global_position - lycaon.global_position).dot(lado) < 0.0: # para o lado em que há área
 		lado = -lado
 	var com_cena := not _divisao_apresentada
-	_divisao_apresentada = true
 	if com_cena:
 		estado = "dividindo"
 		_virar_heroi(lycaon.global_position)
@@ -187,6 +188,7 @@ func _dividir() -> void:
 	clone.create_tween().tween_method(clone.corpo.solidez, 0.0, CorpoLobo.SOLIDEZ_CLONE, 1.2)
 	if com_cena:
 		await _mover_camera(heroi - direcao * maxf(25.0 * M - longe, 4.0) + lado * 3.0 + Vector3.UP * 1.6, lycaon.global_position + lado * 8.0 * M + Vector3.UP * 6.0 * M, 2.8)
+		_divisao_apresentada = dividido # interrompida, ela também volta
 		await _fechar_cena()
 	else:
 		await get_tree().create_timer(2.2, false, true).timeout

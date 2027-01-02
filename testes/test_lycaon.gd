@@ -272,6 +272,26 @@ func test_cair_na_apresentacao_encerra() -> bool:
 	await _destruir()
 	return resultado
 
+## No mundo, quem cai renasce na pousada no mesmo instante: a névoa nunca vê o herói caído.
+func test_cena_interrompida_volta_na_proxima() -> bool:
+	await _preparar()
+	_nevoa._apresentado = false
+	var camera := _arvore().root.get_camera_3d()
+	var vistas := []
+	for corta: float in [1.0, 3.3, 7.0]: # na subida, no uivo e depois do fim
+		await _entrar()
+		var abriu := _arvore().root.get_camera_3d() != camera
+		await _avancar(corta)
+		_jogador.estado = "livre"
+		await _entrar(Vector3(0.0, 0.0, -NevoaLycaon.RAIO - 20.0))
+		await _avancar(6.0)
+		vistas.append([abriu, _nevoa._apresentado, _nevoa.estado, _arvore().root.get_camera_3d() == camera])
+	await _destruir()
+	var certo := vistas == [[true, false, "esperando", true], [true, false, "esperando", true], [true, true, "esperando", true]]
+	if not certo:
+		print("    ", vistas)
+	return certo
+
 ## Shunpo atravessando o lobo mexe nas exceções de colisão do herói; o corpo dele não pode voltar a pesar.
 func test_lobo_nao_ocupa_camada() -> bool:
 	await _preparar()
