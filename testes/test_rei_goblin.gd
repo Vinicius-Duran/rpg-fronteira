@@ -466,3 +466,15 @@ func test_furia_muda_o_corpo_e_a_morte_apaga() -> bool:
 	var apagou := not is_instance_valid(_rei._fogo) and _rei._cicatrizes.albedo_color == ReiGoblin.COR_CICATRIZ and _rei._coroa_caida.find_children("*", "MeshInstance3D", true, false).size() == 8
 	await _destruir()
 	return acendeu and apagou
+
+func test_cena_interrompida_volta_na_proxima() -> bool:
+	await _preparar()
+	_clareira._apresentado = false
+	_jogador.global_position = _clareira.global_position + Vector3(0.0, 0.0, -10.0)
+	await _avancar(0.3)
+	_jogador.estado = "caido"
+	_jogador.caiu.emit()
+	await _avancar(2.5)
+	var ok := not _clareira._apresentado
+	await _destruir()
+	return ok

@@ -11,6 +11,8 @@ const CAMINHO_DADOS := "res://dados/moradores.json"
 const ALTURA_QUADRIL_HEROI := 1.008
 ## Raio em que o morador acompanha o herói com a cabeça, e além do qual a animação para.
 const DISTANCIA_OLHAR := 5.0
+## Quanto o tronco de quem conversa sentado vira para cada lado; a cabeça completa.
+const GIRO_DO_TRONCO := 35.0
 const DISTANCIA_SONO := 45.0
 const DISTANCIA_VISIVEL := 90.0
 const VELOCIDADE_PASSEIO := 1.25
@@ -28,6 +30,7 @@ var conversando: bool = false
 
 var _anim: AnimationPlayer
 var _olhar: LookAtModifier3D
+var _tronco: LookAtModifier3D # só em quem fica sentado
 var _rosto: MeshInstance3D
 var _jogador: Node3D
 var _ate_piscar: float = 2.0
@@ -87,16 +90,28 @@ func _montar() -> void:
 	corpo.add_child(_anim)
 	_anim.playback_default_blend_time = 0.35
 	_anim.add_animation_library("", load("res://modelos/animacoes/moradores.res"))
-	_olhar = LookAtModifier3D.new()
-	esqueleto.add_child(_olhar)
-	_olhar.bone_name = "J_Bip_C_Head"
-	_olhar.forward_axis = SkeletonModifier3D.BONE_AXIS_MINUS_Z
-	_olhar.primary_rotation_axis = Vector3.AXIS_Y
-	_olhar.use_angle_limitation = true
-	_olhar.symmetry_limitation = true
-	_olhar.primary_limit_angle = deg_to_rad(110.0)
-	_olhar.secondary_limit_angle = deg_to_rad(40.0)
-	_olhar.influence = 0.0
+	if sentado():
+		_tronco = _virar_osso(esqueleto, "J_Bip_C_Chest", GIRO_DO_TRONCO * 2.0, 10.0)
+	_olhar = _virar_osso(esqueleto, "J_Bip_C_Head", 110.0, 40.0)
+
+
+## Os limites, em graus, são a soma dos dois lados.
+func _virar_osso(esqueleto: Skeleton3D, osso: String, para_os_lados: float, para_cima: float) -> LookAtModifier3D:
+	var vira := LookAtModifier3D.new()
+	esqueleto.add_child(vira)
+	vira.bone_name = osso
+	vira.forward_axis = SkeletonModifier3D.BONE_AXIS_MINUS_Z
+	vira.primary_rotation_axis = Vector3.AXIS_Y
+	vira.use_angle_limitation = true
+	vira.symmetry_limitation = true
+	vira.primary_limit_angle = deg_to_rad(para_os_lados)
+	vira.secondary_limit_angle = deg_to_rad(para_cima)
+	vira.influence = 0.0
+	return vira
+
+
+func sentado() -> bool:
+	return _espera() == "sentado"
 
 
 ## Aplica o desenho e a cor. `trajes` troca a textura de uma peça pela de outro traje; `cores` a tinge.
@@ -159,7 +174,7 @@ func _process(delta: float) -> void:
 		_jogador = get_tree().get_first_node_in_group("jogador")
 		if _jogador == null:
 			return
-		_olhar.target_node = _olhar.get_path_to(_jogador.get_node("%CameraPivot"))
+		_olhar_para(_jogador.get_node("%CameraPivot"))
 	var distancia := global_position.distance_to(_jogador.global_position)
 	_anim.active = distancia < DISTANCIA_SONO
 	# Só parar o AnimationPlayer não basta: o Skeleton3D continuaria refazendo a pose inteira a cada quadro.
@@ -168,6 +183,8 @@ func _process(delta: float) -> void:
 		return
 	var quer_olhar: bool = conversando or (distancia < DISTANCIA_OLHAR and not dados.get("distraido", false))
 	_olhar.influence = move_toward(_olhar.influence, 0.85 if quer_olhar else 0.0, delta * 2.5)
+	if _tronco:
+		_tronco.influence = move_toward(_tronco.influence, 1.0 if conversando else 0.0, delta * 2.5)
 	rotation.y = lerp_angle(rotation.y, _giro_alvo, 1.0 - exp(-7.0 * delta))
 	_piscar(delta)
 
@@ -212,9 +229,12 @@ func interagir(_quem: Node3D) -> void:
 	Conversa.abrir(self)
 
 
-func comecar_conversa(com: Node3D) -> void:
+## Sentado, conversa sem levantar, virado para `camera`: o herói pode estar às costas dele.
+func comecar_conversa(com: Node3D, camera: Camera3D = null) -> void:
 	conversando = true
-	if _espera() in ["sentado", "consertando"]: # conversa sem levantar
+	if sentado():
+		if camera:
+			_olhar_para(camera)
 		return
 	var direcao := com.global_position - global_position
 	direcao.y = 0.0
@@ -227,13 +247,24 @@ func comecar_conversa(com: Node3D) -> void:
 		_tocar("conversando")
 
 
+func _olhar_para(alvo: Node3D) -> void:
+	_olhar.target_node = _olhar.get_path_to(alvo)
+	if _tronco:
+		_tronco.target_node = _tronco.get_path_to(alvo)
+
+
 func altura_do_rosto() -> float:
 	var esqueleto := _olhar.get_skeleton()
-	return (esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("J_Bip_C_Head"))).origin.y + 0.08
+	var cabeca := esqueleto.find_bone("J_Bip_C_Head")
+	# Quem conserta está agachado agora e se levanta para conversar.
+	var pose := esqueleto.get_bone_global_rest(cabeca) if _espera() == "consertando" else esqueleto.get_bone_global_pose(cabeca)
+	return (esqueleto.global_transform * pose).origin.y + 0.08
 
 
 func terminar_conversa() -> void:
 	conversando = false
+	if is_instance_valid(_jogador):
+		_olhar_para(_jogador.get_node("%CameraPivot"))
 	_giro_alvo = _giro_do_posto
 	_tocar(_espera())
 

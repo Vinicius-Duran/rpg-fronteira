@@ -70,6 +70,12 @@ func _spawnar(indice: int) -> void:
 			malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vivos.append(monstro)
 	monstro.morreu.connect(_ao_morrer)
+	monstro.ferido.connect(_acordar)
+
+## Quem fere um de longe chama todos.
+func _acordar() -> void:
+	for monstro in _vivos:
+		monstro.acordar()
 
 ## "Se quem ataca morre ou desiste, a vaga precisa ser liberada" é automático (Monstro conta vivos
 ## em preparando/atacando a cada quadro — ver Monstro._vaga_de_ataque_livre); aqui só cuida do

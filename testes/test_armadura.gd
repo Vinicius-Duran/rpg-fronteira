@@ -109,16 +109,39 @@ func test_elmo_escondido_nao_aparece_mas_defende() -> bool:
 	return ids.size() == 3 and not "malha_cabeca" in ids and Armadura.defesa(e) == inteira
 
 
-## A espada está presa na mão, não na cabeça: o elmo não pode comê-la.
-func test_elmo_nao_corta_a_arma() -> bool:
-	var heroi := _heroi()
-	var espada := Jogador.montar_espada(heroi)
-	espada.vestir(Loja.ITENS.espadas[1])
-	var antes := _malhas(espada)
-	Armadura.vestir(heroi, {}, _equipar("placas"))
-	var ok := not antes.is_empty() and _malhas(espada) == antes
-	heroi.free()
+## A arma está presa na mão, não na cabeça: nenhuma peça pode comê-la.
+func test_armadura_nao_corta_a_arma() -> bool:
+	var ok := true
+	for arma: String in Personagem.DADOS.armas:
+		var heroi := _heroi()
+		var peca := Jogador.montar_arma(heroi, arma, 2)
+		var antes := _malhas(peca)
+		Armadura.vestir(heroi, {}, _equipar("placas"))
+		if antes.is_empty() or _malhas(peca) != antes:
+			print("  falhou: ", arma)
+			ok = false
+		heroi.free()
 	return ok
+
+
+## As malhas recortadas não se acumulam a cada arma e peça experimentada: ficam as últimas 40.
+func test_recortes_guardados_tem_limite() -> bool:
+	var heroi := _heroi()
+	var maior := 0
+	for volta in 4:
+		for conjunto: String in Armadura.DADOS.conjuntos:
+			for lugar in Armadura.LUGARES:
+				var e := Armadura.vazia()
+				e[lugar] = "%s_%s" % [conjunto, lugar]
+				Jogador.montar_arma(heroi, "machado", volta % 3 + 1)
+				Armadura.vestir(heroi, {}, e)
+				maior = maxi(maior, Armadura._recortes.size())
+	var em_uso := 0
+	for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
+		if malha.has_meta(Armadura.INTEIRA):
+			em_uso += int(malha.mesh in Armadura._recortes.values())
+	heroi.free()
+	return maior == 40 and em_uso > 0
 
 
 func test_save_vai_e_volta_e_o_antigo_abre_sem_armadura() -> bool:
@@ -334,7 +357,7 @@ func test_vulto_leva_a_armadura_e_nao_a_arma() -> bool:
 	var raiz := (Engine.get_main_loop() as SceneTree).root
 	var heroi := _heroi()
 	raiz.add_child(heroi)
-	Jogador.montar_espada(heroi).vestir(Loja.ITENS.espadas[1])
+	Jogador.montar_arma(heroi, "machado", 2)
 	Armadura.vestir(heroi, {}, _equipar("placas"))
 	var esperadas := []
 	for malha: MeshInstance3D in heroi.find_child("Skeleton3D", true, false).find_children("*", "MeshInstance3D", true, false):
@@ -348,3 +371,57 @@ func test_vulto_leva_a_armadura_e_nao_a_arma() -> bool:
 	copia.free()
 	heroi.free()
 	return ok
+
+
+## Na mochila e na ficha o herói aparece inteiro: nem a arma nem o penacho do elmo saem do quadro.
+func test_arma_e_elmo_cabem_na_mochila_e_na_ficha() -> bool:
+	var ok := true
+	var arvore := Engine.get_main_loop() as SceneTree
+	for arma: String in Personagem.DADOS.armas:
+		for altura: float in Personagem.DADOS.aparencia.altura:
+			Jogo.nova(0)
+			Jogo.partida.personagem = {"nome": "Ana", "raca": "humano", "classe": "guerreiro", "subclasse": "barbaro", "origem": "gente_comum", "arma": arma, "aparencia": {"altura": altura}}
+			Jogo.partida.armaduras = _equipar("placas")
+			for nivel in [1, 2, 3]:
+				Jogo.partida.inventario.espada = nivel
+				for classe: GDScript in [TelaInventario, TelaFicha]:
+					var janela := SubViewport.new()
+					janela.size = Vector2i(1920, 1080)
+					arvore.root.add_child(janela)
+					var tela: Tela = classe.new()
+					janela.add_child(tela)
+					for i in 4:
+						await arvore.process_frame
+					var palco: SubViewport = tela.find_children("*", "SubViewport", true, false)[0]
+					var fora := _fora_do_quadro(palco)
+					if fora:
+						print("  falhou: %s %d, altura %.2f, %s: %s de %s" % [arma, nivel, altura, classe.get_global_name(), fora, palco.size])
+						ok = false
+					janela.free()
+	arvore.paused = false
+	Jogo.partida = null
+	return ok
+
+
+func _fora_do_quadro(palco: SubViewport) -> String:
+	var camera := palco.get_camera_3d()
+	var quadro := Rect2(Vector2.ZERO, palco.size).grow(-6.0) # folga para o balanço da pose
+	for malha: MeshInstance3D in palco.find_children("*", "MeshInstance3D", true, false):
+		var de := malha.global_transform
+		if malha.get_meta("armadura", "") == "placas_cabeca":
+			var esqueleto: Skeleton3D = malha.get_parent()
+			for i in malha.skin.get_bind_count():
+				if malha.skin.get_bind_name(i) == Armadura.OSSO_CABECA:
+					de = esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(Armadura.OSSO_CABECA)) * malha.skin.get_bind_pose(i)
+		elif not _da_arma(malha) or malha.top_level or not malha.is_visible_in_tree():
+			continue
+		for v: Vector3 in malha.mesh.get_faces():
+			if not quadro.has_point(camera.unproject_position(de * v)):
+				return "%s em %s" % [malha.name, camera.unproject_position(de * v)]
+	return ""
+
+
+func _da_arma(no: Node) -> bool:
+	while no and not no.has_meta(Arsenal.MARCA):
+		no = no.get_parent()
+	return no != null

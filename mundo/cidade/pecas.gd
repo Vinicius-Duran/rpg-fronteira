@@ -29,6 +29,11 @@ const GRAOS := {"pano": "grao_pano", "couro": "grao_couro", "lenha": "grao_madei
 const SEM_SOMBRA := ["Window_", "Shutters", "DoorFrame", "Door_", "Corner_", "Vine", "BottomCover", "Border", "Floor_",
 	"Potion", "Bottle", "Mug", "Plate", "Lantern", "chama", "papel", "agua", "Sword", "Axe", "FarmCrate"]
 
+## Camada de quem só existe na rua: as luzes das salas, que não param na parede, não a alcançam.
+const CAMADA_RUA := 1 << 17
+## Peças de fachada que não se veem de dentro. Parede, porta e telhado têm os dois lados e ficam na camada comum.
+const FACHADA := ["Shutters", "Prop_Support", "Vine", "Balcony", "Stairs_Exterior", "Window_Roof", "BottomCover", "Chimney"]
+
 # Compartilhados por todas as instâncias de Firstia: carregar e pintar cada peça uma vez só.
 static var _malhas := {}
 static var _materiais := {}
@@ -47,7 +52,8 @@ func por(peca: String, onde: Transform3D, cores := {}) -> void:
 	_lotes[chave]["onde"].append(onde)
 
 
-func montar(pai: Node3D, alcance := 0.0, sombra := true) -> void:
+## `da_rua`: trechos dos nomes das peças que só existem na rua ("/" são todas).
+func montar(pai: Node3D, alcance := 0.0, sombra := true, da_rua: Array = []) -> void:
 	for chave: String in _lotes:
 		var lote: Dictionary = _lotes[chave]
 		var lugares: Array = lote["onde"]
@@ -64,6 +70,8 @@ func montar(pai: Node3D, alcance := 0.0, sombra := true) -> void:
 				no.visibility_range_end = alcance
 			if not sombra or SEM_SOMBRA.any(func(nome: String) -> bool: return lote["peca"].contains(nome)):
 				no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if da_rua.any(func(nome: String) -> bool: return lote["peca"].contains(nome)):
+				no.layers = CAMADA_RUA
 			pai.add_child(no)
 	_lotes.clear()
 

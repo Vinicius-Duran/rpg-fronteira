@@ -22,6 +22,14 @@ const COR_DA_PELE := Color(0.95, 0.82, 0.72) # a da textura, que o tom escolhido
 # Câmera do palco: posição e abertura.
 const CORPO := [Vector3(-0.19, 0.8, 4.9), 28.0]
 const AO_LADO := [Vector3(-0.42, 0.8, 4.9), 28.0] # no meio do vão entre a lista larga e a ficha
+const CURTAS := ["espada", "punhos"] # as outras armas pedem a câmera mais aberta
+const ABERTURA_COM_ARMA := 36.0
+## Câmera ao lado da lista de classes, nos outros passos, e altura dela: no balanço inteiro da espera a arma
+## fica a 15 pontos ou mais dos painéis e da trilha.
+const COM_ARMA := {
+	"espada_longa": [-0.50, -0.18, 1.24], "machado": [-0.63, -0.23, 0.84], "lanca": [-0.28, -0.16, 0.84],
+	"laminas": [-0.36, -0.18, 0.84], "arco": [-0.36, -0.18, 0.84], "cajado": [-0.38, -0.18, 1.06],
+}
 const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0] # à vontade ele fica mais alto, e a galhada precisa caber
 const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0]
 const DO_CORPO := ["roupa", "altura"] # o resto da aparência se vê de perto
@@ -49,6 +57,7 @@ var _palco: SubViewport
 var _heroi: Node3D
 var _camera: Camera3D
 var _giro: float = GIRO_INICIAL
+var _giro_do_passo: float = GIRO_INICIAL
 var _arma_montada: String = ""
 var _tween_camera: Tween
 var _trilha: HBoxContainer
@@ -151,6 +160,18 @@ func _process(delta: float) -> void:
 	if _campo == null: # com o nome em edição, Q e R são letras
 		_giro += (float(Input.is_physical_key_pressed(KEY_R)) - float(Input.is_physical_key_pressed(KEY_Q))) * GIRO_POR_SEGUNDO * delta
 	_heroi.rotation_degrees.y = _giro
+
+
+## Com a arma grande a câmera abre: de ponta a ponta ela cabe entre os painéis e abaixo da trilha.
+func _plano_do_passo() -> Array:
+	var passo: String = PASSOS[_passo]
+	if passo == "aparencia": # de rosto, e sem arma
+		return ROSTO
+	var plano: Array = AO_LADO if passo == "classe" else CORPO
+	if _vista.arma in CURTAS:
+		return plano
+	var lugar: Array = COM_ARMA[_vista.arma]
+	return [Vector3(lugar[0 if passo == "classe" else 1], lugar[2], plano[0].z), ABERTURA_COM_ARMA * maxf(AparenciaHeroi.altura(_vista), 1.0)]
 
 
 func _enquadrar(plano: Array) -> void:
@@ -277,8 +298,9 @@ func ir_para(passo: int) -> void:
 	painel.reset_size()
 	_mostrar(personagem)
 	_ficha.visible = nome != "aparencia"
-	_enquadrar({"aparencia": ROSTO, "classe": AO_LADO}.get(nome, CORPO))
-	_giro = {"aparencia": GIRO_DO_ROSTO, "classe": GIRO_DA_LISTA, "origem": GIRO_DA_LISTA}.get(nome, GIRO_INICIAL)
+	_enquadrar(_plano_do_passo())
+	_giro_do_passo = {"aparencia": GIRO_DO_ROSTO, "classe": GIRO_DA_LISTA, "origem": GIRO_DA_LISTA}.get(nome, GIRO_INICIAL)
+	_giro = _giro_do_passo if nome == "aparencia" else TelaInventario.giro_de_vitrine(_vista.arma, _giro_do_passo)
 	_posar(nome == "aparencia")
 
 
@@ -322,18 +344,21 @@ func _posar(a_vontade: bool) -> void:
 	var tocador: AnimationPlayer = _heroi.find_children("*", "AnimationPlayer", false, false)[0]
 	if not tocador.has_animation_library("moradores"):
 		tocador.add_animation_library("moradores", load("res://modelos/animacoes/moradores.res"))
-	tocador.play("moradores/parado" if a_vontade else "Sword_Idle", 0.25)
+	tocador.play("moradores/parado" if a_vontade else Jogador.espera_de(_vista.arma), 0.25)
 
 
 func _mostrar(p: Dictionary) -> void:
 	_vista = p
 	if _vista.arma != _arma_montada:
+		if _vista.arma in TelaInventario.COMPRIDAS or _arma_montada in TelaInventario.COMPRIDAS:
+			_giro = TelaInventario.giro_de_vitrine(_vista.arma, _giro_do_passo)
 		_arma_montada = _vista.arma
 		var novo := TelaInventario.heroi_de_vitrine(_vista, 1)
 		_palco.add_child(novo)
 		_heroi.queue_free()
 		_heroi = novo
 		_heroi.rotation_degrees.y = _giro
+		_enquadrar(_plano_do_passo())
 	else:
 		AparenciaHeroi.vestir(_heroi, _vista)
 	_atualizar_ficha()

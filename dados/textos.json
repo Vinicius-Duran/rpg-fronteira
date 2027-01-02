@@ -8,9 +8,9 @@
 		"teclas": [["W S", "escolhe"], ["E", "confirma"], ["Esc", "sai"]]
 	},
 	"servicos": {
-		"espadas": {"opcao": "Comprar", "titulo": "Lâminas afiadas hoje cedo. Escolha uma."},
+		"espadas": {"opcao": "Comprar", "titulo": "Tudo conferido hoje cedo. Escolha uma."},
 		"pocoes": {"opcao": "Comprar ou vender", "titulo": "Poção para levar, ou presa para deixar?"},
-		"forja": {"opcao": "Reforçar a espada", "titulo": "Mostra a espada. Vamos ver o que dá para fazer."},
+		"forja": {"opcao": "Reforçar a arma", "titulo": "Mostra a arma. Vamos ver o que dá para fazer."},
 		"pousada": {"opcao": "Pousada", "titulo": "O quarto está limpo. Dorme até quando?"},
 		"missoes": {"opcao": "Missões", "titulo": ""}
 	},
@@ -99,6 +99,8 @@
 		"nivel_texto": "+1 ponto de habilidade (K)   +%d pontos de atributo (C)",
 		"caiu": "Você caiu",
 		"caiu_texto": "Trouxeram você para a pousada. Um décimo do ouro ficou pelo caminho.",
+		"chefe_longe": "Longe demais",
+		"chefe_longe_texto": "O %s nem se mexe. Chegue mais perto para desafiá-lo.",
 		"sem_espaco": "Partida sem registro",
 		"sem_espaco_texto": "Os três espaços estão ocupados. Este progresso não será guardado."
 	},
@@ -169,10 +171,9 @@
 		"vende": "Vende por %d de ouro",
 		"vazio": "Nada na bolsa ainda. Monstros largam material, e o alquimista vende poções.",
 		"itens": {
-			"espada": "Sua arma. O ferreiro reforça a lâmina com ouro e material; o armeiro vende outras.",
 			"pocao": "Recupera %d de vida. A tecla Q bebe uma no meio da luta.",
 			"presa_vorpal": "Afiada demais para um coelho. O ferreiro usa no primeiro reforço.",
-			"ferro_torto": "Lâmina de goblin entortada. Derretida, ainda serve para reforçar uma espada.",
+			"ferro_torto": "Lâmina de goblin entortada. Derretida, ainda serve para reforçar uma arma.",
 			"couro_bruto": "Grosso como madeira. O ferreiro usa no último reforço."
 		},
 		"teclas": [["W A S D", "escolhe"], ["K", "árvore"], ["C", "ficha"], ["Esc", "volta"]]
@@ -281,6 +282,16 @@
 		"confirmar_nao": "Manter a partida",
 		"confirmar_sim": "Apagar e começar de novo",
 		"teclas": [["W A S D", "escolhe"], ["E", "confirma"], ["Esc", "volta"]]
+	},
+	"armas": {
+		"espada": "Sua arma. O ferreiro reforça a lâmina com ouro e material; o armeiro vende outras.",
+		"laminas": "Uma em cada mão, e a mão esquerda nunca espera a direita. O ferreiro reforça as duas de uma vez.",
+		"espada_longa": "Pesa nos ombros e mais ainda em quem está na frente. Um giro alcança o grupo inteiro.",
+		"machado": "Pancada forte tira o equilíbrio de quem apanha. Derrube a postura e acerte com tudo.",
+		"lanca": "Fere de longe, antes de ser alcançado. Segure para avançar e atravessar quem estiver na frente.",
+		"arco": "Segure para puxar a corda até o rosto: a flecha vai mais longe e fere mais. Dá para atirar andando.",
+		"cajado": "Segure para juntar a luz na ponta. Solta, ela explode e pega quem estiver em volta.",
+		"punhos": "Mais rápidos que qualquer lâmina, mas só alcançam quem está colado. Chegue perto e não pare."
 	},
 	"criacao": {
 		"ou": " ou ",

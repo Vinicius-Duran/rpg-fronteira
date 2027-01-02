@@ -1,7 +1,8 @@
 class_name Espada
 extends Node3D
-## A espada na mão do herói: o modelo comprado, o rastro que a lâmina deixa no golpe e o brilho da
-## carga. Filha do osso da mão (ver `Jogador._equipar_espada`), com a lâmina ao longo de +Y.
+## Uma arma na mão do herói: o modelo comprado, o rastro que ela deixa no golpe e o brilho da carga.
+## Filha do osso da mão (ver `Arsenal.montar`), com a lâmina ao longo de +Y. Sem modelo é uma lâmina de
+## luz, que só aparece acesa: com ela quem luta de arco ou de punhos usa as habilidades de corte.
 
 const COR_LEVE := Color(0.75, 0.92, 1.0)
 const COR_FORTE := Color(1.0, 0.72, 0.25)
@@ -20,8 +21,13 @@ void fragment() {
 }"
 
 var comprimento: float = 0.9
+## Trecho do eixo que risca o ar; NAN no começo: a fração de sempre da lâmina.
+var rastro_de: float = NAN
+## A outra lâmina, que risca e brilha junto com esta.
+var par: Espada = null
 
 var _malhas: Array[MeshInstance3D] = []
+var _de_luz: MeshInstance3D = null
 var _brilho := StandardMaterial3D.new()
 var _luz := OmniLight3D.new()
 var _rastro := MeshInstance3D.new()
@@ -53,9 +59,7 @@ func _ready() -> void:
 
 ## `dados` é a linha da espada em dados/itens.json.
 func vestir(dados: Dictionary) -> void:
-	for antiga in _malhas:
-		antiga.queue_free()
-	_malhas.clear()
+	_despir()
 	var cena: Node3D = load(dados.modelo).instantiate()
 	var escala := float(dados.escala)
 	for original: MeshInstance3D in cena.find_children("*", "MeshInstance3D", true, false):
@@ -75,19 +79,48 @@ func vestir(dados: Dictionary) -> void:
 	cena.free()
 	_luz.position.y = comprimento * 0.6
 
+## Veste um modelo da `Forja`, que já vem com a aparência pronta.
+func vestir_forjada(modelo: Node3D, p_comprimento: float) -> void:
+	_despir()
+	add_child(modelo)
+	_malhas.assign(modelo.find_children("*", "MeshInstance3D", true, false))
+	comprimento = p_comprimento
+	_luz.position.y = comprimento * 0.6
+
+func vestir_de_luz() -> void:
+	comprimento = 1.0
+	_luz.position.y = 0.6
+	_de_luz = MeshInstance3D.new()
+	var pontos_da_lamina := [Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.12, 0.0), Vector3(-0.01, 0.55, 0.0), Vector3(-0.05, 0.85, 0.0), Vector3(-0.10, 1.0, 0.0)]
+	_de_luz.mesh = Malhas.tubo(pontos_da_lamina, [Vector2(0.008, 0.008), Vector2(0.034, 0.012), Vector2(0.038, 0.012), Vector2(0.026, 0.009), Vector2(0.0, 0.0)], Vector3.RIGHT, 10)
+	_de_luz.material_override = StandardMaterial3D.new()
+	_de_luz.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_de_luz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_de_luz.visible = false
+	add_child(_de_luz)
+
+func _despir() -> void:
+	for antiga in _malhas:
+		antiga.queue_free()
+	_malhas.clear()
+
 ## Cabo e ponta da lâmina, em posição global.
 func pontos() -> Array[Vector3]:
 	var onde := global_transform
 	if _corpo: # o corpo é desenhado entre dois tiques da física, e o rastro tem de sair da lâmina que se vê
 		onde.origin += _corpo.get_global_transform_interpolated().origin - _corpo.global_position
-	return [onde * Vector3(0.0, comprimento * BASE_RASTRO, 0.0), onde * Vector3(0.0, comprimento, 0.0)]
+	return [onde * Vector3(0.0, comprimento * BASE_RASTRO if is_nan(rastro_de) else rastro_de, 0.0), onde * Vector3(0.0, comprimento, 0.0)]
 
 func riscar(cor: Color) -> void:
 	_cor_rastro = cor
 	_riscando = true
+	if par:
+		par.riscar(cor)
 
 func parar_de_riscar() -> void:
 	_riscando = false
+	if par:
+		par.parar_de_riscar()
 
 ## 0 apaga; 1 é a carga cheia, que pulsa.
 func definir_carga(carga: float, cor: Color = COR_FORTE) -> void:
@@ -97,12 +130,17 @@ func definir_carga(carga: float, cor: Color = COR_FORTE) -> void:
 	_luz.visible = carga > 0.0
 	for malha in _malhas:
 		malha.material_overlay = _brilho if carga > 0.0 else null
+	if par:
+		par.definir_carga(carga, cor)
 
 func _process(delta: float) -> void:
 	if _carga > 0.0:
 		var pulso := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.03) if _carga >= 1.0 else 1.0
 		_brilho.albedo_color = Color(_cor_carga, _carga * pulso)
 		_luz.light_energy = _carga * 2.5 * pulso
+	if _de_luz:
+		_de_luz.visible = _carga > 0.0 or _riscando
+		_de_luz.material_override.albedo_color = (_cor_carga if _carga > 0.0 else _cor_rastro).lightened(0.55)
 	for amostra in _amostras:
 		amostra[2] += delta
 	while not _amostras.is_empty() and _amostras[0][2] > DURACAO_RASTRO:

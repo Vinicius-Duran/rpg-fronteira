@@ -2,6 +2,7 @@ class_name Monstro
 extends CharacterBody3D
 
 signal morreu(monstro: Monstro)
+signal ferido
 
 const CAMINHO_DADOS := "res://dados/monstros.json"
 const PERCEPCAO := 12.0
@@ -62,6 +63,8 @@ static var _proxima_vez: int = 0
 var _tempo_paralisia: float = 0.0
 var _tempo_desaceleracao: float = 0.0
 var _tempo_atordoado: float = 0.0
+## O atordoamento de agora veio de um mergulho, e outro mergulho não o aproveita.
+var atordoado_por_mergulho: bool = false
 var _aberto: bool = false # atordoado e ainda sem levar o primeiro golpe pesado
 var _estrelas: Node3D
 var _empurrao: Vector3 = Vector3.ZERO
@@ -185,6 +188,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
 	vida = maxi(vida - dano, 0)
+	ferido.emit()
 	Som.tocar(id + ("_morte" if vida == 0 else "_dor"), global_position)
 	if vida == 0:
 		_acabar_atordoamento()
@@ -208,9 +212,18 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		estado = "ferido"
 		_tempo_estado = 0.0
 		_tocar_animacao("Hit_A")
+	elif estado == "parado":
+		acordar()
 	elif estado == "voltando":
 		# Quem não é interrompido (bruto, golpe leve) também revida; se ainda estiver além de
 		# DESISTENCIA, _processar_perseguindo o manda de volta.
+		estado = "perseguindo"
+
+## Apanhou, ou viu o companheiro de grupo apanhar, sem ter percebido o herói: vem atrás dele.
+func acordar() -> void:
+	if estado == "parado":
+		if _anim:
+			_animar(true)
 		estado = "perseguindo"
 
 ## Quem morre erguido no ar desce até o chão: a física já foi desligada, então a queda é por conta própria.
@@ -240,6 +253,7 @@ func atordoar(segundos: float) -> void:
 	estado = "atordoado"
 	_tempo_atordoado = minf(segundos, float(_dados.get("atordoa_no_maximo", segundos)))
 	_aberto = true
+	atordoado_por_mergulho = false
 	_tocar_animacao("Hit_B")
 	if _estrelas == null:
 		_estrelas = EfeitosCombate.estrelas(self, altura() + 0.25, 0.22 + altura() * 0.12)
@@ -249,6 +263,14 @@ func aproveitar_atordoado() -> bool:
 	var abriu := _aberto and estado == "atordoado"
 	_aberto = false if abriu else _aberto
 	return abriu
+
+## Fora da luta: golpe nenhum o fere, e quem golpeia não ganha nada com isso.
+func intocavel() -> bool:
+	return false
+
+## Chefes não: golpe nenhum tira a postura deles, só o aparo.
+func interrompivel() -> bool:
+	return bool(_dados.get("interrompivel", true))
 
 ## Deslize que perde força sozinho e para em parede. Quem não é interrompido por golpe mal se move.
 func empurrar(impulso: Vector3) -> void:
