@@ -18,6 +18,7 @@ from converter_vrm import Glb  # noqa: E402
 from molde import Molde  # noqa: E402
 from peca import Peca  # noqa: E402
 
+# O corpo de mulher do herói chega com a PR da criação (#56).
 CORPOS = {"homem": "modelos/personagens/heroi.glb", "mulher": "modelos/personagens/aparencia/traje_mulher.glb"}
 
 
