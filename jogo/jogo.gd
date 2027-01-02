@@ -23,6 +23,8 @@ var nascendo: bool = false
 var caminho_salvo := CAMINHO_SALVO # os testes trocam
 
 func _ready() -> void:
+	# Só herói e monstros pedem interpolação da física; o resto se move a cada quadro desenhado.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	get_tree().auto_accept_quit = false # quem fecha é _notification, depois de guardar
 	Config.carregar()
 	Config.aplicar_volume()

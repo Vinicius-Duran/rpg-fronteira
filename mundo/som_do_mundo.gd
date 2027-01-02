@@ -4,7 +4,7 @@ extends Node
 ## depende deste nó.
 
 ## Instantes de cada animação em que um pé encosta no chão, medidos nos ossos dos pés.
-const PISADAS := {"Walk": [0.62, 1.29], "Jog_Fwd": [0.02, 0.48]}
+const PISADAS := {"Trote": [0.42, 0.91], "Sprint": [0.01, 0.34]}
 ## Menos que isto sem chão é só o relevo, não uma queda.
 const QUEDA := 0.15
 const MUSICAS := {"firstia": "cidade"} # fora da cidade é sempre a floresta
@@ -42,7 +42,8 @@ func superficie(ponto: Vector3) -> String:
 
 
 func _pisou() -> bool:
-	var antes := _posicao if _anim.current_animation == _animacao else -1.0
+	# Ao trocar de passada o ciclo continua de onde estava: nada foi cruzado ainda.
+	var antes := _posicao if _anim.current_animation == _animacao else _anim.current_animation_position
 	_animacao = _anim.current_animation
 	if not PISADAS.has(_animacao):
 		return false

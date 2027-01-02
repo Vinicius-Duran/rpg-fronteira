@@ -2,7 +2,6 @@ extends Habilidade
 ## Passo relâmpago: some em riscos pretos e reaparece adiante, atravessando inimigos.
 
 const COR := Color(0.02, 0.015, 0.04, 1.0)
-const DURACAO_CAMERA := 0.18
 const SUMIDO := 0.09
 const POSE_CHEGADA := 0.28
 const DURACAO_CHEGADA := 0.07
@@ -25,11 +24,7 @@ func _executar(jogador: Jogador) -> void:
 	EfeitosCombate.riscos(raiz, de + Vector3.UP * 0.9, Vector3.UP * 5.0, 34, COR, 1.3, 0.32, false, 0.07)
 	var ate := jogador.mover_ate(de + direcao * float(_definicao["distancia"]), true)
 	jogador.velocity = Vector3.ZERO
-	# A câmera corre atrás em vez de pular junto.
-	var pivo := jogador._pivot
-	var base := pivo.position
-	pivo.global_position += de - ate
-	pivo.create_tween().tween_property(pivo, "position", base, DURACAO_CAMERA).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	jogador.reset_physics_interpolation() # some e reaparece; a câmera corre atrás sozinha
 	for i in VULTOS_NO_CAMINHO:
 		var parte := i / float(VULTOS_NO_CAMINHO)
 		_vulto_em(jogador, de.lerp(ate, parte), 0.45 + 0.4 * parte)

@@ -118,7 +118,7 @@ func test_camera_nao_atravessa_parede_nem_teto_das_lojas() -> bool:
 		for ponto: Vector3 in visitas.get(ficha["nome"], []):
 			var loja := Construtor.lugar(ficha)
 			var topo: float = ficha["andares"] * Construtor.ANDAR
-			jogador.global_position = loja * ponto
+			jogador.teletransportar(loja * ponto)
 			jogador.velocity = Vector3.ZERO
 			for inclinacao: float in [-55.0, -25.0, 0.0, 25.0]:
 				for giro in range(0, 360, 30):
