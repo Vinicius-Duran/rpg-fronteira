@@ -3,3 +3,4 @@ build/
 .omc/
 .tarefas/
 .ferramentas/
+__pycache__/
