@@ -2,11 +2,15 @@ class_name CorpoSerpente
 extends SkeletonModifier3D
 ## O corpo da serpente atrás da origem: uma corda que segue por onde a cabeça passou, e por cima dela a onda que
 ## corre do pescoço à cauda. O que foi engolido desce como um caroço.
-## ponytail: o corpo não desvia de parede; se atravessar um muro incomodar, prender cada nó por raio.
+## ponytail: cada anel desvia da parede por raios à altura do corpo. Muro mais fino que a folga, ou quina em que
+## nenhum desvio cabe, ainda pode ser cortado; se incomodar, guardar o caminho da cabeça e seguir por ele.
 
 const ANEL := 0.27 # metros entre ossos do corpo; o mesmo de ferramentas/criaturas/serpente.py
 const DOBRA := 0.62 # quanto um anel pode virar em relação ao anterior, em radianos
 const ONDA := 0.72 # radianos de fase por anel
+const ALTO_DO_RAIO := 0.18
+const FOLGA := 0.20 # do meio do corpo até a parede
+const DESVIOS: Array[float] = [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1]
 const RASTEJO := 2.6 # radianos de fase por metro andado
 
 var agitacao := 1.0 # 0 deixa o corpo mole
@@ -19,6 +23,7 @@ var _pescoco: PackedInt32Array = []
 var _fase := randf() * TAU
 var _tempo := 0.0
 var _andando := 0.0
+var _raio := PhysicsRayQueryParameters3D.new()
 
 
 func _preparar(esqueleto: Skeleton3D) -> void:
@@ -52,6 +57,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_fase += andou * RASTEJO
 	_andando = move_toward(_andando, 1.0 if andou > delta * 0.5 else 0.0, delta * 3.0)
 	_nos[0] = mundo.origin
+	_montar_raio()
 	var antes := -mundo.basis.z
 	var rumos: PackedFloat32Array = []
 	for k in _ossos.size():
@@ -59,6 +65,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		rumo.y = 0.0
 		var giro := clampf(antes.signed_angle_to(rumo, Vector3.UP), -DOBRA, DOBRA) if rumo.length() > 0.001 else 0.0
 		antes = antes.rotated(Vector3.UP, giro).normalized()
+		var livre := _desviar(_nos[k], atan2(-antes.x, -antes.z), anel)
+		antes = Vector3(-sin(livre), 0.0, -cos(livre))
 		_nos[k + 1] = _nos[k] + antes * anel
 		rumos.append(atan2(-antes.x, -antes.z))
 	var para_osso := mundo.affine_inverse()
@@ -68,6 +76,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		# Curva serpentina: a onda está no rumo de cada anel, e o corpo nunca estica.
 		var forca := agitacao * lerpf(0.34, 0.62, _andando) * minf((k + 1) / 4.0, 1.0)
 		var rumo := rumos[k] + forca * sin(_fase - k * ONDA + 0.10 * sin(_tempo * 1.3 - k * 0.5)) + agitacao * 0.05 * sin(_tempo * 2.0 - k * 0.8)
+		rumo = _desviar(ponto, rumo, anel)
 		var passo := Vector3(-sin(rumo), 0.0, -cos(rumo)) * anel
 		var fim := ponto + passo
 		fim.y = Mundo.altura_em(fim.x, fim.z) if no_mundo else mundo.origin.y
@@ -80,6 +89,38 @@ func _process_modification_with_delta(delta: float) -> void:
 		ponto = fim
 	if caroco > -8.0 and caroco < 1.0:
 		_engrossar_pescoco(esqueleto)
+
+
+## O raio não vê personagem. A lista dura um quadro: quem nasce ou morre entra na próxima.
+func _montar_raio() -> void:
+	var ignorados: Array[RID] = []
+	for personagem: CollisionObject3D in get_tree().get_nodes_in_group("monstros") + get_tree().get_nodes_in_group("jogador"):
+		ignorados.append(personagem.get_rid())
+	_raio.collision_mask = 1
+	_raio.exclude = ignorados
+
+
+## O rumo mais perto do pedido em que o anel cabe sem entrar na parede.
+func _desviar(de: Vector3, rumo: float, anel: float) -> float:
+	if _cabe(de, rumo, anel):
+		return rumo
+	for desvio in DESVIOS:
+		if _cabe(de, rumo + desvio, anel):
+			return rumo + desvio
+	return rumo
+
+
+## Dois raios em V: um só, no meio, deixaria o flanco raspar por dentro da parede.
+func _cabe(de: Vector3, rumo: float, anel: float) -> bool:
+	_raio.from = de + Vector3.UP * ALTO_DO_RAIO
+	var frente := Vector3(-sin(rumo), 0.0, -cos(rumo)) * (anel + FOLGA)
+	var lado := Vector3(cos(rumo), 0.0, -sin(rumo)) * FOLGA
+	for desvio: Vector3 in [lado, -lado]:
+		_raio.to = _raio.from + frente + desvio
+		var bateu := get_skeleton().get_world_3d().direct_space_state.intersect_ray(_raio)
+		if not bateu.is_empty() and bateu["normal"].y < 0.6: # ladeira não é parede
+			return false
+	return true
 
 
 ## Engrossa o osso sem engrossar quem pende dele: a cabeça e o capelo ficam do tamanho que são.

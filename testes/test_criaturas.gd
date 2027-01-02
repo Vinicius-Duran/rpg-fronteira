@@ -397,6 +397,37 @@ func test_corpo_da_serpente_segue_o_caminho_e_apanha_inteiro() -> bool:
 		print([inteiro, atras, perto, cauda, s])
 	return inteiro and atras and perto
 
+## A cabeça dobra a ponta do muro; o corpo, que vem atrás cortando caminho, tem de dar a mesma volta.
+func test_corpo_da_serpente_nao_atravessa_muro() -> bool:
+	var cena := await _preparar()
+	var muro := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	forma.shape = BoxShape3D.new()
+	forma.shape.size = Vector3(8.0, 3.0, 0.8)
+	muro.add_child(forma)
+	muro.position = Vector3(-4.0, 1.5, 12.0) # vai de x = -8 a 0
+	cena["arena"].add_child(muro)
+	var s := _criar(cena["arena"], "serpente", Vector3(-3, 0, 14)) as Serpente
+	s.set_physics_process(false)
+	await _avancar(0.2)
+	var conta := {"dentro": 0, "medidas": 0}
+	s._esqueleto.skeleton_updated.connect(func() -> void: # só aqui a pose já tem o corpo da corda
+		for osso in s._corpo._ossos:
+			var p: Vector3 = s._esqueleto.global_transform * s._esqueleto.get_bone_global_pose(osso).origin
+			conta["medidas"] += 1
+			if p.x < 0.0 and p.x > -8.0 and absf(p.z - 12.0) < 0.4:
+				conta["dentro"] += 1)
+	for alvo: Vector3 in [Vector3(0.6, 0, 13.2), Vector3(0.6, 0, 11.0), Vector3(-5, 0, 10.9)]:
+		while s.global_position.distance_to(alvo) > 0.05:
+			s.rotation.y = lerp_angle(s.rotation.y, atan2(alvo.x - s.global_position.x, alvo.z - s.global_position.z), 0.25)
+			s.global_position = s.global_position.move_toward(alvo, 0.07)
+			await _arvore().physics_frame
+			await _arvore().process_frame
+	await _destruir(cena["arena"])
+	if conta["dentro"] > 0:
+		print("anéis dentro do muro: ", conta)
+	return conta["dentro"] == 0 and conta["medidas"] > 1000
+
 ## O combate com goblin e bruto já estava no ponto: trocar o modelo não pode mudar número, corpo nem tempo.
 func test_goblin_e_bruto_mudam_de_cara_e_nao_de_luta() -> bool:
 	var de_antes := {
