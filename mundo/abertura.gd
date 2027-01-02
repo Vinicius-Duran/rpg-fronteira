@@ -185,7 +185,7 @@ func _physics_process(_delta: float) -> void:
 	var t := _t - (duracao() - DURACAO_NASCER)
 	var falta := CAMINHADA.x * (1.0 - clampf(t / CAMINHADA.y, 0.0, 1.0))
 	var onde := _ponto + Vector3(0.0, 0.0, falta)
-	_jogador.global_position = Vector3(onde.x, maxf(Mundo.altura_em(onde.x, onde.z), 0.0) if falta > 0.0 else _jogador.global_position.y, onde.z)
+	_jogador.global_position = Vector3(onde.x, Mundo.altura_em(onde.x, onde.z) if falta > 0.0 else _jogador.global_position.y, onde.z)
 
 
 func _terminar(duracao_da_volta: float) -> void:
