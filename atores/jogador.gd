@@ -921,7 +921,7 @@ func receber_golpe(dano: int, origem: Node3D) -> void:
 	_encerrar_golpe()
 	_combo = 0
 	_contador.zerar()
-	vida = maxi(vida - Armadura.reduzir(dano, Jogo.partida.armaduras), 0)
+	vida = maxi(vida - Armadura.reduzir(dano, Jogo.partida.armaduras, Jogo.partida.atributos().defesa), 0)
 	_tremor = 1.5
 	vida_mudou.emit(vida, vida_maxima)
 	if vida == 0:

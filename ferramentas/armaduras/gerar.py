@@ -18,7 +18,7 @@ from converter_vrm import Glb  # noqa: E402
 from molde import Molde  # noqa: E402
 from peca import Peca  # noqa: E402
 
-CORPOS = {"homem": "modelos/personagens/heroi.glb", "mulher": "modelos/moradores/corpo_longa.glb"}
+CORPOS = {"homem": "modelos/personagens/heroi.glb", "mulher": "modelos/personagens/aparencia/traje_mulher.glb"}
 
 
 def esqueleto(c):

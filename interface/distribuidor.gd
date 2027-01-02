@@ -104,7 +104,7 @@ static func valores(partida: Partida, pontos: Dictionary) -> Dictionary:
 		"habilidade": 100.0 * float(a.habilidade),
 		"velocidade": 100.0 * float(a.velocidade),
 		"sorte": 100.0 * float(a.sorte),
-		"defesa": 100.0 * (float(a.defesa) - 1.0),
+		"defesa": 100.0 * (float(a.defesa) * Armadura.defesa(partida.armaduras) - 1.0),
 	}
 
 

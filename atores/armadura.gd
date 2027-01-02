@@ -8,12 +8,15 @@ const PASTA := "res://modelos/armaduras/"
 const LUGARES: Array[String] = ["cabeca", "tronco", "bracos", "pernas"]
 const INTEIRA := &"malha_inteira"
 const OSSO_CABECA := "J_Bip_C_Head"
-## Do quadril ao ombro, o corpo de homem é mais largo: é o que diz de qual corpo é o esqueleto.
-const LARGURA_DO_OMBRO := 0.128
+## Do quadril à cintura, o corpo de homem é mais comprido: é o que diz de qual corpo é o esqueleto. Os
+## ombros não servem, porque abrem com peso e músculos.
+const ALTURA_DA_CINTURA := 0.1
+const ESCONDIDA := &"sob_a_armadura"
 const CONTORNO := 0.006
 
 static var DADOS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/armaduras.json"))
 static var _recortes: Dictionary = {} # malha e peças -> a malha sem o que elas cobrem
+static var _cenas: Dictionary = {} # guardadas, para a troca de peça não ler o arquivo de novo
 
 
 static func vazia() -> Dictionary:
@@ -25,8 +28,14 @@ static func peca(id: String) -> Dictionary:
 	return DADOS.pecas.get(id, {})
 
 
-static func defesa(equipadas: Dictionary) -> int:
+## O que a mochila e a loja mostram: a soma dos pontos das peças.
+static func pontos(equipadas: Dictionary) -> int:
 	return _somar(equipadas, "defesa")
+
+
+## Multiplicador a partir de 1,0, que multiplica com `Partida.atributos().defesa`.
+static func defesa(equipadas: Dictionary) -> float:
+	return 1.0 + pontos(equipadas) / float(DADOS.base_da_defesa)
 
 
 static func _somar(equipadas: Dictionary, campo: String) -> int:
@@ -36,10 +45,9 @@ static func _somar(equipadas: Dictionary, campo: String) -> int:
 	return total
 
 
-## Dano que passa pela armadura. Cada ponto vale menos que o anterior, e nada zera um golpe.
-static func reduzir(dano: int, equipadas: Dictionary) -> int:
-	var base := float(DADOS.base_da_defesa)
-	return maxi(roundi(dano * base / (base + defesa(equipadas))), 1) if dano > 0 else dano
+## Dano que passa pelo corpo (`Partida.atributos().defesa`) e pela armadura. Nada zera um golpe.
+static func reduzir(dano: int, equipadas: Dictionary, do_corpo: float = 1.0) -> int:
+	return maxi(roundi(dano / (do_corpo * defesa(equipadas))), mini(dano, 1))
 
 
 ## Quanto da velocidade sobra com o peso do que se veste.
@@ -58,6 +66,9 @@ static func vestir(modelo: Node3D, equipadas: Dictionary) -> void:
 		elif malha.has_meta(INTEIRA):
 			malha.mesh = malha.get_meta(INTEIRA)
 			malha.remove_meta(INTEIRA)
+		if malha.has_meta(ESCONDIDA):
+			malha.visible = true
+			malha.remove_meta(ESCONDIDA)
 	var vestidas: Array[String] = []
 	for lugar in LUGARES:
 		var id: String = equipadas.get(lugar, "")
@@ -67,12 +78,24 @@ static func vestir(modelo: Node3D, equipadas: Dictionary) -> void:
 	if vestidas.is_empty():
 		return
 	var corpo := corpo_de(esqueleto)
+	var somem := _somem(vestidas)
+	var volumes := {}
 	for malha: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
-		if malha.visible and malha.mesh is ArrayMesh:
-			_esconder(malha, esqueleto, vestidas)
+		if not malha.visible or not malha.mesh is ArrayMesh:
+			continue
+		if _traco(malha, esqueleto) in somem:
+			malha.set_meta(ESCONDIDA, true)
+			malha.visible = false
+			continue
+		if malha.name == "pele" and malha.skin:
+			volumes = _volumes(malha.skin)
+		_esconder(malha, esqueleto, vestidas)
 	for id in vestidas:
 		var dados := peca(id)
-		var cena: Node3D = load(PASTA + "%s_%s.glb" % [dados.conjunto, corpo]).instantiate()
+		var caminho := PASTA + "%s_%s.glb" % [dados.conjunto, corpo]
+		if not _cenas.has(caminho):
+			_cenas[caminho] = load(caminho)
+		var cena: Node3D = _cenas[caminho].instantiate()
 		var malha: MeshInstance3D = cena.find_child(dados.lugar, true, false)
 		malha.owner = null
 		malha.get_parent().remove_child(malha)
@@ -80,6 +103,7 @@ static func vestir(modelo: Node3D, equipadas: Dictionary) -> void:
 		malha.set_meta("armadura", id)
 		esqueleto.add_child(malha)
 		malha.skeleton = NodePath("..")
+		malha.skin = _com_volume(malha.skin, volumes)
 		malha.transform = Transform3D.IDENTITY
 		Aparencia.aplicar(malha, load(PASTA + "%s_%s.png" % [dados.conjunto, dados.lugar]))
 		var material: ShaderMaterial = malha.get_surface_override_material(0)
@@ -87,8 +111,26 @@ static func vestir(modelo: Node3D, equipadas: Dictionary) -> void:
 
 
 static func corpo_de(esqueleto: Skeleton3D) -> String:
-	var ombro := esqueleto.get_bone_global_rest(esqueleto.find_bone("J_Bip_L_UpperArm")).origin
-	return "homem" if absf(ombro.x) > LARGURA_DO_OMBRO else "mulher"
+	var cintura := esqueleto.get_bone_rest(esqueleto.find_bone("J_Bip_C_Spine")).origin
+	return "homem" if cintura.y > ALTURA_DA_CINTURA else "mulher"
+
+
+## Quanto o corpo engrossou em cada osso: AparenciaHeroi põe peso e músculos na ligação da pele com o osso.
+static func _volumes(pele: Skin) -> Dictionary:
+	var v := {}
+	for i in pele.get_bind_count():
+		v[pele.get_bind_name(i)] = pele.get_bind_pose(i).basis.get_scale()
+	return v
+
+
+static func _com_volume(pele: Skin, volumes: Dictionary) -> Skin:
+	if volumes.is_empty():
+		return pele
+	var nova: Skin = pele.duplicate()
+	for i in nova.get_bind_count():
+		var escala: Vector3 = volumes.get(nova.get_bind_name(i), Vector3.ONE)
+		nova.set_bind_pose(i, Transform3D(Basis.from_scale(escala), Vector3.ZERO) * pele.get_bind_pose(i))
+	return nova
 
 
 # --- Loja e mochila ---
@@ -150,8 +192,28 @@ static func ler(salvo: Dictionary, itens: Dictionary) -> Dictionary:
 
 # --- O que a peça cobre ---
 
+## Traços da raça e pelos que a peça não comporta: somem inteiros enquanto ela aparece.
+static func _somem(vestidas: Array[String]) -> Array:
+	var nomes := []
+	for id in vestidas:
+		nomes.append_array(DADOS.conjuntos[peca(id).conjunto].get("some", {}).get(peca(id).lugar, []))
+	return nomes
+
+
+## "orelhas", "chifres", "cauda" ou "barba", ou o começo do nome da malha.
+static func _traco(malha: MeshInstance3D, esqueleto: Skeleton3D) -> String:
+	var no: Node = malha
+	while no != esqueleto:
+		if String(no.name).begins_with("barba"):
+			return "barba"
+		no = no.get_parent()
+	return String(malha.name).get_slice("_", 0)
+
+
 static func _esconder(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Array[String]) -> void:
-	var chave := "%d %s" % [malha.mesh.get_instance_id(), " ".join(vestidas)]
+	# O caminho, e não o número: a mesma roupa carregada de novo é outro objeto.
+	var caminho := malha.mesh.resource_path
+	var chave := "%s %s" % [caminho if caminho else str(malha.mesh.get_instance_id()), " ".join(vestidas)]
 	if not _recortes.has(chave):
 		_recortes[chave] = _recortar(malha, esqueleto, vestidas)
 	if _recortes[chave] != malha.mesh:
@@ -189,6 +251,10 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 		else:
 			da_blusa.erase(osso)
 	var regras_da_blusa := _regras(malha, esqueleto, da_blusa)
+	var parte := String(malha.name).get_slice("_", 0)
+	# Capa, cachecol e ombreira ficam por baixo do tronco; o rosto, por baixo do elmo fechado.
+	var tudo: bool = (parte == "extra" and cobertura.has("J_Bip_C_UpperChest")) \
+		or (parte in ["rosto", "Face"] and not elmo.is_empty() and float(elmo.testa) < -1.0)
 	# Sem esqueleto próprio é coisa presa num osso. Na cabeça é penteado, e o elmo mexe nele; na mão, é arma.
 	var ate_cabeca := Transform3D.IDENTITY
 	var centro := esqueleto.get_bone_global_rest(esqueleto.find_bone(OSSO_CABECA)).origin
@@ -210,12 +276,16 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 		var nome := original.surface_get_material(s).resource_name.to_lower() if original.surface_get_material(s) else ""
 		var coberto := PackedByteArray()
 		coberto.resize(pontos.size())
-		if malha.skin == null or "hair" in nome or "cabelo" in nome:
+		if tudo:
+			coberto.fill(1)
+		elif parte in ["rosto", "Face"]:
+			pass
+		elif malha.skin == null or "hair" in nome or "cabelo" in nome:
 			if not elmo.is_empty():
 				for v in pontos.size():
 					coberto[v] = int(_no_elmo(ate_cabeca * pontos[v] - centro, elmo))
 		elif not regras.is_empty():
-			_cobrir(coberto, pontos, dados[Mesh.ARRAY_BONES], dados[Mesh.ARRAY_WEIGHTS], regras_da_blusa if "tops" in nome or nome == "roupa" else regras)
+			_cobrir(coberto, pontos, dados[Mesh.ARRAY_BONES], dados[Mesh.ARRAY_WEIGHTS], regras_da_blusa if "tops" in nome or nome == "roupa" or parte == "cima" else regras)
 		var indices: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
 		var ficam := PackedInt32Array()
 		for i in range(0, indices.size(), 3):
@@ -237,6 +307,10 @@ static func _regras(malha: MeshInstance3D, esqueleto: Skeleton3D, cobertura: Dic
 	if malha.skin == null:
 		return []
 	var regras := []
+	# O lugar do osso vem da ligação da malha: o repouso do esqueleto muda com o corpo escolhido.
+	var lugar := {}
+	for i in malha.skin.get_bind_count():
+		lugar[String(malha.skin.get_bind_name(i))] = malha.skin.get_bind_pose(i).affine_inverse().origin
 	for i in malha.skin.get_bind_count():
 		var osso := esqueleto.find_bone(malha.skin.get_bind_name(i)) if malha.skin.get_bind_name(i) != &"" else malha.skin.get_bind_bone(i)
 		# Osso de saia, busto ou manga vale pelo osso do corpo em que está preso.
@@ -246,11 +320,11 @@ static func _regras(malha: MeshInstance3D, esqueleto: Skeleton3D, cobertura: Dic
 		if not cobertura.has(nome):
 			regras.append(null)
 			continue
-		var inicio := esqueleto.get_bone_global_rest(osso).origin
+		var inicio: Vector3 = lugar.get(esqueleto.get_bone_name(osso), esqueleto.get_bone_global_rest(osso).origin)
 		var eixo := Vector3.ZERO
 		for filho in esqueleto.get_bone_children(osso):
 			if esqueleto.get_bone_name(filho).begins_with("J_Bip"):
-				eixo = esqueleto.get_bone_global_rest(filho).origin - inicio
+				eixo = lugar.get(esqueleto.get_bone_name(filho), esqueleto.get_bone_global_rest(filho).origin) - inicio
 				break
 		var trecho: Array = cobertura[nome]
 		# Trecho que vai até a ponta cobre também o que passa dela.

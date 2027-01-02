@@ -65,7 +65,7 @@ class Corpo:
             tabela = np.array(tabela)
             for p in malha["primitives"]:
                 material = v.j["materials"][p["material"]]["name"]
-                if "Shoes" in material or material == "sapato":
+                if "Shoes" in material or material in ("sapato", "calcado_sapato__cor"):
                     sapato.append(v.acesso(p["attributes"]["POSITION"])[np.unique(v.acesso(p["indices"]))])
                 if not (material == "pele" or ("Body" in material and "SKIN" in material)):
                     continue

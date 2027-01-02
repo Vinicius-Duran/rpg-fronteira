@@ -53,6 +53,7 @@ func test_cada_conjunto_tem_quatro_pecas_com_modelo_nos_dois_corpos_e_icone() ->
 func test_defesa_reduz_sem_anular() -> bool:
 	var placas := _equipar("placas")
 	return Armadura.reduzir(34, Armadura.vazia()) == 34 and Armadura.reduzir(34, placas) == 23 \
+		and Armadura.reduzir(34, placas, 1.18) == 19 and is_equal_approx(Armadura.defesa(placas), 1.5) and Armadura.defesa(Armadura.vazia()) == 1.0 \
 		and Armadura.reduzir(1, placas) == 1 and Armadura.reduzir(0, placas) == 0
 
 
@@ -72,7 +73,7 @@ func test_conjunto_de_nivel_maior_defende_mais_e_custa_mais() -> bool:
 		var preco := 0
 		for lugar in Armadura.LUGARES:
 			preco += int(Armadura.peca("%s_%s" % [conjunto, lugar]).preco)
-		por_nivel.append([int(Armadura.DADOS.conjuntos[conjunto].nivel), Armadura.defesa(_equipar(conjunto)), preco])
+		por_nivel.append([int(Armadura.DADOS.conjuntos[conjunto].nivel), Armadura.pontos(_equipar(conjunto)), preco])
 	por_nivel.sort()
 	for i in range(1, por_nivel.size()):
 		if por_nivel[i][1] <= por_nivel[i - 1][1] or por_nivel[i][2] <= por_nivel[i - 1][2]:
@@ -208,3 +209,56 @@ func test_ficha_mostra_a_armadura() -> bool:
 	tela.fechar()
 	Jogo.partida = null
 	return ok
+
+
+## Orelha e chifre somem com o elmo e voltam sem ele; a cauda só some sob a capa.
+func test_traco_da_raca_some_sob_a_peca_e_volta() -> bool:
+	var heroi := _heroi()
+	var esqueleto: Skeleton3D = heroi.find_child("Skeleton3D", true, false)
+	var tracos := []
+	for par in [["J_Bip_C_Head", "chifres__chifre"], ["J_Bip_C_Hips", "cauda__cabelo"]]:
+		var anexo := BoneAttachment3D.new()
+		anexo.bone_name = par[0]
+		esqueleto.add_child(anexo)
+		var malha := MeshInstance3D.new()
+		malha.name = par[1]
+		var caixa := ArrayMesh.new()
+		caixa.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+		malha.mesh = caixa
+		anexo.add_child(malha)
+		tracos.append(malha)
+	Armadura.vestir(heroi, _equipar("malha"))
+	var ok: bool = not tracos[0].visible and tracos[1].visible
+	Armadura.vestir(heroi, _equipar("placas"))
+	ok = ok and not tracos[0].visible and not tracos[1].visible
+	var e := _equipar("malha")
+	e.esconder_elmo = true
+	Armadura.vestir(heroi, e)
+	ok = ok and tracos[0].visible and tracos[1].visible
+	heroi.free()
+	return ok
+
+
+## Peso e músculos engrossam a ligação da pele com o osso: a peça precisa da mesma medida.
+func test_peca_engrossa_com_o_corpo() -> bool:
+	var heroi := _heroi("res://modelos/moradores/corpo_longa.glb")
+	var pele: MeshInstance3D = heroi.find_child("pele", true, false)
+	pele.skin = Armadura._com_volume(pele.skin, {&"J_Bip_C_Spine": Vector3(1.2, 1.0, 1.3)})
+	Armadura.vestir(heroi, _equipar("placas"))
+	var ok := false
+	for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
+		if malha.get_meta("armadura", "") == "placas_tronco":
+			for i in malha.skin.get_bind_count():
+				if malha.skin.get_bind_name(i) == &"J_Bip_C_Spine":
+					ok = malha.skin.get_bind_pose(i).basis.get_scale().is_equal_approx(Vector3(1.2, 1.0, 1.3))
+	heroi.free()
+	return ok
+
+
+func test_ficha_multiplica_armadura_e_vitalidade() -> bool:
+	Jogo.nova(0)
+	for lugar in Armadura.LUGARES:
+		Jogo.partida.armaduras[lugar] = "placas_" + lugar
+	var valor: float = Distribuidor.valores(Jogo.partida, {"vitalidade": 30}).defesa
+	Jogo.partida = null
+	return is_equal_approx(valor, 77.0)
