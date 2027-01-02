@@ -247,5 +247,33 @@
 		"interrompivel": true,
 		"passadas": {"Running_A": 4.3, "Walking_A": 1.29},
 		"segunda_mordida": {"espera": 0.8, "dano": 24, "avanco": 1.2}
+	},
+	"slime_verde": {
+		"nome": "Slime Verde",
+		"vida": 60,
+		"dano": 12,
+		"xp": 18,
+		"ouro": 4,
+		"velocidade": 2.6,
+		"alcance": 2.1,
+		"preparacao": 0.8,
+		"intervalo": 1.4,
+		"avanco": 0.5,
+		"interrompivel": true,
+		"passadas": {"Running_A": 1.9}
+	},
+	"slime_verde_menor": {
+		"nome": "Slime Verde menor",
+		"vida": 22,
+		"dano": 7,
+		"xp": 5,
+		"ouro": 1,
+		"velocidade": 3.2,
+		"alcance": 1.5,
+		"preparacao": 0.7,
+		"intervalo": 1.4,
+		"avanco": 0.5,
+		"interrompivel": true,
+		"passadas": {"Running_A": 1.2}
 	}
 }

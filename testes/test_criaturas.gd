@@ -1,7 +1,7 @@
 extends RefCounted
 ## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
 
-const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre"]
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre", "slime_verde"]
 
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -288,3 +288,33 @@ func test_cabecas_do_tigre_mordem_em_tempos_diferentes() -> bool:
 			print("calado ", calado, [primeira, so_uma, segunda, ossos])
 			return false
 	return true
+
+func _slimes(arena: Node) -> Array:
+	return arena.get_children().filter(func(n: Node) -> bool: return n is SlimeVerde and n.estado != "morto")
+
+func test_slime_cortado_divide_se_uma_vez() -> bool:
+	var cena := await _preparar()
+	var c := _criar(cena["arena"], "slime_verde", Vector3(0, 0, 4)) as SlimeVerde
+	c.receber_golpe(9999, cena["jogador"], true)
+	await _avancar(0.2)
+	var menores := _slimes(cena["arena"])
+	var dois := menores.size() == 2 and menores.all(func(s: SlimeVerde) -> bool: return s.id == SlimeVerde.FILHOTE and s.vida < 30 and s.raio() < c.raio())
+	await _avancar(0.6)
+	var separados: bool = dois and menores[0].global_position.distance_to(menores[1].global_position) > 1.0
+	for s: SlimeVerde in menores:
+		s.receber_golpe(9999, cena["jogador"], true)
+	await _avancar(0.2)
+	var acabou := _slimes(cena["arena"]).is_empty()
+	await _destruir(cena["arena"])
+	if not (dois and separados and acabou):
+		print([dois, separados, acabou])
+	return dois and separados and acabou
+
+func test_slime_sem_corte_nao_se_divide() -> bool:
+	var cena := await _preparar()
+	var c := _criar(cena["arena"], "slime_verde", Vector3(0, 0, 4)) as SlimeVerde
+	c.receber_golpe(9999, c, true) # quem bate não tem lâmina
+	await _avancar(0.2)
+	var inteiro := _slimes(cena["arena"]).is_empty()
+	await _destruir(cena["arena"])
+	return inteiro
