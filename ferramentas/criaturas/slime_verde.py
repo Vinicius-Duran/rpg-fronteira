@@ -70,11 +70,19 @@ def entulho(m):
     c.ovo("entulho", (0.04, -0.108, -0.012), (0.028, 0.035, 0.03), k=0.012, espelho=True, tira=True)
     c.cone("entulho", (0, -0.14, -0.04), (0, -0.11, -0.065), 0.006, 0.014, 0.008, tira=True)
     v, f, w = c.pele(0.009, 620)
-    r = np.array(Euler((math.radians(-16), math.radians(20), math.radians(-32))).to_matrix())
+    r = np.array(Euler((math.radians(-24), math.radians(12), math.radians(-52))).to_matrix())
     base = len(m.v)
-    m.v += [r @ np.array(p) * 1.45 + (-0.23, -0.24, 0.26) for p in v]; m.pesos += w
+    no_gel = lambda p: r @ np.array(p) * 1.75 + (-0.17, -0.27, 0.25)
+    m.v += [no_gel(p) for p in v]; m.pesos += w
     for face in f:
         m._face([base + i for i in face], [m.casa(OSSO, 0.5, 0.2 + 0.7 * float(np.clip((v[i][2] + 0.1) / 0.2, 0, 1)) if not (v[i][1] < -0.06 and abs(abs(v[i][0]) - 0.04) < 0.028 and abs(v[i][2] + 0.012) < 0.03) else 0.0) for i in face], 0)
+    # Órbitas, nariz e dentes em peças escuras: pintados, sumiam no verde do gel.
+    fundo = lambda x, z, rx, rz, y0=-0.07, y1=-0.118: m.tubo([Vector(no_gel((x, y, z))) for y in (y0, y1)], [(rx * 1.75, rz * 1.75), (rx * 1.6, rz * 1.6)], VEIA, P, lateral=Vector(r @ np.array((1.0, 0, 0))), lados=7, fecha=True)
+    for s in (-1, 1):
+        fundo(s * 0.041, -0.008, 0.029, 0.032)
+    fundo(0, -0.052, 0.012, 0.017, -0.08, -0.134)
+    for k in range(4):
+        fundo(-0.030 + 0.020 * k, -0.098, 0.0035, 0.020, -0.09, -0.136)
     for a, b, g in (((0.10, 0.18, 0.14), (0.36, 0.02, 0.22), 0.017), ((-0.30, 0.20, 0.16), (-0.08, 0.30, 0.34), 0.015), ((0.18, -0.34, 0.12), (0.34, -0.20, 0.10), 0.013)):
         a, b = Vector(a), Vector(b); d = (b - a)
         m.tubo([a, a + d * 0.1, a + d * 0.2, a + d * 0.8, a + d * 0.9, b], [(g * 1.3, g * 1.3), (g * 2.0, g * 1.5), (g, g), (g, g), (g * 2.0, g * 1.5), (g * 1.3, g * 1.3)], OSSO, P, lados=6, fecha=True)
@@ -121,7 +129,7 @@ def pintar(t):
         d = d - min(perto, 0.08)
         c[d < r] = rgb("e6ff9c"); c[d < r * 0.68] = rgb("7fce42")
     pal = [("ffffff", "ffffff")] * 7
-    pal[VEIA] = ("2a0d0a", "6e1f14"); pal[OSSO] = ("2b2014", "fffbe8"); pal[FERRUGEM] = ("4a2a1c", "b06a3a"); pal[LAMINA] = ("5b5f66", "c9ced6"); pal[MADEIRA] = ("2f2018", "6b4630"); pal[FOLHA] = ("2b3a1a", "a8722e")
+    pal[VEIA] = ("1a0808", "5a1810"); pal[OSSO] = ("8a7a58", "fffbe8"); pal[FERRUGEM] = ("4a2a1c", "b06a3a"); pal[LAMINA] = ("5b5f66", "c9ced6"); pal[MADEIRA] = ("2f2018", "6b4630"); pal[FOLHA] = ("2b3a1a", "a8722e")
     return c, pal
 
 

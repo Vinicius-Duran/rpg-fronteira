@@ -6,6 +6,7 @@ uniform sampler2D tela : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D textura_albedo : source_color, filter_linear_mipmap;
 uniform vec3 inercia = vec3(0.0); // metros que o topo fica para trás, no espaço do corpo
 uniform float fervura = 1.0;
+uniform float contorno : hint_range(0.0, 1.0) = 1.0; // a poça do morto não tem borda
 uniform float altura = 0.85;
 uniform vec3 fundo : source_color = vec3(0.10, 0.34, 0.10);
 instance uniform float presenca : hint_range(0.0, 1.0) = 1.0;
@@ -23,9 +24,9 @@ void fragment() {
 	vec3 atras = texture(tela, SCREEN_UV - NORMAL.xy * 0.035 * (1.0 - frente * 0.6)).rgb;
 	// Três espessuras chapadas em vez de degradê.
 	float grosso = floor(smoothstep(0.15, 0.95, frente) * 3.0 + 0.5) / 3.0;
-	// Poça vista de raspão é chão, e não contorno.
+	// Gel deitado visto de raspão é chão, e não contorno.
 	float para_cima = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float borda = smoothstep(0.34, 0.26, frente) * smoothstep(0.85, 0.65, para_cima);
+	float borda = smoothstep(0.34, 0.26, frente) * smoothstep(0.85, 0.65, para_cima) * contorno;
 	EMISSION = atras * mix(vec3(1.0), pele, mix(0.62, 0.78, grosso)) * (1.0 - borda);
 	ALBEDO = mix(pele * mix(0.40, 0.13, grosso), fundo * 0.25, borda);
 	ROUGHNESS = 1.0;

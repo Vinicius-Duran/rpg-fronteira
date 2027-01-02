@@ -52,6 +52,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	_balanco += global_basis.inverse() * Vector3(de.x, 0.0, de.z).normalized() * 2.6
 	if estado == "morto":
 		_gel.set_shader_parameter("fervura", 0.3)
+		create_tween().tween_property(_gel, "shader_parameter/contorno", 0.0, 0.5)
 		if id != FILHOTE and corta(origem):
 			_dividir.call_deferred(de)
 
