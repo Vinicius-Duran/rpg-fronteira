@@ -42,6 +42,8 @@ func test_rosto_aparece_na_conversa_de_quem_esta_sentado() -> bool:
 		for lado in 8:
 			jogador.global_position = morador.global_position + Vector3(1.3, 0.05, 0.0).rotated(Vector3.UP, TAU * lado / 8.0)
 			await _tique(1)
+			while morador._jogador == null: # no primeiro quadro dele, o morador acha o herói e mira nele; só depois vale a câmera
+				await _arvore().process_frame
 			var tela := Conversa.abrir(morador)
 			for i in 3:
 				morador._process(1.0)
