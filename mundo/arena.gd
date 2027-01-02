@@ -73,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_invocar_avulso(Grupo.CENAS["javali"])
 		KEY_F11:
 			_invocar_avulso(Grupo.CENAS["pantera"])
+		KEY_F12:
+			_invocar_avulso(Grupo.CENAS["tigre"])
 		KEY_F6:
 			_trocar_equipamento()
 		KEY_F5:
@@ -127,7 +129,7 @@ func _escrever_teclas(jogador: Jogador) -> void:
 		nomes.append("%d %s" % [i + 1, jogador.habilidades[i]._definicao.nome])
 	if jogador.suprema_equipada != null:
 		nomes.append("R " + jogador.suprema_equipada._definicao.nome)
-	_rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça · F6 troca habilidades · F7 redcaps · F8 lobos · F9 packhound · F10 javali · F11 pantera\n%s · Q poção" % " · ".join(nomes)
+	_rotulo.text = "F1 coelho · F2 bruto · F3 grupo de 4 · F4 volta ao mundo · F5 recomeça · F6 troca habilidades · F7 redcaps · F8 lobos · F9 packhound · F10 javali · F11 pantera · F12 tigre\n%s · Q poção" % " · ".join(nomes)
 
 func _criar_rotulo_teclas() -> void:
 	var rotulo := Label.new()

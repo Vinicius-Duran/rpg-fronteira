@@ -232,5 +232,20 @@
 		"interrompivel": true,
 		"passadas": {"Running_A": 3.89, "Walking_A": 1.17},
 		"emboscada": {"de_perto": 3.6, "sumir": 0.45, "volta": 2.6, "pressa": 1.7, "distancia": 4.6, "alcance": 7.5, "aviso": 0.75, "dano": 30, "raio": 2.0, "descanso": 5.0}
+	},
+	"tigre": {
+		"nome": "Twinhead Tiger",
+		"vida": 190,
+		"dano": 20,
+		"xp": 75,
+		"ouro": 18,
+		"velocidade": 5.0,
+		"alcance": 2.7,
+		"preparacao": 0.75,
+		"intervalo": 1.5,
+		"avanco": 1.0,
+		"interrompivel": true,
+		"passadas": {"Running_A": 4.3, "Walking_A": 1.29},
+		"segunda_mordida": {"espera": 0.8, "dano": 24, "avanco": 1.2}
 	}
 }

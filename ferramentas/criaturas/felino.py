@@ -12,11 +12,11 @@ from patas import *
 
 ORIGEM, SAIDA, QUAL = argumentos()[:3]
 TIGRE = QUAL == "tigre"
-U = 0.52 if TIGRE else 0.47
+U = 0.55 if TIGRE else 0.47
 G = 1.24 if TIGRE else 1.0  # grossura do corpo
 ACO, FIO, DENTE, PELO, PELO2, CARNE, GARRA = range(1, 8)
-LADO_CABECA = 0.36  # meia distância entre as cabeças do tigre
-VIRA_CABECA = 17.0
+LADO_CABECA = 0.47  # meia distância entre as cabeças do tigre
+VIRA_CABECA = 20.0
 
 LUGARES = {
     "b_Hip": (0, 1.05, 1.50), "b_Spine01": (0, 0.85, 1.68), "b_Spine02": (0, 0.30, 1.66), "b_Spine03": (0, -0.30, 1.62), "b_Neck": (0, -0.78, 1.66),
@@ -26,8 +26,8 @@ LUGARES = {
     "b_Tail01": (0, 1.42, 1.62), "b_Tail02": (0, 2.00, 1.40), "b_Tail03": (0, 2.62, 1.26), "b_Tail04": (0, 3.20, 1.36)}
 OUTROS = {}
 if TIGRE:
-    LUGARES.update({"b_Neck": (0.20, -0.74, 1.66), "b_Head": (LADO_CABECA, -1.24, 1.86), "b_Jaw": (LADO_CABECA + 0.035, -1.36, 1.72)})
-    OUTROS = {"c_Neck": ("b_Spine03", (-0.20, -0.74, 1.66)), "c_Head": ("c_Neck", (-LADO_CABECA, -1.24, 1.86)), "c_Jaw": ("c_Head", (-LADO_CABECA - 0.035, -1.36, 1.72))}
+    LUGARES.update({"b_Neck": (0.22, -0.74, 1.66), "b_Head": (LADO_CABECA, -1.26, 1.96), "b_Jaw": (LADO_CABECA + 0.045, -1.38, 1.82)})
+    OUTROS = {"c_Neck": ("b_Spine03", (-0.22, -0.74, 1.66)), "c_Head": ("c_Neck", (-LADO_CABECA, -1.26, 1.78)), "c_Jaw": ("c_Head", (-LADO_CABECA - 0.045, -1.38, 1.64))}
 
 
 class Cabeca:
@@ -36,7 +36,7 @@ class Cabeca:
     def __init__(self, letra, s):
         self.pescoco, self.osso, self.queixo = (letra + n for n in ("_Neck", "_Head", "_Jaw"))
         self.s = s
-        self.o = Vector((s * LADO_CABECA, -1.24, 1.86)) if TIGRE else Vector((0, -1.30, 1.84))
+        self.o = Vector((s * LADO_CABECA, -1.26, 1.96 if s > 0 else 1.78)) if TIGRE else Vector((0, -1.30, 1.84))
         self.giro = s * VIRA_CABECA if TIGRE else 0.0
         self.r = Euler((0, 0, math.radians(self.giro))).to_matrix()
         self.t = 1.12 if TIGRE else 1.0
@@ -51,7 +51,7 @@ class Cabeca:
         t = self.t
         ovo = lambda b, osso, p, r, giro=(0, 0, 0), **k: b.ovo(osso, self.p(*p), [i * t for i in r], (giro[0], giro[1], giro[2] + self.giro), **k)
         cone = lambda b, osso, a, d, ra, rb, k=0.08, **o: b.cone(osso, self.p(*a), self.p(*d), ra * t, rb * t, k, **o)
-        base = (self.s * 0.15, -0.66, 1.60) if TIGRE else (0, -0.72, 1.58)
+        base = (self.s * 0.17, -0.66, 1.60) if TIGRE else (0, -0.72, 1.58)
         c.cone(self.pescoco, base, self.p(0, 0.06, -0.06), 0.33 * G ** 0.5, 0.235 * t, 0.16)
         ovo(c, self.osso, (0, -0.10, 0.02), (0.26, 0.30, 0.245), k=0.08)
         cone(c, self.osso, (0, -0.25, 0.07), (0, -0.50, -0.02), 0.14, 0.095)
@@ -91,7 +91,7 @@ def esculpir():
     c.ovo("b_Spine01", (0, 0.92, 1.45), (0.31 * G, 0.50, 0.37 * G ** 0.6), k=0.2)
     c.cone("b_Spine02", (0, -0.55, 1.68), (0, 0.95, 1.67), 0.16 * G, 0.15 * G, 0.15)
     if TIGRE:
-        c.ovo("b_Spine03", (0, -0.66, 1.56), (0.50, 0.36, 0.40), k=0.2)
+        c.ovo("b_Spine03", (0, -0.66, 1.56), (0.54, 0.36, 0.40), k=0.2)
     c.cone({"b_LeftUpperArm": 0.6, "b_Spine03": 0.4}, (0.13, -0.60, 1.90), (0.25, -0.70, 1.34), 0.085 * G, 0.20 * G, 0.12, espelho=True)
     c.cone("b_LeftUpperArm", (0.25, -0.70, 1.34), (0.26, -0.50, 0.88), 0.205 * G, 0.135 * G, 0.1, espelho=True)
     c.cone("b_LeftForeArm", (0.26, -0.50, 0.88), (0.26, -0.60, 0.30), 0.135 * G, 0.085 * G, 0.07, espelho=True)
@@ -205,7 +205,7 @@ def pintar(t):
         c[cab & (ax > 0.13) & (f[:, 2] > 0.20) & (N[:, 1] < -0.35)] = rgb("3a2530")
         pal[PELO] = ("121118", "343242"); pal[PELO2] = pal[PELO]
         return c, pal
-    laranja, escuro, claro, preto = rgb("d9772b"), rgb("b4521f"), rgb("f6ead2"), rgb("1f1719")
+    laranja, escuro, claro, preto = rgb("c4602a"), rgb("94401f"), rgb("ead9bd"), rgb("1f1719")
     c = laranja * np.ones((len(P), 1))
     c[(P[:, 2] > 1.72 + (n2 - 0.5) * 0.2) & ~cab] = escuro
     barriga = (P[:, 2] < 1.14 + (n3 - 0.5) * 0.26) & (np.abs(P[:, 0]) < 0.34) | (N[:, 2] < -0.55)
@@ -233,13 +233,15 @@ def pintar(t):
     lado = cab & (ax > 0.165) & (f[:, 1] > -0.36) & (f[:, 2] < 0.18)
     c[lado & (np.mod(f[:, 1] * 7.5 + f[:, 2] * 3.0, 1) < 0.34 + 0.1 * (n2 - 0.5))] = preto
     c[cab & (olho < 0.085)] = preto
-    c[cab & (f[:, 1] < -0.575) & (f[:, 2] > -0.085)] = rgb("b5606a")
+    c[cab & (f[:, 1] < -0.60) & (f[:, 2] > -0.085) & (ax < 0.075)] = rgb("8f474f")
+    # A da direita tem o olho cortado por uma cicatriz.
+    risco = cab & (P[:, 0] < 0) & (np.abs(f[:, 0] + 0.17 + (f[:, 2] - 0.05) * 0.35) < 0.022) & (f[:, 2] > -0.16) & (f[:, 2] < 0.24) & (f[:, 1] < -0.1)
     c[cab & (ax < 0.014) & (f[:, 1] < -0.5) & (f[:, 2] < -0.08)] = preto
     bigode = cab & (f[:, 1] < -0.42) & (f[:, 2] < -0.07) & (f[:, 2] > -0.17) & (np.mod(f[:, 1] * 22, 1) < 0.34) & (np.mod(f[:, 2] * 24, 1) < 0.4) & (ax > 0.1)
-    c[bigode] = preto
+    c[bigode] = preto; c[risco] = rgb("e3a08c")
     orelha = cab & (f[:, 2] > 0.215) & (ax > 0.09)
     c[orelha] = preto; c[orelha & (N[:, 1] < -0.3)] = rgb("c98a7a")
-    pal[PELO] = ("9c4519", "e88a3a"); pal[PELO2] = ("d8c6a4", "fff8e8")
+    pal[PELO] = ("7e371b", "cf6f31"); pal[PELO2] = ("bfa888", "f2e6cc")
     return c, pal
 
 
@@ -316,6 +318,18 @@ def animar(esq):
                     r = local.to_quaternion()
                     r.y, r.z = -r.y, -r.z  # espelho em X
                     p.g[esq.i[a]] = p.g[pai_c] @ (Matrix.Translation(base.to_translation()) @ r.to_matrix().to_4x4())
+        # Deitado de lado, uma cabeça entraria no chão e a outra ficaria no ar: os pescoços cedem até pousar.
+        poses = esq.clipes[MORTE]
+        for k, p in enumerate(poses):
+            chao = p.em("b_Spine03").z - 0.46 * u
+            for pescoco, cabeca in (("b_Neck", "b_Head"), ("c_Neck", "c_Head")):
+                for _ in range(40):
+                    alto = (p.em(cabeca).z - chao) / u
+                    vai = 1 if alto < 0.30 else -1 if alto > 0.60 + 1.2 * (1 - k / (len(poses) - 1)) else 0
+                    if not vai:
+                        break
+                    d = p.em(cabeca) - p.em(pescoco)
+                    p.girar(pescoco, d.cross(Vector((0, 0, 1))), 3.0 * vai)
     passada(esq, QUAL)
 
 

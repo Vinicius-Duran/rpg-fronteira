@@ -1,7 +1,7 @@
 extends RefCounted
 ## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
 
-const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera"]
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali", "pantera", "tigre"]
 
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -267,3 +267,24 @@ func test_golpe_revela_a_pantera() -> bool:
 	var sentiu := c.estado == "ferido"
 	await _destruir(cena["arena"])
 	return visivel and sentiu
+
+func test_cabecas_do_tigre_mordem_em_tempos_diferentes() -> bool:
+	for calado: bool in [false, true]:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		var c := _criar(cena["arena"], "tigre", Vector3(0, 0, 2.2)) as Tigre
+		c.rotation.y = PI
+		var vida := jogador.vida
+		var primeira := await _ate(func() -> bool: return jogador.vida < vida, 4.0)
+		vida = jogador.vida
+		await _avancar(0.3)
+		var so_uma := jogador.vida == vida
+		if calado:
+			c.atordoar(1.2)
+		var segunda := await _ate(func() -> bool: return jogador.vida < vida, 0.9)
+		var ossos := c._esqueleto.find_bone("b_Head") >= 0 and c._esqueleto.find_bone("c_Head") >= 0
+		await _destruir(cena["arena"])
+		if not (primeira and so_uma and ossos and segunda != calado):
+			print("calado ", calado, [primeira, so_uma, segunda, ossos])
+			return false
+	return true
