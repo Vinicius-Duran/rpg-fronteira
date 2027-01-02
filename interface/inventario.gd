@@ -6,6 +6,11 @@ const LADO := 140.0
 const COLUNAS := 7
 const LADO_LUGAR := 108.0
 const COMPRIDAS := ["espada_longa", "machado", "lanca"] # seguradas de lado, à frente do corpo
+## Abertura, lado e altura da câmera: o herói mais alto e a arma do último nível cabem inteiros.
+const QUADRO := {
+	"espada": [30.0, -0.42, 0.92], "laminas": [28.0, -0.18, 0.92], "espada_longa": [33.0, 0.1, 0.92], "machado": [33.0, 0.1, 0.92],
+	"lanca": [33.0, 0.1, 0.92], "arco": [28.0, 0.0, 0.92], "cajado": [34.0, -0.2, 1.1], "punhos": [26.0, -0.2, 0.92],
+}
 
 var _textos: Dictionary = Conversa.TEXTOS.inventario
 var _partida: Partida = Jogo.partida
@@ -100,7 +105,7 @@ static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
 	return heroi
 
 
-## Um palco só dele: não depende da luz nem das paredes de onde ele está. A câmera recua para `arma` comprida.
+## Um palco só dele: não depende da luz nem das paredes de onde ele está. A câmera enquadra a `arma` inteira.
 static func montar_palco(heroi: Node3D, arma: String = "espada") -> SubViewport:
 	var palco := SubViewport.new()
 	palco.own_world_3d = true
@@ -108,8 +113,9 @@ static func montar_palco(heroi: Node3D, arma: String = "espada") -> SubViewport:
 	palco.msaa_3d = Viewport.MSAA_4X
 	palco.add_child(heroi)
 	var camera := Camera3D.new()
-	camera.fov = 33.0 if arma == "cajado" or arma in COMPRIDAS else 26.0 # as mais compridas
-	camera.position = Vector3(0.1 if arma in COMPRIDAS else -0.2, 1.06 if arma == "cajado" else 0.92, 4.6)
+	var quadro: Array = QUADRO[arma]
+	camera.fov = quadro[0]
+	camera.position = Vector3(quadro[1], quadro[2], 4.6)
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)

@@ -125,9 +125,10 @@ func _palco() -> SubViewport:
 	chao.position.y = -0.08 # abaixo da sola: por cima, o anel pintaria o sapato
 	palco.add_child(chao)
 	var camera := Camera3D.new()
-	camera.fov = 24.0
+	var cajado := Personagem.arma(_partida.personagem) == "cajado" # passa da cabeça
+	camera.fov = 34.0 if cajado else 28.0 # com folga para o penacho do elmo
 	palco.add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 1.2, 4.9), Vector3(0.0, 0.72, 0.0))
+	camera.look_at_from_position(Vector3(0.0, 1.2, 4.9), Vector3(0.0, 0.97 if cajado else 0.82, 0.0))
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)
 	sol.light_energy = 0.7

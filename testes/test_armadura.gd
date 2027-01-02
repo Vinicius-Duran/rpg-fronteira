@@ -371,3 +371,57 @@ func test_vulto_leva_a_armadura_e_nao_a_arma() -> bool:
 	copia.free()
 	heroi.free()
 	return ok
+
+
+## Na mochila e na ficha o herói aparece inteiro: nem a arma nem o penacho do elmo saem do quadro.
+func test_arma_e_elmo_cabem_na_mochila_e_na_ficha() -> bool:
+	var ok := true
+	var arvore := Engine.get_main_loop() as SceneTree
+	for arma: String in Personagem.DADOS.armas:
+		for altura: float in Personagem.DADOS.aparencia.altura:
+			Jogo.nova(0)
+			Jogo.partida.personagem = {"nome": "Ana", "raca": "humano", "classe": "guerreiro", "subclasse": "barbaro", "origem": "gente_comum", "arma": arma, "aparencia": {"altura": altura}}
+			Jogo.partida.armaduras = _equipar("placas")
+			for nivel in [1, 2, 3]:
+				Jogo.partida.inventario.espada = nivel
+				for classe: GDScript in [TelaInventario, TelaFicha]:
+					var janela := SubViewport.new()
+					janela.size = Vector2i(1920, 1080)
+					arvore.root.add_child(janela)
+					var tela: Tela = classe.new()
+					janela.add_child(tela)
+					for i in 4:
+						await arvore.process_frame
+					var palco: SubViewport = tela.find_children("*", "SubViewport", true, false)[0]
+					var fora := _fora_do_quadro(palco)
+					if fora:
+						print("  falhou: %s %d, altura %.2f, %s: %s de %s" % [arma, nivel, altura, classe.get_global_name(), fora, palco.size])
+						ok = false
+					janela.free()
+	arvore.paused = false
+	Jogo.partida = null
+	return ok
+
+
+func _fora_do_quadro(palco: SubViewport) -> String:
+	var camera := palco.get_camera_3d()
+	var quadro := Rect2(Vector2.ZERO, palco.size).grow(-6.0) # folga para o balanço da pose
+	for malha: MeshInstance3D in palco.find_children("*", "MeshInstance3D", true, false):
+		var de := malha.global_transform
+		if malha.get_meta("armadura", "") == "placas_cabeca":
+			var esqueleto: Skeleton3D = malha.get_parent()
+			for i in malha.skin.get_bind_count():
+				if malha.skin.get_bind_name(i) == Armadura.OSSO_CABECA:
+					de = esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(Armadura.OSSO_CABECA)) * malha.skin.get_bind_pose(i)
+		elif not _da_arma(malha) or malha.top_level or not malha.is_visible_in_tree():
+			continue
+		for v: Vector3 in malha.mesh.get_faces():
+			if not quadro.has_point(camera.unproject_position(de * v)):
+				return "%s em %s" % [malha.name, camera.unproject_position(de * v)]
+	return ""
+
+
+func _da_arma(no: Node) -> bool:
+	while no and not no.has_meta(Arsenal.MARCA):
+		no = no.get_parent()
+	return no != null
