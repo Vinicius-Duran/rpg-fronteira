@@ -416,7 +416,7 @@ func test_sorteio_so_da_o_que_o_corpo_veste() -> bool:
 	return ok and vistos.size() > 20
 
 
-func test_cor_livre_vale_e_esc_volta_para_a_linha() -> bool:
+func test_cor_livre_vale_e_esc_fecha_o_painel_antes_do_passo() -> bool:
 	await _arvore().process_frame
 	var criacao := Criacao.new()
 	_arvore().root.add_child(criacao)
@@ -430,7 +430,14 @@ func test_cor_livre_vale_e_esc_volta_para_a_linha() -> bool:
 	var cor: String = criacao.personagem.aparencia.olhos
 	var mudou: bool = not cor in Personagem.DADOS.aparencia.olhos and Color.html_is_valid(cor)
 	await _tecla(KEY_ESCAPE)
-	var ok: bool = mudou and linha.has_focus() and criacao.PASSOS[criacao._passo] == "aparencia"
+	var ok: bool = mudou and linha.has_focus() and not criacao._cor.visible and criacao.PASSOS[criacao._passo] == "aparencia"
+	# Aberto com o foco ainda na linha, o Esc também só fecha; o seguinte volta de passo.
+	criacao._mostrar_cor(linha)
+	ok = ok and criacao._cor.visible
+	await _tecla(KEY_ESCAPE)
+	ok = ok and not criacao._cor.visible and criacao.PASSOS[criacao._passo] == "aparencia"
+	await _tecla(KEY_ESCAPE)
+	ok = ok and criacao.PASSOS[criacao._passo] != "aparencia"
 	criacao.free()
 	return ok
 

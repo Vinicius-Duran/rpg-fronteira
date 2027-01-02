@@ -410,8 +410,10 @@ func _seguir() -> void:
 
 func voltar() -> void:
 	Tela.som("menu_voltar")
-	if _linha_da_cor and _cor.is_ancestor_of(get_viewport().gui_get_focus_owner()):
-		_linha_da_cor.grab_focus() # sai do ajuste de cor, não do passo
+	if _cor.visible: # fecha o ajuste de cor, não o passo
+		if not _linha_da_cor.has_focus():
+			_linha_da_cor.grab_focus()
+		_cor.hide() # depois do foco, que o abre
 	elif _passo == 0:
 		cancelou.emit()
 	else:
