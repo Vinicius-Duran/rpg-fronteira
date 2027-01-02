@@ -136,8 +136,8 @@ func test_nova_partida_pede_confirmacao() -> bool:
 	menu.nova_partida(2)
 	var foco := menu.get_viewport().gui_get_focus_owner() as Button
 	var perguntou: bool = comecos[0] == 0 and Jogo.partida == null and foco.text == Conversa.TEXTOS.menu.confirmar_nao
-	menu.nova_partida(1) # vazio: começa direto
-	var direto: bool = comecos[0] == 1 and Jogo.espaco == 1
+	menu.nova_partida(1) # vazio: vai direto à criação, que só começa a partida ao terminar
+	var direto: bool = comecos[0] == 0 and menu._criacao != null and Jogo.partida == null
 	_fechar_menu(menu)
 	return perguntou and direto and Jogo.partida == null
 

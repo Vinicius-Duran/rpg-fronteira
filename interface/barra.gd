@@ -8,6 +8,7 @@ const ESPERA := 0.35
 const TEMPO_PARA_SUMIR := 0.4
 
 var cor: Color
+var trilho: String = "tinta" # cor do tema atrás da barra
 var segmento: float = 0.0 # quanto vale cada divisão; 0 não divide
 var mostra_perda: bool = false
 
@@ -49,7 +50,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	_faixa(1.0, Color(get_theme_color("tinta", "Cores"), 0.8))
+	_faixa(1.0, Color(get_theme_color(trilho, "Cores"), 0.8))
 	if mostra_perda and _perda > value:
 		_faixa(_perda / max_value, get_theme_color("texto", "Cores"))
 	_faixa(ratio, cor)
