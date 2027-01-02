@@ -10,6 +10,9 @@ const CENAS := {
 	"goblin": preload("res://atores/monstro.tscn"),
 	"coelho": preload("res://atores/coelho.tscn"),
 	"bruto": preload("res://atores/bruto.tscn"),
+	"redcap": preload("res://atores/redcap.tscn"),
+	"lobo_jovem": preload("res://atores/lobo_jovem.tscn"),
+	"packhound": preload("res://atores/packhound.tscn"),
 }
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0

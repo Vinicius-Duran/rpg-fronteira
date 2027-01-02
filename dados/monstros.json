@@ -79,6 +79,52 @@
 			"variacao_tamanho": 0.05
 		}
 	},
+	"redcap": {
+		"nome": "Redcap Goblin",
+		"vida": 70,
+		"dano": 16,
+		"xp": 30,
+		"ouro": 10,
+		"itens": {"ferro_torto": 0.6},
+		"velocidade": 4.4,
+		"alcance": 2.0,
+		"preparacao": 0.7,
+		"intervalo": 1.4,
+		"avanco": 0.7,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.0},
+		"furia": {"velocidade": 1.22, "preparacao": 0.85, "intervalo": 0.7, "maximo": 3}
+	},
+	"lobo_jovem": {
+		"nome": "Lobo Jovem",
+		"vida": 50,
+		"dano": 13,
+		"xp": 22,
+		"ouro": 4,
+		"velocidade": 5.6,
+		"alcance": 2.3,
+		"preparacao": 0.65,
+		"intervalo": 1.3,
+		"avanco": 1.3,
+		"paciencia": 6.0,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.0, "Walking_A": 1.14}
+	},
+	"packhound": {
+		"nome": "Packhound",
+		"vida": 60,
+		"dano": 14,
+		"xp": 24,
+		"ouro": 5,
+		"velocidade": 5.2,
+		"alcance": 2.3,
+		"preparacao": 0.7,
+		"intervalo": 1.5,
+		"avanco": 1.2,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.16, "Walking_A": 1.13},
+		"uivo": {"duracao": 2.4, "chama": 3, "distancia": 12.0}
+	},
 	"rei_goblin": {
 		"nome": "Rei Goblin",
 		"chefe": true,

@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://atores/redcap.gd" id="1_corpo"]
+[ext_resource type="PackedScene" path="res://modelos/criaturas/redcap.glb" id="2_visual"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_corpo"]
+radius = 0.3
+height = 1.4
+
+[node name="Redcap" type="CharacterBody3D"]
+script = ExtResource("1_corpo")
+osso_da_arma = "hand_R"
+ponta_da_arma = Vector3(0, 0.35, 0)
+id = "redcap"
+nome_no_visual = "Visual"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("CapsuleShape3D_corpo")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 1.0
+target_desired_distance = 0.3
+path_search_max_polygons = 300
+avoidance_enabled = false
+
+[node name="Visual" parent="." instance=ExtResource("2_visual")]

@@ -1,0 +1,200 @@
+extends RefCounted
+## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
+
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound"]
+
+func _arvore() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree
+
+func _preparar() -> Dictionary:
+	var arena: Node3D = load("res://mundo/arena.tscn").instantiate()
+	_arvore().root.add_child(arena)
+	await _arvore().process_frame
+	arena.get_node("Goblin").free()
+	var jogador := _arvore().get_first_node_in_group("jogador") as Jogador
+	jogador.global_position = Vector3(0.3, 0.0, 0.0) # na origem exata coincide com o destino inicial do agente, e ninguém pede rota
+	await _avancar(0.5) # a navegação da arena entra no mapa
+	return {"jogador": jogador, "arena": arena}
+
+func _criar(arena: Node3D, id: String, ponto: Vector3) -> Criatura:
+	var criatura: Criatura = Grupo.CENAS[id].instantiate()
+	criatura.position = ponto
+	arena.add_child(criatura)
+	return criatura
+
+func _destruir(arena: Node) -> void:
+	arena.queue_free()
+	await _arvore().process_frame
+	await _arvore().physics_frame
+
+func _avancar(segundos: float) -> void:
+	for i in ceili(segundos * Engine.physics_ticks_per_second):
+		await _arvore().physics_frame
+
+## Espera até `segundos` pela condição; falso se ela não vier.
+func _ate(condicao: Callable, segundos: float) -> bool:
+	for i in ceili(segundos * Engine.physics_ticks_per_second):
+		if condicao.call():
+			return true
+		await _arvore().physics_frame
+	return condicao.call()
+
+func _vira_heroi(jogador: Jogador, para: Vector3) -> void:
+	jogador._visual.rotation.y = atan2(-para.x, -para.z)
+
+func test_cada_uma_persegue_avisa_acerta_apanha_e_morre() -> bool:
+	for id in NOVAS:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		var c := _criar(cena["arena"], id, Vector3(0, 0, 6))
+		if c is Packhound:
+			c.ja_uivou = true
+		var correu := await _ate(func() -> bool: return c._anim.current_animation == "Running_A", 2.0)
+		var avisou := await _ate(func() -> bool: return c._anim.current_animation == "Block", 4.0)
+		var vida := jogador.vida
+		var acertou := await _ate(func() -> bool: return jogador.vida < vida, 1.5)
+		await _ate(func() -> bool: return c.estado == "preparando", 5.0)
+		c.receber_golpe(5, jogador, true)
+		var sentiu := c.estado == "ferido" and c._anim.current_animation == "Hit_A"
+		c.receber_golpe(9999, jogador, true)
+		var caiu := c.estado == "morto" and c._anim.current_animation == "Death_A"
+		await _destruir(cena["arena"])
+		if not (correu and avisou and acertou and sentiu and caiu):
+			print(id, " correu ", correu, " avisou ", avisou, " acertou ", acertou, " sentiu ", sentiu, " caiu ", caiu)
+			return false
+	return true
+
+func test_sair_do_lugar_depois_do_lampejo_livra_do_golpe() -> bool:
+	for id in NOVAS:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		var c := _criar(cena["arena"], id, Vector3(0, 0, 1.7))
+		if c is Packhound:
+			c.ja_uivou = true
+		c.rotation.y = PI
+		var lampejo := func() -> bool: return c.estado == "preparando" and c._tempo_estado >= float(c._dados["preparacao"]) - 0.3
+		var preparou := await _ate(lampejo, 4.0)
+		var vida := jogador.vida
+		jogador.global_position = c.global_position + c.global_basis.x * 2.2
+		var golpeou := await _ate(func() -> bool: return c.estado == "atacando", 1.0)
+		var ileso := jogador.vida == vida
+		await _destruir(cena["arena"])
+		if not (preparou and golpeou and ileso):
+			print(id, " preparou ", preparou, " golpeou ", golpeou, " ileso ", ileso)
+			return false
+	return true
+
+func test_cada_modelo_cabe_no_orcamento_e_tem_os_clipes() -> bool:
+	for id in NOVAS:
+		var c: Criatura = Grupo.CENAS[id].instantiate()
+		var triangulos := 0
+		for malha: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
+			triangulos += malha.mesh.get_faces().size() / 3
+			var textura := (malha.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
+			if textura.get_width() > 1024 or textura.get_height() > 1024:
+				return false
+		var anim: AnimationPlayer = c.find_child("AnimationPlayer", true, false)
+		var clipes := ["Idle", "Running_A", "Block", "1H_Melee_Attack_Slice_Horizontal", "Hit_A", "Hit_B", "Death_A"]
+		var tem := clipes.all(func(n: String) -> bool: return anim.has_animation(n))
+		c.free()
+		if triangulos > 8000 or not tem:
+			print(id, " ", triangulos, " ", tem)
+			return false
+	return true
+
+func test_lobos_cercam_e_mordem_pelas_costas() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	_vira_heroi(jogador, Vector3(0, 0, 1))
+	var lobos: Array[Criatura] = []
+	for x in [-1.5, 0.0, 1.5]: # chegam os três pela frente
+		lobos.append(_criar(cena["arena"], "lobo_jovem", Vector3(x, 0, 6.5)))
+	var quem_morde := func() -> bool: return lobos.any(func(l: Criatura) -> bool: return l.estado == "preparando")
+	var mordeu := await _ate(quem_morde, 5.5) # antes de a paciência acabar
+	var por_tras := true
+	var maior_vao := 0.0
+	var angulos: Array[float] = []
+	for l: LoboJovem in lobos:
+		if l.estado == "preparando":
+			por_tras = por_tras and l.pelas_costas()
+		angulos.append(atan2(l.global_position.x, l.global_position.z))
+	angulos.sort()
+	for i in 3:
+		maior_vao = maxf(maior_vao, angulos[(i + 1) % 3] - angulos[i] + (TAU if i == 2 else 0.0))
+	await _destruir(cena["arena"])
+	if not (mordeu and por_tras and maior_vao < deg_to_rad(215)):
+		print("mordeu ", mordeu, " por trás ", por_tras, " vão ", rad_to_deg(maior_vao))
+		return false
+	return true
+
+func test_encarar_o_lobo_segura_a_mordida() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	var lobo := _criar(cena["arena"], "lobo_jovem", Vector3(0, 0, 4)) as LoboJovem
+	var outro := _criar(cena["arena"], "lobo_jovem", Vector3(0.0, 0, 5.5)) as LoboJovem
+	var mordeu := false
+	for i in ceili(4.0 * Engine.physics_ticks_per_second):
+		_vira_heroi(jogador, lobo.global_position - jogador.global_position)
+		mordeu = mordeu or lobo.estado == "preparando"
+		outro.estado = "parado" # só companhia
+		await _arvore().physics_frame
+	var impaciente := await _ate(func() -> bool:
+		_vira_heroi(jogador, lobo.global_position - jogador.global_position)
+		outro.estado = "parado"
+		return lobo.estado == "preparando", 5.0)
+	await _destruir(cena["arena"])
+	return not mordeu and impaciente
+
+func test_redcap_acelera_a_cada_companheiro_morto() -> bool:
+	var cena := await _preparar()
+	var trio: Array[Redcap] = []
+	for x in [-6.0, 0.0, 6.0]:
+		trio.append(_criar(cena["arena"], "redcap", Vector3(x, 0, 8)) as Redcap)
+	var de_fora := _criar(cena["arena"], "lobo_jovem", Vector3(-8, 0, -8))
+	var ritmos: Array[float] = [float(trio[2]._dados["velocidade"])]
+	var preparos: Array[float] = [float(trio[2]._dados["preparacao"])]
+	for i in 2:
+		trio[i].receber_golpe(9999, cena["jogador"], true)
+		trio[i].receber_golpe(9999, cena["jogador"], true) # o morto não conta duas vezes
+		ritmos.append(float(trio[2]._dados["velocidade"]))
+		preparos.append(float(trio[2]._dados["preparacao"]))
+	var so_redcaps := is_equal_approx(float(de_fora._dados["velocidade"]), 5.6)
+	for i in 5:
+		trio[2].enfurecer()
+	# Mesmo na fúria máxima o lampejo ainda cabe no aviso.
+	var legivel := float(trio[2]._dados["preparacao"]) > Monstro.ANTECEDENCIA_AVISO and trio[2].furia == 3
+	await _destruir(cena["arena"])
+	return ritmos[0] < ritmos[1] and ritmos[1] < ritmos[2] and preparos[0] > preparos[1] and preparos[1] > preparos[2] and so_redcaps and legivel
+
+func _matilha(arena: Node) -> int:
+	return arena.get_children().filter(func(n: Node) -> bool: return n is Packhound).size()
+
+func test_uivo_do_packhound_chama_a_matilha_uma_vez() -> bool:
+	var cena := await _preparar()
+	var c := _criar(cena["arena"], "packhound", Vector3(0, 0, 8)) as Packhound
+	var uivou := await _ate(func() -> bool: return c.estado == "uivando", 1.0)
+	await _avancar(1.0)
+	var ainda_so := _matilha(cena["arena"]) == 1
+	var veio := await _ate(func() -> bool: return _matilha(cena["arena"]) == 4, 3.0)
+	await _avancar(3.0)
+	var so_uma := _matilha(cena["arena"]) == 4
+	await _destruir(cena["arena"])
+	return uivou and ainda_so and veio and so_uma
+
+func test_golpe_cala_o_uivo() -> bool:
+	for como: String in ["golpe", "leve", "aparo"]:
+		var cena := await _preparar()
+		var c := _criar(cena["arena"], "packhound", Vector3(0, 0, 8)) as Packhound
+		await _ate(func() -> bool: return c.estado == "uivando", 1.0)
+		await _avancar(1.0)
+		if como == "aparo":
+			c.atordoar(0.5)
+		else:
+			c.receber_golpe(5, cena["jogador"], como == "golpe")
+		await _avancar(3.5)
+		var calado := _matilha(cena["arena"]) == 1 and not is_instance_valid(c._voz)
+		await _destruir(cena["arena"])
+		if not calado:
+			print("não calou: ", como)
+			return false
+	return true
