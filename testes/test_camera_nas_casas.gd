@@ -87,6 +87,7 @@ func test_porta_aberta_nao_tapa_a_camera() -> bool:
 					print("    porta em %s, giro %d: a folha tapa %.0f%% da tela" % [porta.global_position, giro * 45, parte * 100.0])
 					tudo = false
 		jogador.teletransportar(porta.global_transform * Vector3(0.5, 0.05, 30.0))
+		await _tique(4) # a porta só começa a fechar quando a física nota a saída: o relógio conta daí
 		await _arvore().create_timer(Porta.DURACAO + 0.1).timeout
 		await _arvore().process_frame
 		await _arvore().process_frame
