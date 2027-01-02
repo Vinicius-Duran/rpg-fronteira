@@ -260,6 +260,79 @@ def quadro(nome, ceu, chao, semente, w=480, h=360):
     img.save(f"modelos/cidade/{nome}.png")
 
 
+def ladrilho(lado, cx, cy, rng):
+    """Ruído de -0,5 a 0,5 que se repete sem emenda, com células de cx por cy pontos."""
+    g = rng.random((lado // cy, lado // cx))
+    return np.asarray(Image.fromarray((np.tile(g, (3, 3)) * 255).astype("uint8")).resize((lado * 3, lado * 3), Image.BICUBIC), float)[lado:2 * lado, lado:2 * lado] / 255 - .5
+
+
+def grao(nome, a):
+    """Cinza claro que multiplica a cor lisa de Pecas.LISAS."""
+    Image.fromarray(((.86 + a) * 255).clip(0, 255).astype("uint8")).convert("RGB").save(f"modelos/cidade/{nome}.png")
+
+
+def graos(n=256):
+    rng = np.random.default_rng(5)
+    y, x = np.mgrid[0:n, 0:n]
+    ondas = np.sin((x + 9 * np.sin(y * 2 * math.pi / n) + 26 * ladrilho(n, 32, 128, rng)) * 2 * math.pi * 7 / n)
+    grao("grao_madeira", .10 * ondas + .30 * ladrilho(n, 4, 64, rng) + .16 * ladrilho(n, 32, 128, rng))
+    grao("grao_pano", .13 * (((x // 2) + (y // 2)) % 2 - .5) + .10 * ladrilho(n, 4, 32, rng) + .10 * ladrilho(n, 32, 4, rng) + .20 * ladrilho(n, 64, 64, rng))
+    grao("grao_couro", .34 * ladrilho(n, 64, 64, rng) + .22 * ladrilho(n, 16, 16, rng) + .10 * ladrilho(n, 4, 4, rng))
+
+
+def pele(nome, claro, escuro, semente, w=640, h=760):
+    """Couro de boi aberto: pescoço em cima, quatro patas e a raiz do rabo."""
+    rng = np.random.default_rng(semente)
+    meia = [(0, .03), (.10, .03), (.13, .10), (.12, .17), (.30, .15), (.42, .07), (.49, .10), (.46, .20), (.35, .29), (.32, .42), (.33, .56), (.37, .66),
+            (.48, .76), (.47, .86), (.40, .87), (.29, .78), (.17, .85), (.05, .87), (.03, .97), (0, .97)]
+    pts = [(.5 + x, y) for x, y in meia] + [(.5 - x * .97, y + .01) for x, y in meia[::-1]]
+    lisa = []  # cantos arredondados (Chaikin)
+    for _ in range(3):
+        lisa = []
+        for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+            lisa += [(ax * .75 + bx * .25, ay * .75 + by * .25), (ax * .25 + bx * .75, ay * .25 + by * .75)]
+        pts = lisa
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).polygon([(x * w + rng.uniform(-3, 3), y * h + rng.uniform(-3, 3)) for x, y in lisa], fill=255)
+    perto = np.asarray(m.filter(ImageFilter.GaussianBlur(26)), float) / 255
+    y, x = np.mgrid[0:h, 0:w]
+    espinha = np.exp(-((x / w - .5) / .09) ** 2)
+    t = ((perto - .5) * 1.7 + ruido(w, h, 70, rng) * .9 + ruido(w, h, 18, rng) * .35 - espinha * .28).clip(0, 1)[..., None]
+    a = np.array(escuro) * (1 - t) + np.array(claro) * t + (ruido(w, h, 3, rng) * 22)[..., None]
+    Image.fromarray(np.dstack([a.clip(0, 255), np.asarray(m, float)]).astype("uint8"), "RGBA").save(f"modelos/cidade/{nome}.png")
+
+
+def rede(w=768, h=512, passo=64):
+    """Malha de pesca em losangos, com nós."""
+    img = Image.new("RGBA", (w * S, h * S), (150, 128, 88, 0))
+    d = ImageDraw.Draw(img)
+    for k in range(-h, w + h, passo):
+        for sinal in (1, -1):
+            pts = [((k + sinal * y + 5 * math.sin(y * .05 + k)) * S, y * S) for y in range(0, h + 1, 8)]
+            d.line(pts, fill=(176, 150, 104, 255), width=6 * S)
+    for i in range(0, 2 * w // passo + 2):
+        for j in range(0, 2 * h // passo + 2):
+            if (i + j) % 2 == 0:
+                x, y = i * passo / 2, j * passo / 2
+                d.ellipse([(x - 6) * S, (y - 6) * S, (x + 6) * S, (y + 6) * S], fill=(206, 182, 132, 255))
+    img.resize((w, h), Image.LANCZOS).save("modelos/cidade/rede.png")
+
+
+def rachadura(w=128, h=512):
+    random.seed(3)
+    img = Image.new("RGBA", (w * S, h * S), (18, 12, 8, 0))
+    d = ImageDraw.Draw(img)
+    def risco(x, y, grossura, queda, fim):
+        while y > fim and grossura > 1:
+            nx, ny = x + random.uniform(-20, 20) * S / 2 + queda, y - random.uniform(18, 40) * S / 2
+            d.line([(x, y), (nx, ny)], fill=(18, 12, 8, 255), width=int(grossura))
+            if random.random() < .22 and grossura > 9:
+                risco(nx, ny, grossura * .5, random.choice((-9, 9)) * S / 2, ny - 130)
+            x, y, grossura = nx, ny, grossura * .93
+    risco(w * S / 2, h * S, 17 * S / 2 + 4, 0, 0)
+    img.resize((w, h), Image.LANCZOS).save("modelos/cidade/rachadura.png")
+
+
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 for i, (cor, cores) in enumerate(TAPETES.items()):
     tapete("tapete_" + cor, 900, 600, cores, i)
@@ -271,3 +344,8 @@ relogio()
 vitral()
 quadro("quadro_campo", ((106, 160, 214), (246, 226, 180)), ((126, 156, 130), (112, 150, 74), (70, 112, 52)), 1)
 quadro("quadro_noite", ((26, 32, 74), (122, 92, 132)), ((58, 62, 100), (38, 48, 80), (20, 30, 52)), 2)
+graos()
+pele("pele_clara", (206, 160, 104), (120, 72, 40), 3)
+pele("pele_escura", (134, 84, 52), (62, 34, 22), 4)
+rede()
+rachadura()

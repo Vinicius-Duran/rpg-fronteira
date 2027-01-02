@@ -16,8 +16,8 @@ const MEIO_PORTAO := 2.6
 
 const PIXELS_POR_METRO := 2
 const ALCANCE_INTERIOR := 45.0
-## Casa de vidro opaco só desenha o interior com o herói a esta distância da parede, antes de a porta abrir.
-const PERTO_DA_CASA := 5.0
+## Segundos para as luzes da sala chegarem à força toda, e para a deixarem.
+const ACENDER := 0.8
 ## Móvel mais baixo que isto barra o herói, mas a câmera passa por cima.
 const ALTURA_MOVEL_BAIXO := 1.35
 ## O mato é repartido em quadrados, para sumir de longe sem sumir todo de uma vez.
@@ -37,7 +37,7 @@ const LUZES := {
 }
 const SEM_COLISAO := ["Banner", "Lantern", "Chandelier", "Shelf_", "Peg_Rack", "Vine", "Torch", "Shield", "Sword",
 	"Axe", "Pickaxe", "Potion", "Candle", "Bush", "Grass", "Fern", "Flower", "Clover", "Support", "Roof", "Floor",
-	"Corner", "Stair", "HoleCover", "BookGroup", "anel/", "papel", "Peg", "Rope", "Coil"]
+	"Corner", "Stair", "sino/", "HoleCover", "BookGroup", "anel/", "papel", "Peg", "Rope", "Coil"]
 
 var dados: Dictionary
 var _mapa: Image
@@ -74,20 +74,28 @@ func _process(delta: float) -> void:
 	for i in _chamas.size():
 		var chama := _chamas[i]
 		if chama.is_visible_in_tree():
-			chama.light_energy = chama.get_meta("energia") * (1.0 + 0.12 * sin(_tempo * 9.0 + i * 2.1) + 0.08 * sin(_tempo * 23.0 + i))
+			chama.light_energy = chama.get_meta("energia") * chama.get_meta("brilho", 1.0) * (1.0 + 0.12 * sin(_tempo * 9.0 + i * 2.1) + 0.08 * sin(_tempo * 23.0 + i))
 	_atualizar_noite()
-	_mostrar_interiores()
+	_mostrar_interiores(delta)
 
 
-## Interior e moradores de casa fechada só existem na tela com o herói por perto.
-func _mostrar_interiores() -> void:
+## O vidro da casa fechada é opaco: interior e moradores só são desenhados com uma porta aberta ou o herói lá dentro.
+## As luzes não param na parede, então crescem e somem aos poucos em vez de piscar na rua.
+func _mostrar_interiores(delta: float) -> void:
 	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D
 	if jogador == null:
 		return
 	for casa in _casas:
 		var onde: Vector3 = casa["volta"] * jogador.global_position
-		var longe := Vector2(maxf(absf(onde.x) - casa["meia"].x, 0.0), maxf(absf(onde.z) - casa["meia"].y, 0.0)).length()
-		var perto := longe < PERTO_DA_CASA
+		var dentro: bool = absf(onde.x) < casa["meia"].x and absf(onde.z) < casa["meia"].y
+		var perto: bool = dentro or casa["portas"].any(func(porta: Porta) -> bool: return porta.aberta)
+		var brilho := move_toward(casa["brilho"], float(perto), delta / ACENDER)
+		if brilho != casa["brilho"]:
+			casa["brilho"] = brilho
+			for luz: OmniLight3D in casa["luzes"]:
+				luz.set_meta("brilho", brilho)
+				luz.light_energy = luz.get_meta("energia") * brilho
+		perto = perto or brilho > 0.0 # até a última luz apagar
 		if casa["aceso"] != perto:
 			casa["aceso"] = perto
 			casa["no"].visible = perto
@@ -243,6 +251,7 @@ func _montar_predios() -> void:
 		var vitrine: bool = ficha.get("vitrine", false)
 		var dentro := Pecas.new()
 		construtor.dentro = null if vitrine else dentro
+		var antes := get_child_count()
 		var corpo := construtor.erguer(ficha)
 		corpo.add_to_group("predios")
 		var base := Construtor.lugar(ficha)
@@ -250,6 +259,8 @@ func _montar_predios() -> void:
 			var recuo: Array = ficha.get("placa", [0.0, 3.1, 0.35])
 			_placa(ficha["titulo"], base * Transform3D(Basis.IDENTITY, Vector3(recuo[0], recuo[1], ficha["comp"] / 2.0 + recuo[2])), pecas)
 		_mobiliar(ficha, base * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0)), dentro, vitrine)
+		if not vitrine:
+			_casas[-1]["portas"] = get_children().slice(antes).filter(func(no: Node) -> bool: return no is Porta)
 	pecas.montar(self)
 
 
@@ -261,6 +272,7 @@ func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool
 	_alvo = interior
 	_corpo = StaticBody3D.new()
 	_corpo.name = "Moveis"
+	_corpo.add_to_group("moveis")
 	_baixos = StaticBody3D.new()
 	_baixos.name = "MoveisBaixos"
 	_nivel = base.origin.y
@@ -283,7 +295,12 @@ func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool
 		$Postos.add_child(posto)
 	add_child(interior)
 	if not vitrine:
-		_casas.append({"nome": nome, "no": interior, "volta": base.affine_inverse(), "meia": Vector2(ficha["larg"], ficha["comp"]) / 2.0, "aceso": true})
+		var luzes := interior.find_children("*", "OmniLight3D", true, false)
+		for luz: OmniLight3D in luzes:
+			luz.light_energy = 0.0
+			luz.set_meta("brilho", 0.0)
+		_casas.append({"nome": nome, "no": interior, "volta": base.affine_inverse(), "meia": Vector2(ficha["larg"], ficha["comp"]) / 2.0,
+			"luzes": luzes, "brilho": 0.0, "aceso": true})
 	_alvo = self
 	_corpo = $Objetos
 	_baixos = null

@@ -33,8 +33,9 @@ func test_camera_fica_dentro_da_sala_e_longe_do_heroi() -> bool:
 		if ficha.get("vitrine", false):
 			continue
 		var casa := Construtor.lugar(ficha) * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0))
-		jogador.global_position = casa * Vector3(Construtor.x_da_porta(ficha) / 2.0, 0.05, 0.6)
-		jogador.velocity = Vector3.ZERO
+		jogador.teletransportar(casa * Vector3(Construtor.x_da_porta(ficha) / 2.0, 0.05, 0.6))
+		for i in 3:
+			await _arvore().process_frame
 		var grudada := 0
 		var inclinada: bool = Construtor.andares_abertos(ficha) >= ficha["andares"]
 		for inclinacao: float in [-35.0, -10.0, 15.0]:
@@ -56,7 +57,7 @@ func test_camera_fica_dentro_da_sala_e_longe_do_heroi() -> bool:
 	await _destruir(cena["mundo"])
 	return tudo
 
-func test_interior_so_aparece_com_o_heroi_perto() -> bool:
+func test_interior_so_aparece_com_a_porta_aberta_ou_o_heroi_dentro() -> bool:
 	var cena := await _preparar_mundo()
 	var firstia: Node3D = cena["mundo"].get_node("Firstia")
 	var dentro: Node3D = firstia.get_node("DentroSalaoDaGuilda")
@@ -65,12 +66,30 @@ func test_interior_so_aparece_com_o_heroi_perto() -> bool:
 	await _arvore().process_frame
 	await _arvore().process_frame
 	var longe := dentro.visible
-	jogador.global_position = (firstia.get_node("Postos/recepcionista") as Node3D).global_position + Vector3(0.0, 0.0, 2.5)
+	# Encostado na parede de fora, com a porta fechada, nada do que há dentro se vê.
+	var ficha: Dictionary = _predios().filter(func(f: Dictionary) -> bool: return f["nome"] == "SalaoDaGuilda")[0]
+	var casa := Construtor.lugar(ficha) * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0))
+	jogador.teletransportar(casa * Vector3(-ficha["larg"] / 2.0 - 0.8, 0.1, 0.0))
+	for i in 5:
+		await _arvore().physics_frame
 	await _arvore().process_frame
+	var na_parede := dentro.visible
+	var luz := dentro.find_children("*", "OmniLight3D", true, false)[0] as OmniLight3D
+	jogador.teletransportar(casa * Vector3(Construtor.x_da_porta(ficha), 0.1, ficha["comp"] / 2.0 + 1.5))
+	for i in 5:
+		await _arvore().physics_frame
 	await _arvore().process_frame
-	var perto := dentro.visible
+	var na_porta := dentro.visible
+	var subindo: bool = luz.light_energy < 0.7 * luz.get_meta("energia")
+	jogador.teletransportar((firstia.get_node("Postos/recepcionista") as Node3D).global_position + Vector3(0.0, 0.0, 2.5))
+	await _arvore().create_timer(1.2).timeout
+	var la_dentro := dentro.visible
+	var acesa: bool = luz.light_energy > 0.7 * luz.get_meta("energia")
 	await _destruir(cena["mundo"])
-	return not longe and perto
+	if [longe, na_parede, na_porta, subindo, la_dentro, acesa] != [false, false, true, true, true, true]:
+		print("    ", [longe, na_parede, na_porta, subindo, la_dentro, acesa])
+		return false
+	return true
 
 func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 	var usados := {}
@@ -87,6 +106,55 @@ func test_tudo_que_se_le_nas_casas_tem_texto() -> bool:
 			print("    nada conta quem mora em ", ficha["nome"])
 			return false
 	return usados.size() == Conversa.TEXTOS.casas.size() + 1
+
+## De algum lugar livre no chão o aviso tem de ser o de cada ponto e de cada morador das casas.
+func test_todo_ponto_e_morador_de_casa_se_alcanca_do_chao() -> bool:
+	var cena := await _preparar_mundo()
+	var firstia: Node3D = cena["mundo"].get_node("Firstia")
+	var jogador: Jogador = cena["jogador"]
+	jogador.process_mode = Node.PROCESS_MODE_DISABLED
+	var interacao := Interacao.new()
+	_arvore().root.add_child(interacao)
+	interacao.jogador = jogador
+	var espaco := firstia.get_world_3d().direct_space_state
+	var corpo := PhysicsShapeQueryParameters3D.new()
+	corpo.shape = CapsuleShape3D.new()
+	corpo.shape.radius = 0.35
+	corpo.shape.height = 1.75
+	corpo.collision_mask = jogador.collision_mask
+	corpo.exclude = [jogador.get_rid()]
+	var tudo := true
+	var quantos := 0
+	for ficha: Dictionary in _predios():
+		var casa := Construtor.lugar(ficha) * Transform3D(Basis.IDENTITY, Vector3(0.0, ficha.get("base", 0.0), 0.0))
+		var alvos := _arvore().get_nodes_in_group("dentro_" + ficha["nome"])
+		if ficha.get("aberto", false):
+			alvos += firstia.get_node("Dentro" + ficha["nome"]).get_children().filter(func(no: Node) -> bool: return no is QuadroMissoes)
+		for alvo: Node3D in alvos:
+			quantos += 1
+			var achou := false
+			var centro := casa.affine_inverse() * alvo.global_position
+			for i in 625:
+				var onde := Vector3(centro.x + (i % 25 - 12) * 0.25, snappedf(centro.y, 3.0), centro.z + (i / 25 - 12) * 0.25)
+				if absf(onde.x) > ficha["larg"] / 2.0 - 0.3 or absf(onde.z) > ficha["comp"] / 2.0 - 0.3:
+					continue
+				var pe := casa * onde
+				var chao := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(pe + Vector3.UP * 0.5, pe + Vector3.DOWN * 0.2, corpo.collision_mask, [jogador.get_rid()]))
+				if chao.is_empty() or absf(chao.position.y - pe.y) > 0.1:
+					continue
+				corpo.transform = Transform3D(Basis.IDENTITY, chao.position + Vector3.UP * 0.9)
+				if not espaco.intersect_shape(corpo, 1).is_empty():
+					continue
+				jogador.global_position = chao.position
+				if interacao.mais_perto() == alvo:
+					achou = true
+					break
+			if not achou:
+				print("    %s: não se alcança %s" % [ficha["nome"], alvo.get("chave") if alvo is QuadroMissoes else alvo.dados.nome])
+				tudo = false
+	interacao.free()
+	await _destruir(cena["mundo"])
+	return tudo and quantos > 40
 
 func test_guilda_apresenta_aceita_e_paga_uma_vez() -> bool:
 	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()

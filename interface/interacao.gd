@@ -7,6 +7,7 @@ extends PanelContainer
 
 const ALCANCE := 3.0
 const ALTURA_DA_VISTA := 1.4 # acima dos balcões, abaixo das prateleiras altas
+const FOLGA_DO_MOVEL := 0.9 # o sino, a estante do livro: o móvel do próprio ponto não o esconde
 const ALCANCE_BAU := 1.3 # o canto da área dele
 
 var jogador: Jogador
@@ -58,7 +59,8 @@ func _a_vista(no: Node3D) -> bool:
 	var raio := PhysicsRayQueryParameters3D.create(jogador.global_position + altura, no.global_position + altura, 1, [jogador.get_rid()])
 	if no.get_parent() is CollisionObject3D: # o quadro é o próprio corpo sólido
 		raio.exclude = [jogador.get_rid(), no.get_parent().get_rid()]
-	return jogador.get_world_3d().direct_space_state.intersect_ray(raio).is_empty()
+	var batida := jogador.get_world_3d().direct_space_state.intersect_ray(raio)
+	return batida.is_empty() or (batida.collider.is_in_group("moveis") and batida.position.distance_to(raio.to) < FOLGA_DO_MOVEL)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
