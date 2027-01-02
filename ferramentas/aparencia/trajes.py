@@ -603,7 +603,7 @@ class Alfaiate:
             z = fundo - (fundo - frente) * np.abs(t) ** 5 + 0.016 * s * np.cos(t * np.pi * 4)
             z = fim[:, 2] + (z - fim[:, 2]) * suave(0, 0.3, s)
             pts[sobre + i - 0] = np.stack([t * (x0 + (larga - x0) * s), fim[:, 1] + (comprimento - fim[:, 1]) * s, z], 1)
-        solto = self.pendurar(pts, np.ones(len(pts) * col), "C_UpperChest")
+        solto = self.pendurar(pts, np.ones(len(pts) * col), "C_Spine")  # dobra na coluna junto com a roupa de baixo
         preso = self.pesos_perto(pts[:sobre + 3], 0.05)
         q = suave(cy - 0.12, cy + 0.03, pts[:sobre + 3, :, 1].ravel())[:, None]
         solto[:len(preso)] = preso * q + solto[:len(preso)] * (1 - q)
@@ -736,12 +736,22 @@ class Alfaiate:
         m.pos += self.c.onde["J_Bip_L_Foot"] * [0, 1, 1] - self.sapato.onde["J_Bip_L_Foot"] * [0, 1, 1]
         m.uv[:] = 0.12
         nor = m.copia().normais().nor  # soldada: nas emendas do mapa as normais de origem abririam frestas
-        m.pos += nor * np.sign((nor * m.nor).sum()) * (0.004 + folga)
+        boca = 0.005 * suave(self.y_tornozelo - 0.075, self.y_tornozelo - 0.04, m.pos[:, 1])[:, None]  # folgada: a meia entra nela
+        m.pos += nor * np.sign((nor * m.nor).sum()) * (0.004 + folga + boca)
         return m
 
     def cano(self, topo, folga=0.014, alarga=0.0):
         m = self.casca(folga, 10, ate=topo, de=self.y_tornozelo - 0.045)
+        m.pos -= m.nor * (0.5 * folga * suave(self.y_tornozelo - 0.01, self.y_tornozelo - 0.045, m.pos[:, 1]))[:, None]  # a barra entra no pé do calçado
+        m.pos -= m.nor * (0.008 * suave(self.y_tornozelo + 0.01, self.y_tornozelo + 0.02, m.pos[:, 1]) * suave(self.y_tornozelo + 0.046, self.y_tornozelo + 0.04, m.pos[:, 1]))[:, None]  # cinge sob a tira do tornozelo
         return self.alargar_perna(m, self.y_tornozelo + 0.05, topo, alarga) if not alarga else self._boca(m, topo, alarga)
+
+    def _meia(self, folga, alisar, ate):
+        """Pano justo na perna que entra no calçado: abaixo da boca dele, recolhe para dentro do pé."""
+        y = self.y_tornozelo
+        m = self.casca(folga, alisar, ate=ate, de=y - 0.065)
+        m.pos -= m.nor * ((folga + 0.006) * suave(y - 0.035, y - 0.055, m.pos[:, 1]))[:, None]
+        return m
 
     def _boca(self, m, topo, alarga):
         t = suave(topo - 0.16, topo, m.pos[:, 1])
@@ -807,7 +817,7 @@ class Alfaiate:
         self.por("cima_casaco", "metal", self.fivela(cinto, cin - 0.03, 0.042), *[self.broche(cas, l * 0.064, y, 0.0095) for l in (-1, 1) for y in np.linspace(cin + 0.07, self.y_peito + 0.03, 3)])
 
         # Manto de quem usa magia: mangas de sino, faixa e estola.
-        man = self.alargar_manga(self.casca(0.018, 16, de=cin - 0.05, ate=aberto + 0.006, decote=0.05, largura=0.05, manga=self.pulso - 0.03), self.ombro + 0.08, self.pulso, 1.1, 0.06)
+        man = self.alargar_manga(self.casca(0.018, 16, de=cin - 0.05, ate=aberto + 0.006, decote=0.05, largura=0.05, manga=self.pulso - 0.03), self.ombro + 0.03, self.pulso, 1.1, 0.06)
         barra = self.y_tornozelo + 0.06
         rob = self.saia(cin - 0.02, barra, 0.022, 0.13, 12, 0.014, 0.0, 16)
         self.por("cima_manto", "cor", man, rob)
@@ -840,40 +850,46 @@ class Alfaiate:
             ves = self.alargar_manga(self.casca(0.015, 14, de=cin - 0.05, ate=aberto, decote=0.075, largura=0.1, manga=meia), self.ombro - 0.02, meia - 0.03, 0.5)
             rod = self.saia(cin - 0.01, self.y_joelho - 0.02, 0.016, 0.24, 12, 0.02, 0.0, 12, curva=0.8)
             self.por("cima_vestido", "cor", ves, rod)
-            self.por("cima_vestido", "linho", self.saia(cin - 0.04, self.y_joelho - 0.06, 0.01, 0.21, 12, 0.018, 0.0, 10, curva=0.8), self.barra(ves, meia - 0.025, meia, 0.004, 0))
+            anagua = self.saia(cin - 0.04, self.y_joelho - 0.06, 0.01, 0.21, 12, 0.018, 0.0, 10, curva=0.8)
+            self.por("cima_vestido", "linho", anagua.recortar(q - 0.16 - anagua.pos[:, 1]), self.barra(ves, meia - 0.025, meia, 0.004, 0))
             self.por("cima_vestido", "detalhe", self._decote(ves, aberto, 0.075, 0.1), self.barra(rod, self.y_joelho + 0.02, self.y_joelho + 0.055), self.cinto(cin - 0.01, 0.07, 0.024))
 
         # Baixo.
         cos = cin - 0.02
-        self.por_perna("baixo_justa", "cor", self.casca(0.007, 8, ate=cos, de=self.y_tornozelo - 0.02))
+        self.por_perna("baixo_justa", "cor", self._meia(0.007, 8, cos))
         larga = self.alargar_perna(self.casca(0.012, 10, ate=cos, de=self.y_tornozelo + 0.02), q - 0.06, self.y_joelho - 0.1, 0.38, self.y_tornozelo + 0.03)
         self.por("baixo_larga", "cor__sem_perneira_bota_alta", larga)
         self.por("baixo_larga", "detalhe__sem_perneira_bota_alta_bota_curta", self.casca(0.016, 6, ate=self.y_tornozelo + 0.07, de=self.y_tornozelo + 0.015))
         # Com a canela coberta, a calça franze no joelho e acaba dentro da perneira ou do cano.
         self.por("baixo_larga", "cor__so_perneira_bota_alta", self.alargar_perna(self.casca(0.009, 10, ate=cos, de=self.y_joelho - 0.045), q - 0.06, self.y_joelho + 0.05, 0.38, self.y_joelho - 0.045))
-        ref = self.casca(0.009, 8, ate=cos, de=self.y_tornozelo)
+        ref = self._meia(0.009, 8, cos)
         self.por_perna("baixo_reforcada", "cor", ref)
         jo = self.casca(0.017, 12, ate=self.y_joelho + 0.1, de=self.y_joelho - 0.09)
         self.por_perna("baixo_reforcada", "couro", jo.recortar(-jo.pos[:, 2] + 0.01), *[self.barra(ref, y, y + 0.018, 0.006) for y in (self.y_joelho + 0.16, self.y_joelho + 0.1, self.y_joelho - 0.11)])
         curto = self.alargar_perna(self.casca(0.012, 8, ate=cos, de=self.y_joelho + 0.06), q - 0.06, self.y_joelho, 0.16)
         self.por_perna("baixo_curta", "cor", curto)
-        self.por_perna("baixo_curta", "detalhe", self.barra(curto, self.y_joelho + 0.06, self.y_joelho + 0.09), self.casca(0.005, 4, ate=self.y_joelho - 0.02, de=self.y_tornozelo))
+        self.por_perna("baixo_curta", "detalhe", self.barra(curto, self.y_joelho + 0.06, self.y_joelho + 0.09), self._meia(0.005, 4, self.y_joelho - 0.02))
         sai = self.saia(cos, self.y_joelho + (0.14 if mulher else 0.04), 0.003, 0.05 if mulher else 0.07, 18, 0.008, 0.0, 12, curva=2.6)  # justa no alto: cabe sob a aba da túnica
         fim = self.y_joelho + (0.14 if mulher else 0.04)
         self.por_perna("baixo_saia", "cor", sai)
-        self.por_perna("baixo_saia", "detalhe", self.barra(sai, fim, fim + 0.035), self.casca(0.005, 4, ate=q - 0.05, de=self.y_tornozelo))
+        self.por_perna("baixo_saia", "detalhe", self.barra(sai, fim, fim + 0.035), self._meia(0.005, 4, q - 0.05))
 
         # Calçado.
         pe = self.pe()
         alta = self.cano(self.y_joelho - 0.03, 0.016, 0.16)
+        y = self.y_tornozelo  # a pele de origem tem ali uma emenda, que abriria um fio na bota: a tira passa por cima
+        tira = self.torno([(y + 0.018, 0.01), (y + 0.018, 0.026), (y + 0.046, 0.022), (y + 0.046, 0.01)], perna=True)
+        fora = max(tira.pos[np.abs(tira.pos[:, 1] - y - 0.03) < 0.02], key=lambda v: v[0])  # onde a fivela encosta
         self.por("calcado_bota_alta", "cor", pe, alta)
-        self.por("calcado_bota_alta", "detalhe", self.barra(alta, self.y_joelho - 0.1, self.y_joelho - 0.03, 0.007), self.barra(alta, self.y_tornozelo + 0.03, self.y_tornozelo + 0.055, 0.006))
-        self.por("calcado_bota_alta", "metal", *[self.metal(self.forma_de_fivela(0.017), [l * (self.x_perna + 0.052), self.y_tornozelo + 0.042, 0.03], f"{n}_LowerLeg", l * -np.pi / 2) for l, n in ((-1, "L"), (1, "R"))])
-        curta = self.cano(self.y_tornozelo + 0.13, 0.014, 0.22)
-        self.por("calcado_bota_curta", "cor", pe, curta)
+        self.por("calcado_bota_alta", "detalhe", self.barra(alta, self.y_joelho - 0.1, self.y_joelho - 0.03, 0.007), tira)
+        self.por("calcado_bota_alta", "metal", *[self.metal(self.forma_de_fivela(0.017), [l * (fora[0] + 0.003), y + 0.03, fora[2]], f"{n}_LowerLeg", l * -np.pi / 2) for l, n in ((-1, "L"), (1, "R"))])
+        curta = self.cano(self.y_tornozelo + 0.13, 0.018, 0.22)
+        self.por("calcado_bota_curta", "cor", pe, curta, tira)
         self.por("calcado_bota_curta", "detalhe", self.barra(curta, self.y_tornozelo + 0.095, self.y_tornozelo + 0.13, 0.006))
-        self.por("calcado_sapato", "cor", pe)
-        self.por("calcado_perneira", "cor", pe)
+        # A lingueta do sapato de origem tem a ponta irregular: um corte só, mais alto no calcanhar.
+        raso = pe.recortar(self.y_tornozelo - 0.03 + 0.15 * pe.pos[:, 2] - pe.pos[:, 1])
+        self.por("calcado_sapato", "cor", raso)
+        self.por("calcado_perneira", "cor", raso)
         # Faixa enrolada do tornozelo ao joelho: cada volta cobre a beira da de baixo.
         alto, voltas = self.y_joelho - 0.035, 6
         passo = (alto - self.y_tornozelo - 0.01) / voltas
@@ -882,7 +898,7 @@ class Alfaiate:
             y = self.y_tornozelo + 0.01 + passo * k
             faixa += [(y - 0.004, 0.0135), (y, 0.0165), (y + passo * 0.5, 0.0155), (y + passo * 0.94, 0.0125)]
         faixa += [(alto - 0.002, 0.017), (alto + 0.001, 0.0145), (alto - 0.01, 0.008)]
-        self.por("calcado_perneira", "linho", self.torno(faixa, perna=True, torto=0.012))
+        self.por("calcado_perneira", "linho", self.torno(faixa, perna=True, torto=0.012), self._meia(0.006, 6, self.y_tornozelo + 0.03))  # a meia da pele não aparece no peito do pé
 
         # Mãos.
         mao = self.casca(0.0035, 0, manga_de=self.pulso - 0.03)

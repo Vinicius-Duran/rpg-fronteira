@@ -483,7 +483,7 @@ def adornos():
             a = np.pi + u * (np.pi - arco)
             marcos = [0, 0.16, 0.34, 0.55, 0.7, 0.84, 0.94, 1]
             y = np.interp(t, marcos, [-0.1, -0.06, 0.03, 0.125, 0.19, 0.235, 0.256, 0.262])
-            r = np.interp(t, marcos, [0.14, 0.116, 0.143, 0.152, 0.138, 0.098, 0.05, 0.003])
+            r = np.interp(t, marcos, [0.104, 0.112, 0.143, 0.152, 0.138, 0.098, 0.05, 0.003])
             atras = max(0, -np.cos(a)) ** 3
             z = 0.012 - r * np.cos(a) * 1.07 + 0.05 * np.exp(-((y - 0.2) / 0.06) ** 2) * atras
             z -= 0.02 * suave_(0.35, 0.66, t) * (1 - suave_(0.7, 0.95, t)) * max(0, np.cos(a)) ** 2  # avança sobre a testa
