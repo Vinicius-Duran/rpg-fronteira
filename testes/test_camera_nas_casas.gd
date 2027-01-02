@@ -12,6 +12,8 @@ func _preparar_mundo() -> Node3D:
 	_arvore().root.add_child(mundo)
 	await _arvore().process_frame
 	await _tique(5)
+	for i in 5: # com a máquina cheia, os cinco passos da física cabem num quadro só e o esqueleto ainda não rodou
+		await _arvore().process_frame
 	return mundo
 
 func _destruir(no: Node) -> void:
@@ -42,8 +44,6 @@ func test_rosto_aparece_na_conversa_de_quem_esta_sentado() -> bool:
 		for lado in 8:
 			jogador.global_position = morador.global_position + Vector3(1.3, 0.05, 0.0).rotated(Vector3.UP, TAU * lado / 8.0)
 			await _tique(1)
-			while morador._jogador == null: # no primeiro quadro dele, o morador acha o herói e mira nele; só depois vale a câmera
-				await _arvore().process_frame
 			var tela := Conversa.abrir(morador)
 			for i in 3:
 				morador._process(1.0)
@@ -88,11 +88,9 @@ func test_porta_aberta_nao_tapa_a_camera() -> bool:
 					tudo = false
 		jogador.teletransportar(porta.global_transform * Vector3(0.5, 0.05, 30.0))
 		await _arvore().create_timer(Porta.DURACAO + 0.1).timeout
-		var sumida := func() -> bool: return porta.aberta or porta._folha.get_children().any(func(malha: MeshInstance3D) -> bool: return not malha.visible or malha.transparency > 0.0)
-		for i in 120: # com a máquina cheia, os quadros atrasam em relação ao relógio
-			if sumida.call():
-				await _arvore().process_frame
-		if sumida.call():
+		await _arvore().process_frame
+		await _arvore().process_frame
+		if porta.aberta or porta._folha.get_children().any(func(malha: MeshInstance3D) -> bool: return not malha.visible or malha.transparency > 0.0):
 			print("    porta em %s: fechou e continuou sumida" % porta.global_position)
 			tudo = false
 	await _destruir(mundo)

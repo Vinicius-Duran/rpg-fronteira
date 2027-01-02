@@ -277,10 +277,21 @@ func test_ceu_e_som_sao_da_regiao() -> bool:
 	await _avancar(0.3)
 	ceu._atualizar(300.0)
 	var aberto := ceu._mata
+	var branco := ceu._sol.light_color
+	r.cor_do_sol = Color(1.0, 0.5, 0.25)
+	r.neblina_aberta = Vector2(30.0, 330.0)
+	ceu._atualizar(300.0)
+	var ambiente := ceu._ambiente.environment
+	var dourado := ceu._sol.light_color.is_equal_approx(branco * r.cor_do_sol) and ambiente.fog_depth_begin == 30.0 and ambiente.fog_depth_end == 330.0
+	ceu._atualizar(900.0)
+	var noturno := ceu._sol.light_color
+	r.cor_do_sol = Color.WHITE
+	ceu._atualizar(900.0)
+	dourado = dourado and ceu._sol.light_color.is_equal_approx(noturno)
 	var som := SomDoMundo.musica_para(r.musicas, "vila_teste", false) == "cidade" and SomDoMundo.musica_para(r.musicas, "campo_teste", false) == "floresta" and SomDoMundo.musica_para(r.musicas, "vila_teste", true) == "noite"
 	var tocando := Som.musica_atual == "cidade"
 	await _fechar()
-	return _confere({"mata na entrada": fechado > 0.9, "aberto na vila": aberto == 0.0, "música": som, "tocando a da vila": tocando})
+	return _confere({"mata na entrada": fechado > 0.9, "aberto na vila": aberto == 0.0, "sol e neblina da região": dourado, "música": som, "tocando a da vila": tocando})
 
 
 ## Vale para toda região do jogo, também as que ainda vão chegar.
