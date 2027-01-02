@@ -26,9 +26,12 @@ TRONCO = {"b_Spine01": "Torso", "b_Spine02": "Torso2", "b_Spine03": "Torso3", "b
 
 def forma(p):
     """Deforma corpo e ossos juntos. Medidas do lobo de origem já na escala final."""
-    if LOBO:
-        return p
     x, y, z = p / ESCALA
+    if LOBO:
+        # Juba de volume: o pescoço engrossa no próprio corpo, e os tufos só quebram a borda.
+        k = suave((-0.20 - y) / 0.35) * suave((y + 1.22) / 0.22) * suave((z - 1.25) / 0.35) * suave((2.95 - z) / 0.2)
+        eixo = 2.12 - (y + 0.85) * 0.9
+        return Vector((x * (1 + 0.42 * k), y - 0.10 * k * suave((2.1 - z) / 0.4), z + (z - eixo) * 0.20 * k)) * ESCALA
     # Hiena: peito fundo e cernelha alta, garupa baixa, pescoço grosso.
     frente = suave((0.9 - y) / 1.6)
     atras = 1.0 - frente
@@ -195,9 +198,10 @@ def animar(esq):
     esq.clipes[ARMAR] = clipe(esq, [(0, guarda), (0.22, bote), (1.5, {**bote, "frente": -0.36 * u, "alto": -0.40 * u})], 1.5, rosnar)
     esq.clipes[GOLPE] = clipe(esq, [
         (0.0, bote),
-        (0.12, {"frente": 0.45 * u, "alto": 0.28 * u, "inclinar": -16.0, "lombo": 8.0, "pescoco": 16.0, "cabeca": -22.0, "boca": 44.0, "cauda": -10.0, "maos": (0, 0.75 * u, 0.62 * u), "pes": (0, 0.0, 0.0)}),
-        (CONTATO - 0.03, {"frente": 0.85 * u, "alto": 0.10 * u, "inclinar": 2.0, "lombo": -6.0, "pescoco": 36.0, "cabeca": -30.0, "boca": 42.0, "maos": (0, 0.85 * u, 0.20 * u), "pes": (0, 0.25 * u, 0.10 * u)}),
-        (CONTATO + 0.03, {"boca": 0.0, "cabeca": -8.0, "pescoco": 40.0, "alto": -0.10 * u, "maos": (0, 0.62 * u, 0.0), "pes": (0, 0.45 * u, 0.0)}),
+        # O corpo sai do chão esticado: mãos lá na frente, pés ainda empurrando atrás.
+        (0.11, {"frente": 0.60 * u, "alto": 0.30 * u, "inclinar": -15.0, "lombo": 6.0, "pescoco": 26.0, "cabeca": -26.0, "boca": 46.0, "cauda": 4.0, "maos": (0, 1.25 * u, 0.85 * u), "pes": (0, -0.05 * u, 0.0)}),
+        (CONTATO - 0.05, {"frente": 1.20 * u, "alto": 0.22 * u, "inclinar": -1.0, "lombo": -3.0, "pescoco": 44.0, "cabeca": -34.0, "boca": 44.0, "maos": (0, 1.95 * u, 0.50 * u), "pes": (0, 0.20 * u, 0.28 * u)}),
+        (CONTATO + 0.03, {"boca": 0.0, "cabeca": -8.0, "pescoco": 40.0, "frente": 1.15 * u, "alto": -0.06 * u, "maos": (0, 1.35 * u, 0.0), "pes": (0, 0.75 * u, 0.0)}),
         (0.40, {"torcer": 26.0, "virar": 20.0, "alto": -0.16 * u}), (0.52, {"torcer": -24.0, "virar": -18.0}),
         (0.66, {"torcer": 10.0, "virar": 6.0, "frente": 0.5 * u}),
         (1.0, {**NEUTRA, **guarda})], 1.0)
@@ -238,35 +242,42 @@ def pelar(m, achar, esq, paleta_de):
     sorte = np.random.default_rng(3)
     dorso, claro, medio = paleta_de
 
-    def tufo(centro, dir, flui, tam, larg, cor, cair=0.25):
+    def tufo(centro, dir, flui, tam, larg, cor, cair=0.25, sai=0.45):
         c, d = Vector(centro) * u, Vector(dir).normalized()
         p, n = achar(c + d * 2.0 * u, c)
         if p is None or (abs(p.x) > 0.1 * u and p.z > (2.84 if LOBO else 2.98) * u):  # nada brota da orelha
             return
         f = Vector(flui).normalized()
         var = sorte.uniform(0.8, 1.25)
-        m.mecha(p, n * 0.45 + f, tam * var * u, larg * u * sorte.uniform(0.9, 1.15), cor, peso(p), cair, lateral=f.cross(n), pele=n)
+        m.mecha(p, n * sai + f, tam * var * u, larg * u * sorte.uniform(0.9, 1.15), cor, peso(p), cair, lateral=f.cross(n), pele=n)
 
     dz = 0.0 if LOBO else 0.14
-    # Colar: três voltas em torno do pescoço, deitadas para trás.
-    for v, (y, z, tam) in enumerate(((-1.02, 2.28 + dz, 0.34), (-0.86, 2.08 + dz, 0.40), (-0.66, 1.86 + dz, 0.38))):
-        q = 12
-        for k in range(q):
-            a = math.tau * (k + 0.5 * (v % 2)) / q
+    if LOBO:
+        # Borda de trás da juba e babado do peito: poucas mechas, largas e deitadas.
+        for k in range(9):
+            a = math.tau * (k + 0.5) / 9
             baixo = -math.cos(a)
-            if baixo > 0.55:
-                continue
-            cor = dorso if baixo < 0.0 else medio
-            tufo((0, y, z), (math.sin(a), 0.35 * baixo, -0.9 * baixo), (0.15 * math.sin(a), 1.0, -0.45 - 0.5 * max(baixo, 0)), tam, 0.11, cor, 0.1)
-    # Peitoral, caindo na frente.
-    for k, (z, tam) in enumerate(((2.15, 0.30), (1.98, 0.36), (1.80, 0.40), (1.62, 0.38), (1.44, 0.30))):
-        for x in ((-0.16, 0.0, 0.16) if k % 2 == 0 else (-0.25, -0.08, 0.08, 0.25)):
-            tufo((x, -0.5, z + dz), (x * 1.5, -1, 0), (x * 0.8, -0.28 if LOBO else -0.1, -1.0), tam * (1.0 if LOBO else 0.7), 0.10, claro, 0.0)
+            if baixo < 0.6:
+                tufo((0, -0.52, 1.95), (math.sin(a), 0.1, -baixo), (0.05 * math.sin(a), 1.0, -0.35 - 0.5 * max(baixo, 0)), 0.46, 0.21, dorso if baixo < -0.2 else medio, 0.05, 0.12)
+        for x, z, tam in ((-0.20, 1.62, 0.36), (0.20, 1.62, 0.36), (0.0, 1.50, 0.44), (-0.11, 1.36, 0.30), (0.11, 1.36, 0.30)):
+            tufo((x, -0.5, z), (x * 1.5, -1, 0), (x * 0.6, 0.12, -1.0), tam, 0.17, claro, 0.0, 0.12)
+    else:
+        # Colar: três voltas em torno do pescoço, deitadas para trás.
+        for v, (y, z, tam) in enumerate(((-1.02, 2.28 + dz, 0.34), (-0.86, 2.08 + dz, 0.40), (-0.66, 1.86 + dz, 0.38))):
+            for k in range(12):
+                a = math.tau * (k + 0.5 * (v % 2)) / 12
+                baixo = -math.cos(a)
+                if baixo <= 0.55:
+                    tufo((0, y, z), (math.sin(a), 0.35 * baixo, -0.9 * baixo), (0.15 * math.sin(a), 1.0, -0.45 - 0.5 * max(baixo, 0)), tam, 0.11, dorso if baixo < 0.0 else medio, 0.1)
+        # Peitoral, caindo na frente.
+        for k, (z, tam) in enumerate(((2.15, 0.30), (1.98, 0.36), (1.80, 0.40), (1.62, 0.38), (1.44, 0.30))):
+            for x in ((-0.16, 0.0, 0.16) if k % 2 == 0 else (-0.25, -0.08, 0.08, 0.25)):
+                tufo((x, -0.5, z + dz), (x * 1.5, -1, 0), (x * 0.8, -0.1, -1.0), tam * 0.7, 0.10, claro, 0.0)
     # Crina da testa à cauda.
     linha = [(-1.02, 2.62, 0.28 if LOBO else 0.17), (-0.88, 2.45, 0.34), (-0.72, 2.25, 0.36), (-0.5, 2.0, 0.34), (-0.25, 1.9, 0.30), (0.0, 1.9, 0.27), (0.28, 1.9, 0.24), (0.56, 1.9, 0.22), (0.84, 1.9, 0.22), (1.12, 1.9, 0.22)]
     for k, (y, z, tam) in enumerate(linha):
         if LOBO:
-            if k > 4 and k % 2:
+            if k < 4 and k != 1 or k > 4 and k % 2:
                 continue  # no lombo, poucos: muitos viram escama
             for lado in ((-1, 1) if k % 2 else (0,)):
                 tufo((lado * 0.07, y, z - 0.25), (lado * 0.35, 0.0, 1.0), (lado * 0.12, 1.0, 0.0), tam * 1.25, 0.12, dorso, 0.06)
@@ -275,7 +286,7 @@ def pelar(m, achar, esq, paleta_de):
             for lado in (-1, 0, 1):
                 tufo((lado * 0.06, y, z - 0.25), (lado * 0.25, 0.0, 1.0), (lado * 0.22, 0.75, 0.75), tam * (1.75 if y < 0.1 else 1.25) * (1.0 if lado else 1.2), 0.115, 1 if lado else 5, 0.22)
     for s in (-1, 1):
-        for (y, z, tam, cor) in ((-1.28, 2.42, 0.28, claro), (-1.2, 2.56, 0.28, medio), (-1.16, 2.3, 0.26, claro)):  # bochechas
+        for (y, z, tam, cor) in ((-1.28, 2.42, 0.28, claro), (-1.2, 2.56, 0.28, medio), (-1.16, 2.3, 0.26, claro))[:2 if LOBO else 3]:  # bochechas
             tufo((0, y, z + dz), (s, 0, 0), (s * 0.55, 1.0, -0.35), tam, 0.09, cor)
         for (x, y, z, tam) in ((0.27, -0.45, 1.05, 0.22), (0.27, -0.47, 0.88, 0.19), (0.27, -0.48, 0.72, 0.15)):  # cotovelos
             tufo((s * x, y, z), (0, 1, 0), (0, 0.6, -0.9), tam, 0.065, medio)

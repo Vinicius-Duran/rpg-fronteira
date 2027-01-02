@@ -225,13 +225,6 @@ def vestir(m, esq, corpo, centro, ate):
         p, nn = sobe(o + d * 5 * U, o)
         if p:
             m.mecha(p - nn * 0.05 * U, Vector((d.x * 0.22, d.y * 0.22, -1)), sorte.uniform(0.7, 1.15) * U, sorte.uniform(0.2, 0.34) * U, 9 if k % 4 else SANGUE, cab, 0.0, lateral=(d.y, -d.x, 0), grossura=0.3, pele=nn)
-    for l, s in (("L", 1), ("R", -1)):
-        pe = np.array([m.v[i] for i in range(len(m.v)) if m.v[i][2] < 1.3 * U and m.v[i][0] * s > 0 and ("foot_" + l in m.pesos[i] or "toe_" + l in m.pesos[i])])
-        x0, x1 = pe[:, 0].min(), pe[:, 0].max(); y0, y1 = pe[:, 1].min(), pe[:, 1].max(); xm = (x0 + x1) / 2; la = (x1 - x0) / 2; co = y1 - y0
-        q = lambda f, z: Vector((xm, y0 + co * f, z * U))
-        # Bico de ferro arrebitado, com uma placa por cima do peito do pé.
-        m.tubo([q(0.50, 0.50), q(0.34, 0.46), q(0.14, 0.42), q(-0.02, 0.42), q(-0.14, 0.62)], [(la * 1.02, 0.50 * U), (la * 1.12, 0.50 * U), (la * 1.08, 0.44 * U), (la * 0.72, 0.34 * U), (0, 0)], FERRO, {"foot_" + l: 0.35, "toe_" + l: 0.65}, lateral=(1, 0, 0), lados=8)
-        m.tubo([q(0.72, 0.95), q(0.54, 0.80), q(0.40, 0.62)], [(la * 0.80, 0.42 * U), (la * 1.06, 0.42 * U), (la * 1.16, 0.44 * U)], 11, {"foot_" + l: 1.0}, lateral=(1, 0, 0), lados=8)
     # Cachecol de trapos e saiote rasgado.
     pes = esq.repouso[esq.i["spine4"]].to_translation()
     for volta, (dz, abre, n, cor) in enumerate(((0.15, 1.0, 11, TRAPO), (-0.35, 1.25, 12, 9))):
@@ -317,13 +310,14 @@ def gerar():
     partes = []
     for nome in ("Body", "Belt", "Cloth", "Tooth", "Ear"):
         a = len(m.f); m.de_objeto(bpy.data.objects[nome], U, esq); partes.append((nome, a, len(m.f)))
+    botas(m, esq, partes[0][2])
+    a = len(m.f); calcar(m); partes.append(("Bota", a, len(m.f)))
     ate = len(m.f)
     a = len(m.f); m.de_objeto(bpy.data.objects["Eyes"], U, esq)
     for k in range(a, len(m.f)):
         m.mat[k] = 1
     proporcao(m, esq)
     cabeca = esq.repouso[esq.i["head"]].to_translation()
-    botas(m, esq, partes[0][2])
     antigas = m.uv[:ate]
     novas = desdobrar(m, ate)
     tela = Tela(m, novas, ate, antigas)
@@ -338,9 +332,39 @@ def gerar():
     corpo = animar(novo, arm)
     rosto(m, novo, centro)
     vestir(m, novo, corpo, centro, ate)
+    correias(m)
     assentar(novo, m, ate)
     tex = tela.fechar(cores, paleta, "redcap_tex", SAIDA)
     exportar("redcap", novo, m, tex, SAIDA, "ffd21f")
+
+
+def calcar(m):
+    """Bota de couro surrado: cano que amassa, sola grossa, bico gasto e arrebitado."""
+    m.pes = []
+    for l, s in (("L", 1), ("R", -1)):
+        pe = np.array([v for v, p in zip(m.v, m.pesos) if v[2] < 1.3 * U and v[0] * s > 0 and ("foot_" + l in p or "toe_" + l in p)])
+        x0, y0, _ = pe.min(0); x1, y1, _ = pe.max(0)
+        xm, la, co = (x0 + x1) / 2, (x1 - x0) / 2, y1 - y0
+        m.pes.append((l, s, xm, la, y0, co))
+        q = lambda f, z: Vector((xm, y0 + co * f, z * U))
+        pe_ = {"foot_" + l: 1.0}; dedo = {"foot_" + l: 0.35, "toe_" + l: 0.65}
+        peso = lambda p: dedo if p.y < y0 + co * 0.4 else pe_
+        # Peito do pé com rugas, do tornozelo ao bico.
+        m.tubo([q(0.86, 0.98), q(0.70, 0.90), q(0.62, 0.80), q(0.50, 0.68), q(0.42, 0.62), q(0.28, 0.56), q(0.10, 0.54), q(-0.06, 0.62), q(-0.17, 0.86)],
+               [(la * 0.70, 0.42 * U), (la * 0.98, 0.50 * U), (la * 0.90, 0.44 * U), (la * 1.06, 0.50 * U), (la * 0.97, 0.43 * U), (la * 1.12, 0.48 * U), (la * 1.06, 0.44 * U), (la * 0.70, 0.30 * U), (0, 0)], 0, peso, lados=10)
+        # Sola: passa um dedo para fora e levanta na ponta.
+        m.tubo([q(0.98, 0.14), q(0.92, 0.13), q(0.60, 0.13), q(0.45, 0.13), q(0.18, 0.13), q(-0.04, 0.20), q(-0.15, 0.46)],
+               [(0, 0), (la * 0.78, 0.13 * U), (la * 0.90, 0.12 * U), (la * 1.06, 0.12 * U), (la * 1.20, 0.13 * U), (la * 0.84, 0.12 * U), (la * 0.25, 0.08 * U)], 0, peso, lados=6, fecha=True)
+
+
+def correias(m):
+    """Abraçam a seção da bota, que calcar já conhece."""
+    for l, s, xm, la, y0, co in m.pes:
+        for f, z, rx, rz in ((0.50, 0.68, 1.06, 0.50), (0.72, 0.90, 0.98, 0.50)):
+            arco = lambda a, sai: Vector((xm + math.sin(a) * (la * rx + sai), y0 + co * f, (z + math.cos(a) * rz) * U + math.cos(a) * sai))
+            m.tubo([arco(math.radians(-112 + 224 * k / 8), 0.03 * U) for k in range(9)], [(0.13 * U, 0.06 * U)] * 9, 11, {"foot_" + l: 1.0}, lateral=(0, 1, 0), lados=4)
+            fiv = arco(math.radians(52 * s), 0.08 * U)
+            m.tubo([fiv + Vector((0, -0.15 * U, 0)), fiv + Vector((0, 0.15 * U, 0))], [(0.13 * U, 0.07 * U)] * 2, FERRO, {"foot_" + l: 1.0}, lateral=(0.8 * s, 0, -0.6), lados=4, fecha=True)
 
 
 def botas(m, esq, faces):
@@ -382,9 +406,18 @@ def pintar(t, velha, partes, esq, centro, olhos):
     z = P[:, 2] + (n3 - 0.5) * 0.9
     calca = corpo & (z < 5.5) & (z > 2.7) & (ax < 2.6)
     c[calca] = rgb("4b3a34"); c[calca & (n1 > 0.58)] = rgb("3a2b2a"); c[calca & (z < 3.05)] = rgb("2b1f20")
-    bota = corpo & (P[:, 2] < 2.05)
-    c[bota] = rgb("565b66"); c[bota & (N[:, 2] > 0.35)] = rgb("7d8490"); c[bota & (n1 > 0.60)] = rgb("7a4a33")
-    c[bota & (P[:, 2] > 1.78)] = rgb("2f323b"); c[bota & (np.abs(P[:, 2] - 1.15) < 0.07)] = rgb("2f323b"); c[bota & (P[:, 2] < 0.32)] = rgb("2f323b")
+    # Couro: marrom gasto, claro onde dobra e bate, remendo costurado, lama na sola e respingo de sangue.
+    couro = (corpo & (P[:, 2] < 2.05)) | ((t.F >= partes[-1][1]) & (t.F < partes[-1][2]))
+    c[couro] = rgb("5a3a26"); c[couro & (n1 > 0.66)] = rgb("4d3021")
+    c[couro & (P[:, 1] < P[couro, 1].min() + 0.75 + (n3 - 0.5) * 0.7)] = rgb("7c5838")
+    c[couro & (N[:, 2] > 0.6) & (n2 > 0.66)] = rgb("7a5536")
+    risco = ruido(np.stack([P[:, 0] * 3, P[:, 1] * 16, P[:, 2] * 3], 1), 9)
+    c[couro & (risco > 0.80)] = rgb("35201a")
+    remendo = couro & (P[:, 0] > 0) & (np.abs(P[:, 1] + 0.2) < 0.34) & (np.abs(P[:, 2] - 0.72) < 0.24) & (N[:, 0] > 0.2)
+    c[remendo] = rgb("6b5148"); c[remendo & (np.abs(P[:, 2] - 0.72) > 0.19) & (np.mod(P[:, 1] * 7, 1) < 0.5)] = rgb("d0b98c")
+    c[couro & (P[:, 2] > 1.72 + (n3 - 0.5) * 0.3)] = rgb("8f6f4c"); c[couro & (np.abs(P[:, 2] - 1.66) < 0.05)] = rgb("2c1a16")
+    c[couro & (P[:, 2] < 0.30)] = rgb("2b1d19"); c[couro & (P[:, 2] < 0.44 + (n2 - 0.5) * 0.4) & (P[:, 2] > 0.28)] = rgb("75604a")
+    c[couro & (ruido(P * 2.6, 12) > 0.90)] = rgb("6e1c1c")
     # Cabeça: orelha por dentro, olheira funda, nariz e faces avermelhados, queixo sujo.
     cab = corpo & (P[:, 2] > centro.z / U - 2.9) & (P[:, 1] < 1.6)
     o = olhos / U
@@ -398,14 +431,16 @@ def pintar(t, velha, partes, esq, centro, olhos):
     c[cab & (P[:, 2] < centro.z / U - 1.75 + (n3 - 0.5) * 0.5) & (N[:, 1] < -0.2)] = rgb("7c2a26")
     for nome, a, b in partes[1:]:
         f = (t.F >= a) & (t.F < b)
-        cor = {"Belt": "3a2620", "Cloth": "5c1f22", "Tooth": "e9dcb8", "Ear": "d9a441"}[nome]
+        cor = {"Belt": "3a2620", "Cloth": "5c1f22", "Tooth": "e9dcb8", "Ear": "d9a441"}.get(nome)
+        if cor is None:
+            continue
         c[f] = rgb(cor)
         if nome == "Cloth":
             c[f & (n3 > 0.55)] = rgb("431519")
     paleta = [("000000", "000000")] * 12
     paleta[PELE] = ("93a06f", "b7c08c"); paleta[GORRO] = ("8f1018", "b81c22"); paleta[SANGUE] = ("6a0810", "d01c24"); paleta[9] = ("470810", "6e0d16")
     paleta[ACO] = ("7f8b99", "e6edf2"); paleta[MADEIRA] = ("33231d", "5b4030"); paleta[TRAPO] = ("46332f", "6b4d42"); paleta[DENTE] = ("d9c48a", "fff3cf")
-    paleta[FERRO] = ("4a4f5b", "767e8b"); paleta[11] = ("33363f", "565c68"); paleta[10] = ("1c0a0e", "1c0a0e")
+    paleta[FERRO] = ("4a4f5b", "767e8b"); paleta[11] = ("2b1a15", "4c3022"); paleta[10] = ("1c0a0e", "1c0a0e")
     return c, paleta
 
 
