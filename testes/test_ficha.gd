@@ -94,3 +94,81 @@ func test_teclado_e_mouse_mudam_a_linha() -> bool:
 
 func test_todo_valor_tem_nome() -> bool:
 	return Conversa.TEXTOS.ficha.valores.has_all(Personagem.DADOS.atributos) and Distribuidor.valores(_partida(), {}).has_all(Personagem.DADOS.atributos)
+
+
+func _ficha() -> TelaFicha:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	return Tela.abrir_cena("res://interface/ficha.tscn")
+
+
+func _textos_de(no: Node) -> String:
+	return "\n".join(no.find_children("*", "Label", true, false).map(func(r: Label) -> String: return r.text))
+
+
+func test_ficha_da_partida_antiga_abre_e_gasta_os_pontos_dos_niveis() -> bool:
+	var p := _partida({}, 4)
+	var tela := await _ficha()
+	var ok: bool = Conversa.TEXTOS.ficha.sem_classe in _textos_de(tela) and tela._distribuidor.livres() == 15 and tela._confirmar.disabled
+	tela._distribuidor.definir("vida", 15)
+	ok = ok and not tela._confirmar.disabled and p.pontos.is_empty()
+	tela._confirmar.pressed.emit()
+	ok = ok and p.pontos == {"vida": 15} and tela._confirmar.disabled
+	tela.fechar()
+	return ok
+
+
+func test_ficha_diz_quem_e_o_heroi() -> bool:
+	_partida()
+	var tela := await _ficha()
+	var tudo := _textos_de(tela)
+	tela.fechar()
+	return ["Ana", "Cavaleiro", "Guardião", "Humano", "Gente Comum"].all(func(t: String) -> bool: return t in tudo)
+
+
+func test_ficha_mostra_o_heroi_que_foi_criado() -> bool:
+	_partida(CAVALEIRO.merged({"aparencia": {"altura": 1.06}}))
+	var f := await _ficha()
+	var ok: bool = is_equal_approx((f._heroi.find_child("Skeleton3D", true, false) as Node3D).scale.y, 1.06)
+	f.fechar()
+	return ok
+
+
+func test_sair_com_pontos_por_confirmar_avisa_uma_vez() -> bool:
+	var p := _partida()
+	var tela := await _ficha()
+	tela._distribuidor.definir("sorte", 3)
+	var ok: bool = not tela._pode_sair() and tela._aviso.visible and tela._pode_sair()
+	tela._distribuidor.definir("sorte", 4) # mexeu de novo: o aviso volta a valer
+	ok = ok and not tela._pode_sair() and p.pontos.is_empty()
+	tela.fechar()
+	return ok
+
+
+func test_hud_lembra_dos_pontos_livres() -> bool:
+	var p := _partida({}, 1)
+	var arvore: SceneTree = Engine.get_main_loop()
+	await arvore.process_frame
+	var jogador: Jogador = load("res://atores/jogador.tscn").instantiate()
+	arvore.root.add_child(jogador)
+	var hud: HUD = load("res://interface/hud.tscn").instantiate()
+	arvore.root.add_child(hud)
+	hud.vincular(jogador)
+	hud._process(0.0)
+	var ok: bool = not hud._pontos_livres.visible
+	p.progressao.nivel = 2
+	hud._process(0.0)
+	ok = ok and hud._pontos_livres.visible and "5" in _textos_de(hud._pontos_livres) and "5" in hud._aviso_texto.text
+	p.gastar_ponto("vida", 5)
+	hud._process(0.0)
+	ok = ok and not hud._pontos_livres.visible
+	hud.free()
+	jogador.free()
+	return ok
+
+
+func test_pousada_devolve_so_os_de_atributo() -> bool:
+	var p := _partida({}, 2)
+	p.inventario.ouro = 100
+	var nada := Pousada.devolver_pontos() == "sem_pontos"
+	p.gastar_ponto("vida", 5)
+	return nada and Pousada.devolver_pontos() == "" and p.pontos.is_empty() and p.pontos_atributo_livres() == 5 and p.inventario.ouro == 0

@@ -30,8 +30,13 @@ var _cor_rastro := COR_LEVE
 var _riscando := false
 var _carga := 0.0
 var _cor_carga := COR_FORTE
+var _corpo: CharacterBody3D
 
 func _ready() -> void:
+	var acima := get_parent()
+	while acima != null and not acima is CharacterBody3D:
+		acima = acima.get_parent()
+	_corpo = acima
 	_brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_brilho.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -72,7 +77,10 @@ func vestir(dados: Dictionary) -> void:
 
 ## Cabo e ponta da lâmina, em posição global.
 func pontos() -> Array[Vector3]:
-	return [global_transform * Vector3(0.0, comprimento * BASE_RASTRO, 0.0), global_transform * Vector3(0.0, comprimento, 0.0)]
+	var onde := global_transform
+	if _corpo: # o corpo é desenhado entre dois tiques da física, e o rastro tem de sair da lâmina que se vê
+		onde.origin += _corpo.get_global_transform_interpolated().origin - _corpo.global_position
+	return [onde * Vector3(0.0, comprimento * BASE_RASTRO, 0.0), onde * Vector3(0.0, comprimento, 0.0)]
 
 func riscar(cor: Color) -> void:
 	_cor_rastro = cor

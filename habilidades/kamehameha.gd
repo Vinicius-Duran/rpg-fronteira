@@ -206,7 +206,7 @@ func _terminar() -> void:
 		_abrir_camera(0.0, 0.6)
 		create_tween().tween_method(_desviar_camera, _lado, 0.0, 0.6).set_trans(Tween.TRANS_SINE)
 	else:
-		_jogador._camera.fov = Jogador.CAMPO_DE_VISAO
+		_jogador.abertura_camera = 0.0
 		_desviar_camera(0.0)
 	if _jogador.estado == "usando":
 		_jogador._liberar() # por último: executa o clique guardado
@@ -331,7 +331,7 @@ func _posar(pose: Dictionary) -> void:
 	_maos_alvo = pose["luz"]
 
 func _abrir_camera(graus: float, duracao: float) -> void:
-	create_tween().tween_property(_jogador._camera, "fov", Jogador.CAMPO_DE_VISAO + graus, duracao).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	create_tween().tween_property(_jogador, "abertura_camera", graus, duracao).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 ## "lado" vai de 0 (atrás do herói) a 1 (de lado, vendo o feixe).
 func _desviar_camera(lado: float) -> void:

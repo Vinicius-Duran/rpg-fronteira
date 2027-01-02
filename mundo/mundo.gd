@@ -16,6 +16,12 @@ const Z_FIM := 470.0
 const PONTO_PORTAO := Vector3(0.0, 0.0, Z_PORTAO)
 const PONTO_CLAREIRA := Vector3(0.0, 0.0, 437.0)
 
+# Onde cada começo de Personagem.origem(p).inicio acorda, na primeira vez. Os dois olham para a cidade.
+const NASCIMENTOS := {
+	"floresta": Vector3(-2.0, 0.0, 168.5), # na trilha, onde o chão é plano para quem acorda deitado, longe do primeiro goblin
+	"estrada": Vector3(0.0, 0.0, 52.0), # diante do portão, do lado de fora
+}
+
 const LIMITE_QUEDA := -20.0
 
 # Guardados entre a troca para a arena (F4) e a volta, no mesmo processo.
@@ -116,21 +122,48 @@ func _espaco_para_comecar(espacos_com_arquivo: Array[int]) -> int:
 func _ready() -> void:
 	if _jogador:
 		_jogador.caiu.connect(levar_para_pousada)
-		_jogador.global_position = _ponto_pousada().global_position
+		_jogador.teletransportar(_ponto_pousada().global_position)
+		var nasceu := Jogo.nascendo and get_tree().current_scene == self
+		if nasceu:
+			_nascer()
 		_ultima_posicao_segura = _jogador.global_position
 		local_atual = local_de(_jogador.global_position)
+		Jogo.partida.descobrir(local_atual)
 		_hud.vincular(_jogador)
-		# O jogador sempre nasce na pousada (Firstia); sem isto, um jogo novo só seria salvo depois
-		# de sair e voltar à cidade uma vez, porque _physics_process só salva numa mudança de local.
-		if local_atual == "firstia" and get_tree().current_scene == self:
+		# Sem isto, um jogo novo só seria salvo ao chegar à cidade, porque _physics_process só salva
+		# numa mudança de local: fechar antes perderia quem acabou de ser criado.
+		if (nasceu or local_atual == "firstia") and get_tree().current_scene == self:
 			Jogo.salvar()
 	if get_tree().current_scene == self:
 		local_mudou.connect(_hud.mostrar_regiao)
-		_hud.mostrar_regiao(local_atual)
-		if Jogo.partida.progressao.nivel == 1:
-			_hud.mostrar_teclas()
+		if Jogo.nascendo:
+			_abrir_com_historia()
+		else:
+			_apresentar()
 		if _aviso_sem_salvamento:
 			_hud.avisar(Conversa.TEXTOS.avisos.sem_espaco, Conversa.TEXTOS.avisos.sem_espaco_texto)
+
+
+func _apresentar() -> void:
+	_hud.mostrar_regiao(local_atual)
+	if Jogo.partida.progressao.nivel == 1:
+		_hud.mostrar_teclas()
+
+
+func _nascer() -> void:
+	var ponto: Vector3 = NASCIMENTOS[Personagem.origem(Jogo.partida.personagem).inicio]
+	ponto.y = altura_em(ponto.x, ponto.z)
+	_jogador.teletransportar(ponto)
+	_jogador.get_node("Heroi").basis = Basis.IDENTITY # de frente para a cidade
+
+
+func _abrir_com_historia() -> void:
+	Jogo.nascendo = false
+	var abertura := Abertura.new()
+	abertura.acabou.connect(func() -> void:
+		_apresentar()
+		_hud.avisar(Conversa.TEXTOS.abertura.objetivo, Conversa.TEXTOS.abertura.objetivo_texto))
+	add_child(abertura)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -163,13 +196,14 @@ func _physics_process(delta: float) -> void:
 	# esse is_on_floor() atrasado por um quadro inteiro, salvava a posição já caída como "segura" e
 	# o resgate teleportava o jogador para o próprio buraco.
 	if _jogador.global_position.y < LIMITE_QUEDA:
-		_jogador.global_position = _ultima_posicao_segura
-		_jogador.velocity = Vector3.ZERO
+		_jogador.teletransportar(_ultima_posicao_segura)
 	elif _jogador.is_on_floor():
 		_ultima_posicao_segura = _jogador.global_position
 	var novo_local := local_de(_jogador.global_position)
 	if novo_local != local_atual:
 		local_atual = novo_local
+		if Jogo.partida:
+			Jogo.partida.descobrir(novo_local)
 		local_mudou.emit(novo_local)
 		if novo_local == "firstia":
 			Jogo.salvar()
@@ -193,8 +227,7 @@ func levar_para_pousada() -> void:
 	if Jogo.partida:
 		Jogo.partida.inventario.penalidade_derrota()
 	_jogador.curar_completamente()
-	_jogador.global_position = _ponto_pousada().global_position
-	_jogador.velocity = Vector3.ZERO
+	_jogador.teletransportar(_ponto_pousada().global_position)
 	_ultima_posicao_segura = _jogador.global_position
 	_hud.avisar(Conversa.TEXTOS.avisos.caiu, Conversa.TEXTOS.avisos.caiu_texto)
 

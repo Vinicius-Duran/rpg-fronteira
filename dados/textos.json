@@ -21,7 +21,7 @@
 		"reforco": "%s +%d   dano %d para %d   pede %s",
 		"dormir_manha": "Dormir até de manhã",
 		"dormir_noite": "Dormir até anoitecer",
-		"devolver_pontos": "Esquecer as habilidades e recuperar os pontos",
+		"devolver_pontos": "Esquecer habilidades e atributos e recuperar os pontos",
 		"entregar": "Entregar: %s",
 		"aceitar": "Aceitar: %s"
 	},
@@ -29,14 +29,14 @@
 		"comprou": "Feito. %s é sua.",
 		"vendeu": "Negócio fechado: %d de ouro.",
 		"reforcou": "Pronto. Agora ela é +%d.",
-		"devolveu": "Pronto. Cabeça vazia, pontos de volta.",
+		"devolveu": "Pronto. Cabeça vazia, corpo leve, pontos de volta.",
 		"sem_ouro": "Falta ouro para isso.",
 		"sem_item": "Você não tem isso para vender.",
 		"sem_material": "Falta material. Volte quando tiver tudo.",
 		"pocoes_cheias": "Você já leva todas as que cabem no cinto.",
 		"ja_tem": "Você já tem uma tão boa quanto essa.",
 		"reforco_maximo": "Essa já deu tudo o que podia. Mais uma martelada e ela quebra.",
-		"sem_pontos": "Você ainda não aprendeu nada para esquecer.",
+		"sem_pontos": "Você ainda não gastou ponto nenhum.",
 		"missao_andamento": "%s\n%s: %d de %d.",
 		"missao_pronta": "Serviço feito, pelo que me contaram. Hora de acertar as contas.",
 		"missao_entregue": "%s concluída. Você recebe %d de experiência e %d de ouro.",
@@ -96,7 +96,7 @@
 		"recompensa": "%s   +%d de experiência   +%d de ouro",
 		"item": "+%d %s",
 		"nivel": "Nível %d",
-		"nivel_texto": "+1 ponto de habilidade. A tecla K abre a árvore.",
+		"nivel_texto": "+1 ponto de habilidade (K)   +%d pontos de atributo (C)",
 		"caiu": "Você caiu",
 		"caiu_texto": "Trouxeram você para a pousada. Um décimo do ouro ficou pelo caminho.",
 		"sem_espaco": "Partida sem registro",
@@ -113,6 +113,9 @@
 		"nivel": "Nv",
 		"pocao": "Q",
 		"suprema": "R",
+		"ficha": "C",
+		"ponto_livre": "1 ponto de atributo",
+		"pontos_livres": "%d pontos de atributo",
 		"teclas": [["W A S D", "anda"], ["Espaço", "pula"], ["Clique", "golpeia"], ["Botão direito", "apara"], ["Esc", "todas as teclas"]]
 	},
 	"habilidades": {
@@ -148,7 +151,7 @@
 		"escolha_antes": "Escolha uma habilidade aprendida para pôr aqui.",
 		"suprema_na_r": "Suprema só cabe na casa R.",
 		"comum_na_r": "A casa R é só para supremas.",
-		"teclas": [["W A S D", "escolhe"], ["E", "aprende ou equipa"], ["1 a 4", "põe na casa"], ["I", "inventário"], ["Esc", "volta"]]
+		"teclas": [["W A S D", "escolhe"], ["E", "aprende ou equipa"], ["1 a 4", "põe na casa"], ["I", "inventário"], ["C", "ficha"], ["Esc", "volta"]]
 	},
 	"inventario": {
 		"titulo": "Inventário",
@@ -172,9 +175,21 @@
 			"ferro_torto": "Lâmina de goblin entortada. Derretida, ainda serve para reforçar uma espada.",
 			"couro_bruto": "Grosso como madeira. O ferreiro usa no último reforço."
 		},
-		"teclas": [["W A S D", "escolhe"], ["K", "árvore"], ["Esc", "volta"]]
+		"teclas": [["W A S D", "escolhe"], ["K", "árvore"], ["C", "ficha"], ["Esc", "volta"]]
 	},
 	"ficha": {
+		"sem_nome": "Herói sem registro",
+		"sem_classe": "Sem raça nem classe",
+		"sem_registro": "Chegou antes de a guilda anotar nomes",
+		"classe": "%s, %s",
+		"origem": "%s, %s",
+		"nivel": "Nível",
+		"experiencia": "%d de %d de experiência",
+		"nivel_maximo": "Nível máximo",
+		"confirmar": "Confirmar pontos",
+		"desfazer": "Desfazer",
+		"por_confirmar": "Falta confirmar. Saindo agora, os pontos voltam.",
+		"teclas": [["W S", "escolhe"], ["A D", "tira e põe"], ["Esc", "volta"]],
 		"livre": "ponto de atributo livre",
 		"livres": "pontos de atributo livres",
 		"sua_arma": "Sua arma",
@@ -198,6 +213,7 @@
 		"continuar": "Continuar",
 		"arvore": "Árvore de habilidades",
 		"inventario": "Inventário",
+		"ficha": "Ficha do herói",
 		"opcoes": "Opções",
 		"controles": "Teclas",
 		"menu": "Guardar e ir ao menu",
@@ -208,8 +224,31 @@
 		"sem_missao": "Nenhuma por enquanto",
 		"dia": "Dia %d",
 		"noite": ", noite",
-		"lista_controles": [["W A S D", "Andar"], ["Shift", "Correr"], ["Espaço", "Pular"], ["Ctrl", "Esquivar"], ["Clique", "Golpe; segure: pesado"], ["Botão direito", "Aparar"], ["Tab", "Travar a mira"], ["1 a 4", "Habilidades"], ["R", "Suprema"], ["Q", "Beber poção"], ["E", "Falar, abrir, ler"], ["K", "Árvore de habilidades"], ["I", "Inventário"], ["F4", "Arena de treino"]],
+		"lista_controles": [["W A S D", "Andar"], ["Shift", "Correr"], ["Espaço", "Pular"], ["Ctrl", "Esquivar"], ["Clique", "Golpe; segure: pesado"], ["Botão direito", "Aparar"], ["Tab", "Travar a mira"], ["1 a 4", "Habilidades"], ["R", "Suprema"], ["Q", "Beber poção"], ["E", "Falar, abrir, ler"], ["K", "Árvore de habilidades"], ["I", "Inventário"], ["C", "Ficha do herói"], ["M", "Mapa"], ["F4", "Arena de treino"]],
 		"teclas": [["W S", "escolhe"], ["E", "confirma"], ["Esc", "volta ao jogo"]]
+	},
+	"mapa": {
+		"continente": "Velho Continente",
+		"cidade": "Cidade %d",
+		"encoberto": "Ainda não visitado. O que vive ali, você só descobre indo.",
+		"encoberta_cidade": "Ainda não visitada.",
+		"voce": "Você está aqui",
+		"nivel": "Nível sugerido",
+		"nivel_valor": "%d a %d",
+		"liga": "Fica entre",
+		"dentro": "Fica em",
+		"perto": "Arredores de",
+		"caminhos": "Caminhos para",
+		"monstros": "Monstros",
+		"chefe": "Chefe de área",
+		"destino": "Destino da missão",
+		"missao": "Missão atual",
+		"entregar": "Entregar a missão",
+		"guilda": "Apresente-se na guilda",
+		"zona_encoberta": "Lugar sem registro",
+		"norte": "N",
+		"escala": "%d m",
+		"teclas": [["W A S D", "escolhe"], ["E", "chega perto"], ["Tab", "troca de mapa"], ["Roda", "aproxima"], ["Arrastar", "move"], ["M", "fecha"]]
 	},
 	"opcoes": {
 		"titulo": "Opções",
@@ -242,5 +281,97 @@
 		"confirmar_nao": "Manter a partida",
 		"confirmar_sim": "Apagar e começar de novo",
 		"teclas": [["W A S D", "escolhe"], ["E", "confirma"], ["Esc", "volta"]]
+	},
+	"criacao": {
+		"ou": " ou ",
+		"armas_curtas": {"machado": "Machado"},
+		"passos": {
+			"classe": "Classe",
+			"origem": "Origem",
+			"arma": "Arma",
+			"aparencia": "Aparência",
+			"nome": "Nome"
+		},
+		"perguntas": {
+			"classe": "Como você luta?",
+			"origem": "De onde você vem?",
+			"arma": "Com que arma começa?",
+			"aparencia": "Como vão te reconhecer?",
+			"nome": "Como vão te chamar?"
+		},
+		"forcas": "Forças",
+		"fraquezas": "Fraquezas",
+		"atributos": "Atributos",
+		"nomes_atributos": {
+			"vida": "Vida",
+			"energia": "Energia",
+			"folego": "Fôlego",
+			"dano": "Dano",
+			"velocidade": "Velocidade",
+			"defesa": "Defesa",
+			"sorte": "Crítico", "habilidade": "Habilidades"
+		},
+		"normal": "normal",
+		"diferenca": "%+d%%",
+		"chance": "%d%%",
+		"armas": {
+			"espada": "Equilibrada. Corta, apara e responde a tudo sem exigir nada em troca.",
+			"laminas": "Uma em cada mão. Cortes curtos, um atrás do outro, sem dar tempo de resposta.",
+			"espada_longa": "Pede as duas mãos. Demora a sair e, quando chega, abre espaço em volta.",
+			"arco": "Fere antes de ser visto. De perto, é só um pedaço de madeira.",
+			"cajado": "Transforma energia em golpe à distância. Quebra fácil, e quem o segura também.",
+			"punhos": "Nada para perder, nada para afiar. Só funciona colado no inimigo.", "machado": "Cada pancada abre um arco largo e quebra a guarda do alvo. Errar deixa você exposto.", "lanca": "Mantém o inimigo na ponta. Perto demais, o cabo só atrapalha."
+		},
+		"aparencia": {
+			"penteado": "Penteado",
+			"cabelo": "Cabelo",
+			"pele": "Pele",
+			"olhos": "Olhos",
+			"roupa": "Roupa",
+			"altura": "Altura",
+			"mascara": "Máscara"
+		},
+		"metros": "%s m",
+		"seguir": "Seguir",
+		"nome_ajuda": "Até %d letras. É como a guilda vai anotar você.",
+		"nome_falta": "Escreva um nome para começar.",
+		"resumo": "%s, %s", "armas_ajuda": "Só as armas que combinam com %s.",
+		"resumo_final": "%s, %s. %s",
+		"comecar": "Começar a jornada",
+		"teclas": {
+			"escolher": [
+				["W A S D", "escolhe"],
+				["E", "confirma e segue"],
+				["Q R", "gira"],
+				["Esc", "volta"]
+			],
+			"aparencia": [
+				["W S", "item"],
+				["A D", "troca"],
+				["Q R", "gira"],
+				["Esc", "volta"]
+			],
+			"nome": [
+				["Enter", "começa a jornada"],
+				["Esc", "volta"]
+			]
+		}
+	},
+	"abertura": {
+		"cenas": {
+			"mata": "Além dos muros de Firstia, a mata não tem dono.\nOs mapas antigos acabam ali.",
+			"cidade": "Quem vai até lá e volta para contar\ntem nome: desbravador.",
+			"guilda": "A Guilda dos Caçadores paga por trilha aberta e por fera vencida.\nE chama cada vez mais gente: os goblins estão chegando perto,\ne a guarda só cuida do portão.",
+			"uivo": "E há o uivo. Vem de noite, nunca do mesmo lado.\nNinguém na guilda sabe dizer de que garganta ele sai."
+		},
+		"falas": {
+			"andarilho": "Folhas. Frio. Nenhuma lembrança além do meu nome.\nHá uma trilha ali, e trilha sempre leva a alguém.",
+			"gente_comum": "Três dias de estrada, e o muro é mesmo maior do que meu tio contava.\nChega de histórias dos outros.",
+			"sangue_nobre": "Aqui ninguém vai se curvar para mim. Ótimo.\nFoi para isso que vendi o cavalo.",
+			"filho_das_feras": "Tanta pedra empilhada, e tanta gente cheirando a medo.\nO mato atrás de mim era mais calmo."
+		},
+		"pular": ["E", "segure para pular"],
+		"objetivo": "Novo objetivo",
+		"objetivo_texto": "Apresente-se na Guilda dos Caçadores"
 	}
 }

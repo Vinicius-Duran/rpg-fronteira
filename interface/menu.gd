@@ -19,6 +19,9 @@ var _escuro := ColorRect.new()
 var _camera := Camera3D.new()
 var _tempo: float = 0.0
 var _voltar: Callable = Callable()
+var _margem := MarginContainer.new()
+var _heroi: Node3D
+var _criacao: Criacao
 
 
 func _ready() -> void:
@@ -29,7 +32,7 @@ func _ready() -> void:
 		_montar_fundo()
 	Tela.mouse_livre(true)
 	add_child(_camada)
-	var margem := MarginContainer.new()
+	var margem := _margem
 	margem.add_theme_constant_override("margin_left", 120)
 	margem.add_theme_constant_override("margin_top", 96)
 	margem.add_theme_constant_override("margin_bottom", 64)
@@ -51,11 +54,15 @@ func _ready() -> void:
 
 func _montar_fundo() -> void:
 	Jogo.nova(0)
+	var recente := mais_recente()
+	if recente > 0: # quem espera diante da fronteira é o herói da última partida jogada
+		Jogo.partida.personagem = ler_espaco(recente).personagem
 	Jogo.partida.relogio.segundos = HORA_DO_FUNDO
 	var mundo: Mundo = load("res://mundo/mundo.tscn").instantiate()
 	add_child(mundo)
 	mundo.get_node("HUD").hide()
 	var jogador: Jogador = mundo.get_node("%Jogador")
+	_heroi = jogador
 	jogador.global_position = POSICAO_HEROI + Vector3.UP * Mundo.altura_em(POSICAO_HEROI.x, POSICAO_HEROI.z)
 	jogador.get_node("Heroi").basis = Basis.looking_at(Vector3.BACK, Vector3.UP)
 	jogador.remove_from_group("jogador") # nenhum monstro o enxerga
@@ -122,7 +129,7 @@ func mostrar_espacos() -> void:
 		texto.alignment = BoxContainer.ALIGNMENT_CENTER
 		var partida := ler_espaco(n)
 		if partida:
-			Tela.rotulo(texto, _textos.resumo % partida.progressao.nivel, "Subtitulo")
+			Tela.rotulo(texto, _resumo(partida), "Subtitulo")
 			Tela.rotulo(texto, _detalhe(partida), "Fraco")
 			_acao_do_espaco(linha, _textos.carregar, carregar.bind(n))
 		else:
@@ -138,6 +145,11 @@ func _acao_do_espaco(linha: Control, texto: String, acao: Callable) -> void:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
+func _resumo(partida: Partida) -> String:
+	var nivel: String = _textos.resumo % partida.progressao.nivel
+	return "%s   %s" % [partida.personagem.nome, nivel] if partida.personagem else nivel
+
+
 func _detalhe(partida: Partida) -> String:
 	var noite: String = Conversa.TEXTOS.pausa.noite if partida.relogio.eh_noite() else ""
 	return _textos.detalhe % [partida.relogio.dia, noite, partida.inventario.ouro]
@@ -149,7 +161,7 @@ func _pedir_confirmacao(n: int) -> void:
 	_conteudo.add_child(painel)
 	var coluna := Tela.coluna_em(painel, 20)
 	var partida := ler_espaco(n)
-	var qual: String = "%s   %s" % [_textos.resumo % partida.progressao.nivel, _detalhe(partida)] if partida else _textos.danificado
+	var qual: String = "%s   %s" % [_resumo(partida), _detalhe(partida)] if partida else _textos.danificado
 	Tela.paragrafo(coluna, _textos.confirmar_texto % qual, "", 640.0)
 	var linha := Tela.linha_em(coluna, 16)
 	Tela.botao(linha, _textos.confirmar_nao, mostrar_espacos)
@@ -204,8 +216,34 @@ func nova_partida(n: int) -> void:
 		_comecar_do_zero(n)
 
 
+## O espaço só troca de dono quando a criação termina: desistir no meio deixa a partida antiga como estava.
 func _comecar_do_zero(n: int) -> void:
+	_criacao = Criacao.new()
+	_criacao.terminou.connect(_nascer.bind(n))
+	_criacao.cancelou.connect(func() -> void:
+		_mostrar_criacao(false)
+		mostrar_espacos())
+	_mostrar_criacao(true)
+
+
+func _mostrar_criacao(aberta: bool) -> void:
+	_margem.visible = not aberta
+	set_process_input(not aberta) # Esc é da criação
+	if _heroi:
+		_heroi.visible = not aberta
+	if aberta:
+		_camada.add_child(_criacao)
+		_camada.move_child(_criacao, _margem.get_index() + 1) # abaixo do escuro da troca de cena
+	else:
+		_criacao.queue_free()
+
+
+func _nascer(personagem: Dictionary, n: int) -> void:
+	_criacao.process_mode = Node.PROCESS_MODE_DISABLED # um segundo Enter não recomeça
 	Jogo.nova(n)
+	Jogo.partida.personagem = personagem
+	Jogo.partida.inventario.ouro += int(Personagem.origem(personagem).get("ouro", 0))
+	Jogo.nascendo = true
 	_entrar()
 
 
