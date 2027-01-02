@@ -96,7 +96,7 @@ func _abrir_cena(olho: Vector3, mira: Vector3, abertura: float = 55.0) -> void:
 	_jogador.invulneravel = true
 	_jogador.estado = "assistindo" # fora de "livre", nenhum comando do jogador é aceito
 	_jogador.velocity = Vector3.ZERO
-	_jogador.tocar_animacao_de_golpe("Sword_Idle")
+	_jogador.tocar_animacao_de_golpe(Jogador.espera_de(_jogador._arma))
 	var hud := _hud()
 	if hud:
 		hud.visible = false

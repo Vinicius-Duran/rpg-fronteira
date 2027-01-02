@@ -47,7 +47,7 @@ static func montar(modelo: Node3D, arma: String, nivel: int) -> Array[Espada]:
 		_:
 			pecas = [_na_mao(esqueleto, 1.0)]
 	for lado: String in {"laminas": ["L"], "arco": ["L"], "espada_longa": ["L", "R"], "machado": ["L", "R"], "lanca": ["L", "R"], "cajado": ["L", "R"]}.get(arma, []):
-		esqueleto.add_child(_marcado(MaoFechada.new(lado)))
+		esqueleto.add_child(_marcado(MaoFechada.new(lado, pecas[0])))
 	vestir(pecas, arma, nivel)
 	return pecas
 

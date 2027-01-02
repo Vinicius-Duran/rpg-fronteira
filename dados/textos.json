@@ -228,5 +228,97 @@
 		"arco": "Segure para puxar a corda até o rosto: a flecha vai mais longe e fere mais. Dá para atirar andando.",
 		"cajado": "Segure para juntar a luz na ponta. Solta, ela explode e pega quem estiver em volta.",
 		"punhos": "Mais rápidos que qualquer lâmina, mas só alcançam quem está colado. Chegue perto e não pare."
+	},
+	"criacao": {
+		"ou": " ou ",
+		"armas_curtas": {"machado": "Machado"},
+		"passos": {
+			"classe": "Classe",
+			"origem": "Origem",
+			"arma": "Arma",
+			"aparencia": "Aparência",
+			"nome": "Nome"
+		},
+		"perguntas": {
+			"classe": "Como você luta?",
+			"origem": "De onde você vem?",
+			"arma": "Com que arma começa?",
+			"aparencia": "Como vão te reconhecer?",
+			"nome": "Como vão te chamar?"
+		},
+		"forcas": "Forças",
+		"fraquezas": "Fraquezas",
+		"atributos": "Atributos",
+		"nomes_atributos": {
+			"vida": "Vida",
+			"energia": "Energia",
+			"folego": "Fôlego",
+			"dano": "Dano",
+			"velocidade": "Velocidade",
+			"defesa": "Defesa",
+			"sorte": "Crítico", "habilidade": "Habilidades"
+		},
+		"normal": "normal",
+		"diferenca": "%+d%%",
+		"chance": "%d%%",
+		"armas": {
+			"espada": "Equilibrada. Corta, apara e responde a tudo sem exigir nada em troca.",
+			"laminas": "Uma em cada mão. Cortes curtos, um atrás do outro, sem dar tempo de resposta.",
+			"espada_longa": "Pede as duas mãos. Demora a sair e, quando chega, abre espaço em volta.",
+			"arco": "Fere antes de ser visto. De perto, é só um pedaço de madeira.",
+			"cajado": "Transforma energia em golpe à distância. Quebra fácil, e quem o segura também.",
+			"punhos": "Nada para perder, nada para afiar. Só funciona colado no inimigo.", "machado": "Cada pancada abre um arco largo e quebra a guarda do alvo. Errar deixa você exposto.", "lanca": "Mantém o inimigo na ponta. Perto demais, o cabo só atrapalha."
+		},
+		"aparencia": {
+			"penteado": "Penteado",
+			"cabelo": "Cabelo",
+			"pele": "Pele",
+			"olhos": "Olhos",
+			"roupa": "Roupa",
+			"altura": "Altura",
+			"mascara": "Máscara"
+		},
+		"metros": "%s m",
+		"seguir": "Seguir",
+		"nome_ajuda": "Até %d letras. É como a guilda vai anotar você.",
+		"nome_falta": "Escreva um nome para começar.",
+		"resumo": "%s, %s", "armas_ajuda": "Só as armas que combinam com %s.",
+		"resumo_final": "%s, %s. %s",
+		"comecar": "Começar a jornada",
+		"teclas": {
+			"escolher": [
+				["W A S D", "escolhe"],
+				["E", "confirma e segue"],
+				["Q R", "gira"],
+				["Esc", "volta"]
+			],
+			"aparencia": [
+				["W S", "item"],
+				["A D", "troca"],
+				["Q R", "gira"],
+				["Esc", "volta"]
+			],
+			"nome": [
+				["Enter", "começa a jornada"],
+				["Esc", "volta"]
+			]
+		}
+	},
+	"abertura": {
+		"cenas": {
+			"mata": "Além dos muros de Firstia, a mata não tem dono.\nOs mapas antigos acabam ali.",
+			"cidade": "Quem vai até lá e volta para contar\ntem nome: desbravador.",
+			"guilda": "A Guilda dos Caçadores paga por trilha aberta e por fera vencida.\nE chama cada vez mais gente: os goblins estão chegando perto,\ne a guarda só cuida do portão.",
+			"uivo": "E há o uivo. Vem de noite, nunca do mesmo lado.\nNinguém na guilda sabe dizer de que garganta ele sai."
+		},
+		"falas": {
+			"andarilho": "Folhas. Frio. Nenhuma lembrança além do meu nome.\nHá uma trilha ali, e trilha sempre leva a alguém.",
+			"gente_comum": "Três dias de estrada, e o muro é mesmo maior do que meu tio contava.\nChega de histórias dos outros.",
+			"sangue_nobre": "Aqui ninguém vai se curvar para mim. Ótimo.\nFoi para isso que vendi o cavalo.",
+			"filho_das_feras": "Tanta pedra empilhada, e tanta gente cheirando a medo.\nO mato atrás de mim era mais calmo."
+		},
+		"pular": ["E", "segure para pular"],
+		"objetivo": "Novo objetivo",
+		"objetivo_texto": "Apresente-se na Guilda dos Caçadores"
 	}
 }

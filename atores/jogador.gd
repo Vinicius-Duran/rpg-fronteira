@@ -204,9 +204,8 @@ func _ready() -> void:
 	_braco.add_excluded_object(get_rid())
 	_contador = ContadorGolpes.new()
 	add_child(_contador)
-	for malha in _visual.find_children("*", "MeshInstance3D", true, false):
-		if not _e_da_arma(malha):
-			Aparencia.aplicar(malha)
+	AparenciaHeroi.vestir(_visual, Jogo.partida.personagem)
+	_pivot.position.y *= AparenciaHeroi.altura(Jogo.partida.personagem)
 	reequipar()
 	_escala_corpo = _esqueleto.scale
 	interpolar(self)
@@ -263,9 +262,6 @@ func mostrar_arma(visivel: bool) -> void:
 		if _espada.par:
 			(_espada.par.get_parent() as Node3D).visible = visivel
 
-func _e_da_arma(malha: Node) -> bool:
-	return _espada.is_ancestor_of(malha) or _pecas.any(func(peca: Espada) -> bool: return peca.is_ancestor_of(malha))
-
 func _partes_do_golpe() -> Array[Espada]:
 	var quais: Array = _golpe_atual.get("partes", [])
 	if quais.is_empty():
@@ -292,7 +288,7 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if Jogo.tela_aberta:
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and estado != "assistindo":
 		_pivot.rotation.x = clampf(_pivot.rotation.x - event.screen_relative.y * SENSIBILIDADE_MOUSE * Config.sensibilidade, -INCLINACAO_MAXIMA, INCLINACAO_MAXIMA)
 		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE * Config.sensibilidade
 	if event.is_action_pressed("leve"):

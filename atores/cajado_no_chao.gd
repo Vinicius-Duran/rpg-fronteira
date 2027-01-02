@@ -12,7 +12,7 @@ func _init(arma: Espada) -> void:
 
 func _process(delta: float) -> void:
 	var heroi := _arma._corpo as Jogador
-	var apoia: bool = heroi == null or (heroi.estado == "livre" and not heroi._no_ar and not heroi.andando())
+	var apoia: bool = _arma.is_visible_in_tree() and (heroi == null or (heroi.estado == "livre" and not heroi._no_ar and not heroi.andando()))
 	influence = move_toward(influence, 1.0 if apoia else 0.0, delta * 6.0)
 
 func _process_modification_with_delta(delta: float) -> void:

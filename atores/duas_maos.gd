@@ -21,7 +21,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if _heroi == null: # só imagem, sem jogo
-		influence = 1.0 if _sempre else 0.0
+		influence = 1.0 if _sempre and _arma.is_visible_in_tree() else 0.0
 		return
 	var segura: bool = not _heroi.estado in SOLTA and not (_heroi.estado == "livre" and (not _sempre or _heroi._no_ar or _heroi.andando()))
 	influence = move_toward(influence, 1.0 if segura and _arma.is_visible_in_tree() else 0.0, delta * 8.0)

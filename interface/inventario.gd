@@ -4,6 +4,7 @@ extends Tela
 
 const LADO := 196.0
 const COLUNAS := 5
+const COMPRIDAS := ["espada_longa", "machado", "lanca"] # seguradas de lado, à frente do corpo
 
 var _textos: Dictionary = Conversa.TEXTOS.inventario
 var _partida: Partida = Jogo.partida
@@ -41,7 +42,7 @@ func _montar_heroi(pai: Control) -> void:
 	janela.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	janela.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lado.add_child(janela)
-	janela.add_child(_palco())
+	janela.add_child(montar_palco(heroi_de_vitrine(_partida.personagem, _partida.inventario.espada), Personagem.arma(_partida.personagem)))
 	var p := _partida.progressao
 	var falta := Progressao.xp_para_subir(p.nivel)
 	var numeros := linha_em(lado, 40)
@@ -62,26 +63,35 @@ func barra_cor(nome: String) -> Color:
 	return _grade.get_theme_color(nome, "Cores")
 
 
-## O modelo do herói num palco só dele: não depende da luz nem das paredes de onde ele está.
-func _palco() -> SubViewport:
+## Giro do herói em graus numa tela estreita: de lado, a arma comprida sairia do quadro.
+static func giro_de_vitrine(arma: String, normal: float) -> float:
+	return 152.0 if arma in COMPRIDAS else normal
+
+
+## O herói como imagem, com a aparência e a arma dele; a criação de personagem usa o mesmo.
+static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
+	var heroi: Node3D = load("res://modelos/personagens/heroi.glb").instantiate()
+	AparenciaHeroi.vestir(heroi, personagem)
+	var anim := AnimationPlayer.new()
+	heroi.add_child(anim)
+	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
+	var arma := Personagem.arma(personagem)
+	anim.play(Jogador.espera_de(arma))
+	Jogador.montar_arma(heroi, arma, nivel_arma)
+	heroi.rotation_degrees.y = 180.0 + (-15.0 if arma in COMPRIDAS else 50.0) # o modelo olha para -Z
+	return heroi
+
+
+## Um palco só dele: não depende da luz nem das paredes de onde ele está. A câmera recua para `arma` comprida.
+static func montar_palco(heroi: Node3D, arma: String = "espada") -> SubViewport:
 	var palco := SubViewport.new()
 	palco.own_world_3d = true
 	palco.transparent_bg = true
 	palco.msaa_3d = Viewport.MSAA_4X
-	var heroi: Node3D = load("res://modelos/personagens/heroi.glb").instantiate()
 	palco.add_child(heroi)
-	for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
-		Aparencia.aplicar(malha)
-	var anim := AnimationPlayer.new()
-	heroi.add_child(anim)
-	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
-	var arma := Personagem.arma(_partida.personagem)
-	anim.play(Jogador.espera_de(arma))
-	Jogador.montar_arma(heroi, arma, _partida.inventario.espada)
-	heroi.rotation_degrees.y = 180.0 + (-15.0 if arma in ["espada_longa", "machado", "lanca"] else 50.0) # o modelo olha para -Z
 	var camera := Camera3D.new()
-	camera.fov = 33.0 if arma in ["cajado", "espada_longa", "machado", "lanca"] else 26.0 # as mais compridas
-	camera.position = Vector3(0.1 if arma in ["espada_longa", "machado", "lanca"] else -0.2, 1.06 if arma == "cajado" else 0.92, 4.6)
+	camera.fov = 33.0 if arma == "cajado" or arma in COMPRIDAS else 26.0 # as mais compridas
+	camera.position = Vector3(0.1 if arma in COMPRIDAS else -0.2, 1.06 if arma == "cajado" else 0.92, 4.6)
 	palco.add_child(camera)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)

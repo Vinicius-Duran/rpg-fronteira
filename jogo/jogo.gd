@@ -17,6 +17,9 @@ var partida: Partida
 var espaco: int = 0
 ## Verdadeiro enquanto conversa, loja, árvore ou menu está aberto: o jogador ignora comandos.
 var tela_aberta: bool = false
+## Verdadeiro entre o fim da criação de personagem e a primeira entrada no mundo, que o consome: só quem
+## acaba de nascer vê a abertura e começa fora da cidade.
+var nascendo: bool = false
 var caminho_salvo := CAMINHO_SALVO # os testes trocam
 
 func _ready() -> void:
@@ -34,6 +37,7 @@ func _ready() -> void:
 ## espaco 0 é só em memória (treino) — não existe "espaco_0.json", e `salvar()` recusa esse espaço.
 func nova(p_espaco: int) -> void:
 	espaco = p_espaco
+	nascendo = false
 	partida = Partida.new(
 		JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_HABILIDADES)),
 		JSON.parse_string(FileAccess.get_file_as_string(CAMINHO_MISSOES))
