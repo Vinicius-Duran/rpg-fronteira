@@ -291,6 +291,10 @@ func raio() -> float:
 func ponto_perto(_de: Vector3) -> Vector3:
 	return global_position
 
+## Todos os lugares em que a arma pode encontrar o corpo, para quem é comprido demais para um só.
+func pontos_do_corpo(de: Vector3) -> Array:
+	return [ponto_perto(de)]
+
 ## Interrompe o golpe em curso e devolve a vaga de ataque aos outros.
 func _largar_ataque() -> void:
 	if estado in ["preparando", "atacando"]:

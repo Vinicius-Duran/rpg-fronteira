@@ -148,7 +148,12 @@ func _gordura(anel: float) -> float:
 ## O ponto do corpo mais perto de `de`, com a ondulação desprezada.
 func mais_perto(de: Vector3) -> Vector3:
 	var melhor := get_skeleton().global_position
-	for k in range(1, _nos.size() - 3): # a ponta da cauda é fina demais para valer golpe
-		if de.distance_squared_to(_nos[k]) < de.distance_squared_to(melhor):
-			melhor = _nos[k]
+	for no in que_apanham():
+		if de.distance_squared_to(no) < de.distance_squared_to(melhor):
+			melhor = no
 	return melhor
+
+
+## A ponta da cauda é fina demais para valer golpe.
+func que_apanham() -> PackedVector3Array:
+	return _nos.slice(1, maxi(_nos.size() - 3, 1))

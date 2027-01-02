@@ -141,3 +141,8 @@ func atordoar(segundos: float) -> void:
 ## O corpo todo apanha, e não só onde a cabeça se apoia.
 func ponto_perto(de: Vector3) -> Vector3:
 	return _corpo.mais_perto(de)
+
+
+## A cabeça primeiro: com um anel ao lado do herói, golpear de frente a cabeça tem de acertar.
+func pontos_do_corpo(_de: Vector3) -> Array:
+	return [global_position] + Array(_corpo.que_apanham())

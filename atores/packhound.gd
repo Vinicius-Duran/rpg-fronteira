@@ -15,7 +15,19 @@ var _proxima_onda := 0.0
 
 func _processar_parado() -> void:
 	super()
-	if estado != "perseguindo" or ja_uivou:
+	if estado == "perseguindo":
+		_uivar()
+
+
+## Ferido de longe também uiva: a flecha seguinte ainda o cala.
+func acordar() -> void:
+	if estado == "parado":
+		super()
+		_uivar()
+
+
+func _uivar() -> void:
+	if ja_uivou:
 		return
 	ja_uivou = true
 	for outro: Packhound in _companheiros(MATILHA): # um uivo por bando

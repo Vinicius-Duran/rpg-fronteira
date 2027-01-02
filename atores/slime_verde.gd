@@ -57,12 +57,9 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 			_dividir.call_deferred(de)
 
 
-## A arma de quem bateu tem fio? O herói guarda o nome dela em `_arma` (feat/armas-2, PR #74); antes disso só há espada.
+## A arma de quem bateu tem fio?
 static func corta(origem: Node3D) -> bool:
-	if not origem is Jogador:
-		return false
-	var arma: Variant = origem.get("_arma")
-	return arma == null or not arma in ARMAS_SEM_FIO
+	return origem is Jogador and not origem._arma in ARMAS_SEM_FIO
 
 
 func _dividir(de: Vector3) -> void:
