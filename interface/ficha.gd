@@ -110,15 +110,8 @@ func _palco() -> SubViewport:
 	palco.own_world_3d = true
 	palco.transparent_bg = true
 	palco.msaa_3d = Viewport.MSAA_4X
-	_heroi = load("res://modelos/personagens/heroi.glb").instantiate()
+	_heroi = TelaInventario.heroi_de_vitrine(_partida.personagem, _partida.inventario.espada)
 	palco.add_child(_heroi)
-	for malha: MeshInstance3D in _heroi.find_children("*", "MeshInstance3D", true, false):
-		Aparencia.aplicar(malha)
-	var anim := AnimationPlayer.new()
-	_heroi.add_child(anim)
-	anim.add_animation_library("", load("res://modelos/animacoes/heroi.res"))
-	anim.play("Sword_Idle")
-	Jogador.montar_espada(_heroi).vestir(Loja.ITENS.espadas[_partida.inventario.espada - 1])
 	_heroi.rotation.y = DE_FRENTE
 	var chao := MeshInstance3D.new()
 	var plano := PlaneMesh.new()

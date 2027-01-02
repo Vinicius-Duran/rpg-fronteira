@@ -37,6 +37,7 @@ var _barra_energia: Barra
 var _barra_xp: Barra
 var _numero_vida: Label
 var _numero_nivel: Label
+var _nome: Label
 var _nivel: int = 0
 var _pontos_livres: HBoxContainer
 var _aviso_dano: ShaderMaterial
@@ -107,6 +108,8 @@ func vincular(jogador: Jogador) -> void:
 	jogador.vida_mudou.connect(_ao_mudar_vida)
 	Jogo.partida.inventario.recebeu.connect(_mostrar_item)
 	_nivel = Jogo.partida.progressao.nivel
+	_nome.text = Jogo.partida.personagem.get("nome", "")
+	_nome.visible = _nome.text != ""
 	_atualizar_missao()
 	jogador.vida_gasta.connect(_ao_gastar_vida)
 
@@ -138,6 +141,8 @@ func _criar_recursos() -> void:
 	_numero_nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var barras := Tela.coluna_em(linha, 7)
 	barras.alignment = BoxContainer.ALIGNMENT_CENTER
+	_nome = Tela.rotulo(barras, "", "SoltoRotulo")
+	_nome.hide()
 	var vida := Tela.linha_em(barras, 14)
 	_barra_vida = Barra.criar(_cor("vida"), Vector2(LARGURA_BARRA, 22.0), VIDA_POR_SEGMENTO, true)
 	_barra_vida.size_flags_vertical = Control.SIZE_SHRINK_CENTER
