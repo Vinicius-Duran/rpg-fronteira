@@ -7,11 +7,9 @@ extends Node
 const PISADAS := {"Walk": [0.62, 1.29], "Trote": [0.42, 0.91], "Sprint": [0.01, 0.34]}
 ## Menos que isto sem chão é só o relevo, não uma queda.
 const QUEDA := 0.15
-const MUSICAS := {"firstia": "cidade"} # fora da cidade é sempre a floresta
 
-@onready var _mundo: Mundo = get_parent()
+@onready var _mundo: Regiao = get_parent()
 @onready var _jogador: Jogador = _mundo.get_node("Jogador")
-@onready var _firstia: Firstia = _mundo.get_node("Firstia")
 @onready var _anim: AnimationPlayer = _jogador.find_children("*", "AnimationPlayer", true, false)[0]
 
 var _animacao := ""
@@ -25,20 +23,16 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	Som.trocar_musica(musica_para(_mundo.local_atual, Jogo.partida != null and Jogo.partida.relogio.eh_noite()))
+	Som.trocar_musica(musica_para(_mundo.musicas, _mundo.local_atual, Jogo.partida != null and Jogo.partida.relogio.eh_noite()))
 	var no_chao := _jogador.is_on_floor()
 	if no_chao and (_no_ar > QUEDA or _pisou()):
 		var ponto := _jogador.global_position
-		Som.tocar("passo_" + superficie(ponto), ponto)
+		Som.tocar("passo_" + _mundo.superficie(ponto), ponto)
 	_no_ar = 0.0 if no_chao else _no_ar + delta
 
 
-static func musica_para(local: String, noite: bool) -> String:
-	return "noite" if noite else MUSICAS.get(local, "floresta")
-
-
-func superficie(ponto: Vector3) -> String:
-	return _firstia.superficie_em(ponto) if ponto.z < Mundo.Z_PORTAO else "terra"
+static func musica_para(musicas: Dictionary, local: String, noite: bool) -> String:
+	return "noite" if noite else musicas.get(local, "floresta")
 
 
 func _pisou() -> bool:

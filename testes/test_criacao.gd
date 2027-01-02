@@ -240,7 +240,7 @@ func test_andarilho_nasce_na_mata_e_os_outros_na_estrada() -> bool:
 
 ## Herói criado do zero: a tela e o mapa mandam à guilda e calam sobre os coelhos até ele se apresentar.
 func test_missao_so_aparece_depois_da_apresentacao() -> bool:
-	var guilda := TelaMapa.uv_de(TelaMapa.DADOS.regiao_atual.guilda)
+	var guilda := TelaMapa.uv_de(TelaMapa.DADOS.mapas.firstia.guilda)
 	var tudo := true
 	for origem: String in Personagem.DADOS.origens:
 		_apagar()

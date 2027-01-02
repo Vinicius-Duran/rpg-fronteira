@@ -39,6 +39,8 @@ func _ready() -> void:
 	for lobo: Lycaon in [lycaon, clone]:
 		lobo.centro = global_position
 		lobo.raio_area = RAIO - 1.0
+	if Jogo.partida:
+		_dia_reconhecido = Jogo.partida.encerrados.get(lycaon.id, -1)
 	_montar()
 
 func _physics_process(delta: float) -> void:
@@ -217,6 +219,7 @@ func _encerrar() -> void:
 func _vencer() -> void:
 	estado = "vencendo"
 	_dia_reconhecido = _dia_da_cacada # pode ter amanhecido no meio
+	Jogo.partida.encerrados[lycaon.id] = _dia_reconhecido
 	_liberadas = _registrar_feitos(["sobreviveu"], lycaon.id)
 	_desfazer_clone()
 	lycaon.amansar()

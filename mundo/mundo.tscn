@@ -1,131 +1,25 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://mundo/regiao_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://mundo/mundo.gd" id="1_mundo"]
 [ext_resource type="PackedScene" path="res://mundo/firstia.tscn" id="2_firstia"]
 [ext_resource type="PackedScene" path="res://mundo/floresta.tscn" id="3_floresta"]
-[ext_resource type="Script" path="res://mundo/ceu.gd" id="4_ceu"]
-[ext_resource type="PackedScene" path="res://atores/jogador.tscn" id="5_jogador"]
-[ext_resource type="PackedScene" path="res://interface/hud.tscn" id="6_hud"]
 [ext_resource type="Script" path="res://mundo/moradores.gd" id="7_moradores"]
-[ext_resource type="Script" path="res://mundo/som_do_mundo.gd" id="7_som"]
 
-[sub_resource type="Gradient" id="g_brilho"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="t_brilho"]
-gradient = SubResource("g_brilho")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(0.5, 0)
-
-[sub_resource type="StandardMaterial3D" id="m_vagalume"]
-transparency = 1
-blend_mode = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(2, 2, 2, 1)
-albedo_texture = SubResource("t_brilho")
-billboard_mode = 3
-
-[sub_resource type="QuadMesh" id="q_vagalume"]
-material = SubResource("m_vagalume")
-size = Vector2(0.11, 0.11)
-
-[sub_resource type="Gradient" id="g_pisca"]
-offsets = PackedFloat32Array(0, 0.2, 0.45, 0.6, 0.8, 1)
-colors = PackedColorArray(0.8, 1, 0.3, 0, 0.8, 1, 0.3, 1, 0.8, 1, 0.3, 0.15, 0.8, 1, 0.3, 1, 0.8, 1, 0.3, 0.8, 0.8, 1, 0.3, 0)
-
-[sub_resource type="GradientTexture1D" id="t_pisca"]
-gradient = SubResource("g_pisca")
-
-[sub_resource type="ParticleProcessMaterial" id="p_vagalume"]
-emission_shape = 3
-emission_box_extents = Vector3(18, 2.2, 18)
-gravity = Vector3(0, 0, 0)
-initial_velocity_min = 0.1
-initial_velocity_max = 0.4
-spread = 180.0
-color_ramp = SubResource("t_pisca")
-turbulence_enabled = true
-turbulence_noise_strength = 0.8
-turbulence_noise_scale = 4.0
-
-[sub_resource type="StandardMaterial3D" id="m_folha"]
-billboard_mode = 3
-cull_mode = 2
-vertex_color_use_as_albedo = true
-roughness = 1.0
-
-[sub_resource type="PrismMesh" id="q_folha"]
-material = SubResource("m_folha")
-size = Vector3(0.09, 0.14, 0.004)
-
-[sub_resource type="Gradient" id="g_folha"]
-colors = PackedColorArray(0.45, 0.6, 0.16, 1, 0.82, 0.5, 0.14, 1)
-
-[sub_resource type="GradientTexture1D" id="t_folha"]
-gradient = SubResource("g_folha")
-
-[sub_resource type="ParticleProcessMaterial" id="p_folha"]
-emission_shape = 3
-emission_box_extents = Vector3(16, 4, 16)
-direction = Vector3(1, -0.3, 0.4)
-spread = 40.0
-initial_velocity_min = 0.3
-initial_velocity_max = 0.9
-angle_min = -180.0
-angle_max = 180.0
-angular_velocity_min = -160.0
-angular_velocity_max = 160.0
-gravity = Vector3(0.1, -0.55, 0.05)
-color_initial_ramp = SubResource("t_folha")
-turbulence_enabled = true
-turbulence_noise_strength = 0.9
-turbulence_noise_scale = 5.0
-
-[node name="Mundo" type="Node3D"]
+[node name="Mundo" instance=ExtResource("1_base")]
 script = ExtResource("1_mundo")
+id = "firstia"
+cidades = Array[String](["firstia"])
+musicas = {
+"firstia": "cidade"
+}
 
-[node name="Jogador" parent="." instance=ExtResource("5_jogador")]
-unique_name_in_owner = true
+[node name="Jogador" parent="." index="0"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 25)
 
-[node name="Firstia" parent="." instance=ExtResource("2_firstia")]
+[node name="Firstia" parent="." index="1" instance=ExtResource("2_firstia")]
 
-[node name="Floresta" parent="." instance=ExtResource("3_floresta")]
+[node name="Floresta" parent="." index="2" instance=ExtResource("3_floresta")]
 
-[node name="Ceu" type="Node3D" parent="."]
-script = ExtResource("4_ceu")
-
-[node name="Sol" type="DirectionalLight3D" parent="Ceu"]
-transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
-shadow_enabled = true
-
-[node name="Ambiente" type="WorldEnvironment" parent="Ceu"]
-
-[node name="Vagalumes" type="GPUParticles3D" parent="Ceu"]
-cast_shadow = 0
-emitting = false
-amount = 90
-lifetime = 7.0
-visibility_aabb = AABB(-25, -8, -25, 50, 16, 50)
-process_material = SubResource("p_vagalume")
-draw_pass_1 = SubResource("q_vagalume")
-
-[node name="Folhas" type="GPUParticles3D" parent="Ceu"]
-cast_shadow = 0
-emitting = false
-amount = 45
-lifetime = 9.0
-visibility_aabb = AABB(-25, -15, -25, 50, 25, 50)
-process_material = SubResource("p_folha")
-draw_pass_1 = SubResource("q_folha")
-[node name="Moradores" type="Node3D" parent="."]
+[node name="Moradores" type="Node3D" parent="." index="4"]
 script = ExtResource("7_moradores")
-
-[node name="HUD" parent="." instance=ExtResource("6_hud")]
-
-[node name="SomDoMundo" type="Node" parent="."]
-script = ExtResource("7_som")

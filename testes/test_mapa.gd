@@ -181,7 +181,7 @@ func test_nomes_nao_se_atropelam() -> bool:
 func test_posicao_em_escala() -> bool:
 	# Oeste (+z) à esquerda, norte (-x) no alto, mesma escala nos dois eixos.
 	var centro := TelaMapa.uv_do_mundo(0.0, 190.0)
-	var metros: Array = TelaMapa.DADOS.regiao_atual.metros
+	var metros: Array = TelaMapa.DADOS.mapas.firstia.metros
 	var imagem: Texture2D = load("res://interface/mapas/firstia.webp")
 	return centro.is_equal_approx(Vector2(0.5, 0.5)) and TelaMapa.uv_do_mundo(0.0, 300.0).x < 0.5 and TelaMapa.uv_do_mundo(-50.0, 190.0).y < 0.5 \
 		and is_equal_approx(imagem.get_width() / metros[0], imagem.get_height() / metros[1])
@@ -224,7 +224,7 @@ func test_destino_segue_a_missao() -> bool:
 	# Toda missão sabe para onde mandar.
 	var todas := true
 	for m: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://dados/missoes.json")):
-		todas = todas and TelaMapa.DADOS.regiao_atual.missoes.has(m.id)
+		todas = todas and TelaMapa.DADOS.mapas.firstia.missoes.has(m.id)
 	return coelhos.nome == "Praga de coelhos" and entregar.nome == Conversa.TEXTOS.mapa.entregar and nenhum.is_empty() and todas
 
 

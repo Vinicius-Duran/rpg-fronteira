@@ -260,7 +260,7 @@ func _entrar() -> void:
 	passo.tween_property(_escuro, "modulate:a", 1.0, 0.35)
 	passo.tween_callback(func() -> void:
 		Jogo.tela_aberta = false
-		get_tree().change_scene_to_file("res://mundo/mundo.tscn"))
+		get_tree().change_scene_to_file(Regiao.cena_da_partida()))
 
 
 func _input(evento: InputEvent) -> void:

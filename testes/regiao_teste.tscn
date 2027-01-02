@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://mundo/regiao_base.tscn" id="1"]
+[ext_resource type="Script" path="res://testes/regiao_teste.gd" id="2"]
+[ext_resource type="PackedScene" path="res://mundo/passagem.tscn" id="3"]
+[ext_resource type="Script" path="res://mundo/grupo.gd" id="4"]
+
+[node name="RegiaoTeste" instance=ExtResource("1")]
+script = ExtResource("2")
+id = "teste"
+cidades = Array[String](["vila_teste"])
+musicas = {
+"vila_teste": "cidade"
+}
+
+[node name="Volta" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+destino = "firstia"
+chegada = "da_teste"
+
+[node name="Bando" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 60)
+script = ExtResource("4")
+ids = Array[String](["goblin", "bruto"])
+nome_grupo = "bando_teste"
+
+[node name="Chegadas" type="Node3D" parent="."]
+
+[node name="entrada" type="Marker3D" parent="Chegadas"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 12)
+
+[node name="pousada_vila_teste" type="Marker3D" parent="Chegadas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 130)
