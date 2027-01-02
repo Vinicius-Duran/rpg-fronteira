@@ -126,7 +126,7 @@ func _palco() -> SubViewport:
 	var camera := Camera3D.new()
 	camera.fov = 24.0
 	palco.add_child(camera)
-	var longe := maxf(AparenciaHeroi.altura(_partida.personagem), 1.0) # o meio-gigante precisa caber
+	var longe := AparenciaHeroi.afastar(_heroi, 1.95) # o meio-gigante precisa caber, e a galhada também
 	camera.look_at_from_position(Vector3(0.0, 1.2, 4.9) * longe, Vector3(0.0, 0.72, 0.0) * longe)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-35.0, 30.0, 0.0)

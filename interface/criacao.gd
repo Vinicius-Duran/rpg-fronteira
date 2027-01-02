@@ -15,6 +15,7 @@ const ABAS := {
 	"cabelo": ["penteado", "cabelo", "barba", "mascara", "pintura", "pintura_cor", "cicatriz"],
 	"roupa": ["traje", "cima", "baixo", "calcado", "maos", "extra", "cor_cima", "cor_baixo", "cor_calcado", "cor_detalhe"],
 }
+const LEVES := ["altura", "largura", "queixo", "abertura", "inclinacao"] # não trocam malha: seguem o arrasto
 const PRESAS := ["traje_homem.glb", "traje_mulher.glb", "rostos.glb", "tracos.glb"]
 const LARGURA_ESQUERDA := 620.0
 const LARGURA_FICHA := 520.0
@@ -25,12 +26,12 @@ const GIRO_DO_ROSTO := 192.0
 const GIRO_DA_LISTA := 255.0 # a arma aponta para a câmera: de lado, a lista larga a cobriria
 const GIRO_POR_SEGUNDO := 170.0
 const ALTURA_DO_MODELO := 1.74 # metros, do chão ao alto da testa
-# Câmera do palco: posição e abertura.
-const CORPO := [Vector3(-0.19, 0.8, 4.9), 28.0]
-const AO_LADO := [Vector3(-0.42, 0.8, 4.9), 28.0] # no meio do vão entre a lista larga e a ficha
-const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0] # à vontade ele fica mais alto, e a galhada precisa caber
-const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0]
-const INTEIRO := [Vector3(-0.2, 1.03, 4.9), 33.0] # não acompanha a altura: o anão fica baixo na tela
+# Câmera do palco: posição, abertura e até que altura um herói cabe sem encostar nos passos do alto.
+const CORPO := [Vector3(-0.19, 0.8, 4.9), 28.0, 1.93]
+const AO_LADO := [Vector3(-0.42, 0.8, 4.9), 28.0, 1.93] # no meio do vão entre a lista larga e a ficha
+const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0, 1.97] # à vontade ele fica mais alto, e a galhada precisa caber
+const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0, 1.82]
+const INTEIRO := [Vector3(-0.2, 1.03, 4.9), 33.0, 2.17] # não acompanha a altura: o anão fica baixo na tela
 const SHADER_DISCO := "shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec4 cor : source_color;
@@ -66,6 +67,7 @@ var _camera: Camera3D
 var _giro: float = GIRO_INICIAL
 var _arma_montada: String = ""
 var _tween_camera: Tween
+var _plano: Array = CORPO
 var _trilha: HBoxContainer
 var _conteudo: VBoxContainer
 var _ficha: PanelContainer
@@ -166,6 +168,10 @@ func _ready() -> void:
 	_montar_ficha()
 	_cor = PanelContainer.new()
 	add_child(_cor)
+	get_viewport().gui_focus_changed.connect(func(quem: Control) -> void:
+		if quem != _linha_da_cor and not _cor.is_ancestor_of(quem): # aberto, D cairia nele de qualquer linha
+			_cor.hide()
+			_linha_da_cor = null)
 	_cor.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_cor.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_cor.offset_left = -MARGEM
@@ -217,11 +223,11 @@ func _process(delta: float) -> void:
 
 
 func _enquadrar(plano: Array) -> void:
+	_plano = plano
 	if _tween_camera:
 		_tween_camera.kill()
-	var alvo: Vector3 = plano[0]
-	if plano != INTEIRO:
-		alvo *= AparenciaHeroi.altura(_vista)
+	var longe := 1.0 if plano == INTEIRO else AparenciaHeroi.altura(_vista)
+	var alvo: Vector3 = plano[0] * AparenciaHeroi.afastar(_heroi, plano[2], longe)
 	_tween_camera = create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUINT)
 	_tween_camera.tween_property(_camera, "position", alvo, 0.5)
 	_tween_camera.tween_property(_camera, "fov", plano[1], 0.5)
@@ -453,6 +459,7 @@ func _mostrar(p: Dictionary) -> void:
 	else:
 		AparenciaHeroi.vestir(_heroi, _vista)
 	_atualizar_ficha()
+	_enquadrar(_plano)
 
 
 ## Mostra como ficaria, sem escolher.
@@ -461,6 +468,10 @@ func _prever(mudanca: Dictionary) -> void:
 
 
 func _com(mudanca: Dictionary) -> Dictionary:
+	# Contadas na hora, e não ao montar a lista: o corpo e a cara podem ter mudado depois. A raça já
+	# escolhida não repõe as medidas, que o jogador pode ter mexido.
+	if mudanca.get("raca", personagem.raca) != personagem.raca:
+		mudanca = _medidas_da_raca(mudanca.raca)
 	var p := personagem.duplicate(true)
 	p.merge(mudanca, true)
 	if not p.arma in Personagem.armas(p):
@@ -527,8 +538,7 @@ func _passo_raca() -> void:
 		grade.add_theme_constant_override(eixo, 8)
 	_conteudo.add_child(grade)
 	for r: String in _dados.racas:
-		# A raça já escolhida não repõe as medidas: o jogador pode ter mexido nelas.
-		_cartao(grade, _dados.racas[r].nome, _dados.racas[r].forte, {"raca": r} if r == personagem.raca else _medidas_da_raca(r), _escolher_raca)
+		_cartao(grade, _dados.racas[r].nome, _dados.racas[r].forte, {"raca": r}, _escolher_raca)
 	var opcoes: Dictionary = _dados.aparencia
 	_seletor("corpo", opcoes.corpo.keys(), opcoes.corpo.values())
 	_barra("altura", func(v: float) -> String: return _textos.metros % ("%.2f" % (v * ALTURA_DO_MODELO)).replace(".", ","))
@@ -720,7 +730,12 @@ func _ligar(s: Seletor, chave: String) -> Seletor:
 		personagem.aparencia[chave] = valor
 		if chave == "corpo":
 			_trocar_corpo(valor)
-		_mostrar(personagem)
+		if is_same(_vista, personagem) and (chave in AparenciaHeroi.CORES or chave in LEVES):
+			AparenciaHeroi.recolorir(_heroi, personagem)
+			if chave == "altura":
+				_enquadrar(_plano)
+		else:
+			_mostrar(personagem)
 		if s.has_focus():
 			_mostrar_cor(s, true))
 	return s

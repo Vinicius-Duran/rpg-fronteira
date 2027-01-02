@@ -21,6 +21,7 @@ var _tempo: float = 0.0
 var _voltar: Callable = Callable()
 var _margem := MarginContainer.new()
 var _heroi: Node3D
+var _longe: float = 1.0 # quanto a câmera recua para o herói caber
 var _criacao: Criacao
 
 
@@ -66,6 +67,7 @@ func _montar_fundo() -> void:
 	jogador.global_position = POSICAO_HEROI + Vector3.UP * Mundo.altura_em(POSICAO_HEROI.x, POSICAO_HEROI.z)
 	jogador.get_node("Heroi").basis = Basis.looking_at(Vector3.BACK, Vector3.UP)
 	jogador.remove_from_group("jogador") # nenhum monstro o enxerga
+	_longe = AparenciaHeroi.afastar(jogador.get_node("Heroi"), 2.0)
 	add_child(_camera)
 	_camera.fov = 48.0
 	_camera.make_current()
@@ -76,8 +78,8 @@ func _process(delta: float) -> void:
 	if not _camera.is_inside_tree():
 		return
 	_tempo += delta
-	var olho := POSICAO_HEROI + Vector3(1.5 + sin(_tempo * 0.13) * 0.25, 1.35 + sin(_tempo * 0.19) * 0.06, -3.4)
-	_camera.look_at_from_position(olho, POSICAO_HEROI + Vector3(1.25, 1.55, 6.0))
+	var olho := Vector3(1.5 + sin(_tempo * 0.13) * 0.25, 1.35 + sin(_tempo * 0.19) * 0.06, -3.4)
+	_camera.look_at_from_position(POSICAO_HEROI + olho * _longe, POSICAO_HEROI + Vector3(1.25, 1.55, 6.0) * _longe)
 
 
 # --- Páginas ---
