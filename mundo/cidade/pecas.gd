@@ -32,6 +32,9 @@ const SEM_SOMBRA := ["Window_", "Shutters", "DoorFrame", "Door_", "Corner_", "Vi
 ## Camada de quem só existe na rua: as luzes das salas, que não param na parede, não a alcançam.
 const NUMERO_DA_RUA := 18
 const CAMADA_RUA := 1 << (NUMERO_DA_RUA - 1)
+## Fachada que faz sombra (sacada, cobertura de janela): a luz das salas também não a alcança, mas ela nunca sai do
+## desenho, porque a câmera que deixa de ver uma camada perde também a sombra do sol que ela joga no piso.
+const CAMADA_FACHADA := 1 << 19
 ## Peças de fachada que não se veem de dentro. Parede, porta e telhado têm os dois lados e ficam na camada comum.
 const FACHADA := ["Shutters", "Prop_Support", "Vine", "Balcony", "Stairs_Exterior", "Window_Roof", "BottomCover", "Chimney"]
 
@@ -67,6 +70,8 @@ func montar(pai: Node3D, alcance := 0.0, sombra := true, da_rua: Array = [], fun
 		var lote: Dictionary = _lotes[chave]
 		var projeta: bool = sombra and not SEM_SOMBRA.any(func(nome: String) -> bool: return lote["peca"].contains(nome))
 		var camada: int = CAMADA_RUA if da_rua.any(func(nome: String) -> bool: return lote["peca"].contains(nome)) else 1
+		if camada == CAMADA_RUA and projeta and da_rua == FACHADA:
+			camada = CAMADA_FACHADA
 		for par in malhas(lote["peca"], lote["cores"]):
 			var lugares: Array = lote["onde"].map(func(onde: Transform3D) -> Transform3D: return onde * par[1])
 			for malha: Mesh in _fundir(par[0], lugares, projeta, camada, fundidas) if fundir else [par[0]]:

@@ -103,9 +103,15 @@ func test_rua_some_so_de_dentro_da_casa_fechada() -> bool:
 		jogador.teletransportar(casa * ponto)
 		await _arvore().create_timer(1.0).timeout
 		vistas.append(jogador._camera.get_cull_mask_value(Pecas.NUMERO_DA_RUA))
+	# O Armazém tem treliça sem vidro na frente: por ela se vê a rua.
+	jogador.teletransportar(Construtor.lugar(_predios().filter(func(f: Dictionary) -> bool: return f["nome"] == "Armazem")[0]) * Vector3(0.0, 0.1, 0.0))
+	await _arvore().create_timer(1.0).timeout
+	vistas.append(jogador._camera.get_cull_mask_value(Pecas.NUMERO_DA_RUA))
+	# A sacada faz sombra no piso de dentro: fica numa camada que a câmera nunca deixa de ver.
+	var fachadas: int = cena["mundo"].get_node("Firstia").find_children("*", "GeometryInstance3D", false, false).filter(func(no: GeometryInstance3D) -> bool: return no.layers == Pecas.CAMADA_FACHADA).size()
 	await _destruir(cena["mundo"])
-	if vistas != [false, true, true, true]:
-		print("    rua desenhada no salão, no telhado, à porta aberta e fora: ", vistas)
+	if vistas != [false, true, true, true, true] or fachadas == 0:
+		print("    rua desenhada no salão, no telhado, à porta aberta, fora e no armazém: ", vistas, "; peças de fachada com sombra: ", fachadas)
 		return false
 	return true
 

@@ -95,7 +95,7 @@ func _mostrar_interiores(delta: float) -> void:
 		for porta: Porta in casa["portas"]:
 			aberta = aberta or porta.aberta
 		var perto := dentro or aberta
-		if dentro and not aberta and onde.y < casa["teto"] and camera: # acima do teto ele está no telhado
+		if dentro and not aberta and not casa["vazada"] and onde.y < casa["teto"] and camera: # acima do teto ele está no telhado
 			var olho: Vector3 = casa["volta"] * camera.global_position
 			fechado = absf(olho.x) < casa["meia"].x and absf(olho.z) < casa["meia"].y
 		var brilho := move_toward(casa["brilho"], float(perto), delta / ACENDER)
@@ -111,7 +111,7 @@ func _mostrar_interiores(delta: float) -> void:
 			for morador: Node3D in get_tree().get_nodes_in_group("dentro_" + casa["nome"]):
 				morador.visible = perto
 				morador.process_mode = Node.PROCESS_MODE_INHERIT if perto else Node.PROCESS_MODE_DISABLED
-	# De dentro de casa fechada nada da rua se vê. No vazio de Gojo a câmera já tem máscara própria.
+	# De dentro de casa fechada, com vidro opaco, nada da rua se vê. No vazio de Gojo a câmera já tem máscara própria.
 	if camera and camera.cull_mask != VazioIlimitado.CAMADA:
 		camera.set_cull_mask_value(Pecas.NUMERO_DA_RUA, not fechado)
 
@@ -316,10 +316,11 @@ func _mobiliar(ficha: Dictionary, base: Transform3D, pecas: Pecas, vitrine: bool
 		var luzes := interior.find_children("*", "OmniLight3D", true, false)
 		for luz: OmniLight3D in luzes:
 			luz.light_energy = 0.0
-			luz.light_cull_mask &= ~Pecas.CAMADA_RUA
+			luz.light_cull_mask &= ~(Pecas.CAMADA_RUA | Pecas.CAMADA_FACHADA)
 			luz.set_meta("brilho", 0.0)
 		_casas.append({"nome": nome, "no": interior, "volta": base.affine_inverse(), "meia": Vector2(ficha["larg"], ficha["comp"]) / 2.0,
-			"teto": Construtor.andares_abertos(ficha) * Construtor.ANDAR, "luzes": luzes, "brilho": 0.0, "aceso": true})
+			"teto": Construtor.andares_abertos(ficha) * Construtor.ANDAR, "luzes": luzes, "brilho": 0.0, "aceso": true,
+			"vazada": str(ficha.get("frente", [])).contains("g")}) # "g" é treliça sem vidro: por ela se vê a rua
 	_alvo = self
 	_corpo = $Objetos
 	_baixos = null
