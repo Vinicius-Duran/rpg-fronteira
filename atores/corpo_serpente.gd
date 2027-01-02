@@ -24,6 +24,8 @@ var _fase := randf() * TAU
 var _tempo := 0.0
 var _andando := 0.0
 var _raio := PhysicsRayQueryParameters3D.new()
+var _volta := PhysicsShapeQueryParameters3D.new()
+var _livre := false # nenhum obstáculo em volta do corpo inteiro neste quadro
 
 
 func _preparar(esqueleto: Skeleton3D) -> void:
@@ -98,11 +100,33 @@ func _montar_raio() -> void:
 		ignorados.append(personagem.get_rid())
 	_raio.collision_mask = 1
 	_raio.exclude = ignorados
+	_livre = _sem_obstaculo(ignorados)
+
+
+## Uma consulta só para o corpo todo: em campo aberto, que é quase sempre, poupa dezenas de raios por quadro.
+func _sem_obstaculo(ignorados: Array[RID]) -> bool:
+	var caixa := AABB(_nos[0], Vector3.ZERO)
+	for no in _nos:
+		caixa = caixa.expand(no)
+	caixa = caixa.grow(ANEL * 3.0 + FOLGA) # a onda abre o corpo para os lados
+	if _volta.shape == null:
+		_volta.shape = BoxShape3D.new()
+	(_volta.shape as BoxShape3D).size = caixa.size
+	_volta.transform = Transform3D(Basis(), caixa.get_center())
+	_volta.collision_mask = 1
+	_volta.exclude = ignorados
+	var achados := get_skeleton().get_world_3d().direct_space_state.intersect_shape(_volta, 8)
+	return achados.size() < 8 and achados.all(func(a: Dictionary) -> bool: return _chao(a["collider"]))
+
+
+## O chão da arena, da cidade e cada pedaço do terreno têm este nome, no corpo ou em quem o segura.
+func _chao(corpo: Node) -> bool:
+	return corpo.name.begins_with("Chao") or corpo.get_parent().name.begins_with("Chao")
 
 
 ## O rumo mais perto do pedido em que o anel cabe sem entrar na parede.
 func _desviar(de: Vector3, rumo: float, anel: float) -> float:
-	if _cabe(de, rumo, anel):
+	if _livre or _cabe(de, rumo, anel):
 		return rumo
 	for desvio in DESVIOS:
 		if _cabe(de, rumo + desvio, anel):
