@@ -12,6 +12,8 @@ extends RefCounted
 ## chamine, lucarnas, trepadeira, aberto (tem interior), alto (o salão vai até o telhado; sem ele o
 ## térreo tem forro e os outros andares são maciços), vitrine (vidro transparente: da rua se vê o
 ## interior), piso, anexos (outras fichas, em coordenadas do prédio) e as cores telha, reboco e madeira.
+## y é a altura do chão. O material "tora" é a parede de toras de Secondil (ver toras.gd), na cor `tora`;
+## com telhado "tabuinha", o telhado e as empenas também são de madeira.
 
 const MODULO := 2.0
 const ANDAR := 3.0
@@ -71,7 +73,7 @@ func erguer(ficha: Dictionary, pai := Transform3D.IDENTITY) -> StaticBody3D:
 
 
 static func lugar(ficha: Dictionary) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, deg_to_rad(ficha.get("giro", 0.0))), Vector3(ficha["x"], 0.0, ficha["z"]))
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(ficha.get("giro", 0.0))), Vector3(ficha["x"], ficha.get("y", 0.0), ficha["z"]))
 
 
 ## Largura e comprimento do andar: os de cima podem avançar sobre a rua.
@@ -94,7 +96,7 @@ static func andares_abertos(ficha: Dictionary) -> int:
 static func altura(ficha: Dictionary) -> float:
 	var topo: float = ficha.get("base", 0.0) + ficha["andares"] * ANDAR
 	match ficha.get("telhado", "telha"):
-		"telha":
+		"telha", "tabuinha":
 			topo += medidas(ficha, ficha["andares"] - 1).x / 2.0 * INCLINACAO * ficha.get("achatar", 1.0)
 		"torre":
 			topo += 5.0
@@ -106,6 +108,7 @@ static func altura(ficha: Dictionary) -> float:
 func _cores(ficha: Dictionary, andar := 0) -> Dictionary:
 	var cores := {"madeira": ficha.get("madeira", "a08a7a"), "telha": ficha.get("telha", "a8452c")}
 	cores["reboco"] = ficha.get("reboco", "e8dcc4")
+	cores["tora"] = _cor_da_tora(ficha)
 	if not ficha.get("vitrine", false):
 		cores["vidro"] = "aceso"
 	if andar > 0:
@@ -170,6 +173,9 @@ func _vao(letra: String, material: String, andar: int, onde: Transform3D, cores:
 	if letra == "a":
 		_pecas.por("vila/Wall_Arch", onde, cores)
 		return
+	if material == "tora":
+		_vao_de_tora(letra, andar, onde, cores, ficha)
+		return
 	var pedra := material == "pedra"
 	var tipo := "vila/Wall_UnevenBrick_" if pedra else "vila/Wall_Plaster_"
 	match letra:
@@ -202,6 +208,25 @@ func _vao(letra: String, material: String, andar: int, onde: Transform3D, cores:
 			_pecas.por(tipo + ("Straight" if pedra or andar > 0 else "Straight_Base"), onde, cores)
 
 
+func _vao_de_tora(letra: String, andar: int, onde: Transform3D, cores: Dictionary, ficha: Dictionary) -> void:
+	var tipo: String = {"p": "porta", "j": "janela", "f": "fresta"}.get(letra, "parede")
+	_pecas.por("tora/%s_%s" % [tipo, _cor_da_tora(ficha)], onde)
+	match tipo:
+		"porta":
+			_pecas.por("vila/DoorFrame_Flat_WoodDark", onde, cores)
+			_porta(ficha, onde, "Flat", andar, cores)
+		"janela":
+			_pecas.por("vila/Window_Wide_Flat1", onde, cores)
+			if _sorte.randf() < 0.7:
+				_pecas.por("vila/WindowShutters_Wide_Flat_Open", onde, cores)
+		"fresta":
+			_pecas.por("vila/Window_Thin_Flat1", onde, cores)
+
+
+static func _cor_da_tora(ficha: Dictionary) -> String:
+	return ficha.get("tora", "8a6844")
+
+
 func _porta(ficha: Dictionary, onde: Transform3D, forma: String, andar: int, cores: Dictionary) -> void:
 	var peca := "vila/Door_%s_%s" % [[1, 2, 4, 8][_sorte.randi() % 4] if not ficha.get("vitrine", false) else 4, forma]
 	var dobradica := onde * Transform3D(Basis.IDENTITY, Vector3(-0.51, 0.0, -0.1))
@@ -216,7 +241,9 @@ func _porta(ficha: Dictionary, onde: Transform3D, forma: String, andar: int, cor
 
 
 func _quina(material: String, onde: Transform3D, cores: Dictionary) -> void:
-	if material == "pedra":
+	if material == "tora":
+		_pecas.por("tora/quina_" + cores["tora"], onde)
+	elif material == "pedra":
 		# A peça de pedra vem para a quina (+X, -Z); esta é a (+X, +Z).
 		_pecas.por("vila/Corner_Exterior_Brick", onde * Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3.ZERO), cores)
 	else:
@@ -263,6 +290,13 @@ func _telhado(ficha: Dictionary, topo: Transform3D) -> void:
 			_caixa_solida(topo * Transform3D(Basis.IDENTITY, Vector3(0.0, 2.0, 0.0)), Vector3(planta.x * 0.6, 4.0, planta.y * 0.6))
 		"plano":
 			_ameias(topo, planta, cores)
+		"tabuinha":
+			var altura := roundi(ficha.get("achatar", 1.0) * 100.0)
+			_pecas.por("tora/telhado_%dx%d_%d_%s" % [planta.x, planta.y, altura, cores["telha"]], topo)
+			for lado in 2:
+				_pecas.por("tora/oitao_%d_%d_%s" % [planta.x, altura, cores["tora"]], topo * Transform3D(Basis(Vector3.UP, lado * PI), Vector3.ZERO)
+					* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, planta.y / 2.0)))
+			_colisao_telhado(ficha, topo, planta, INCLINACAO * altura / 100.0)
 		_:
 			var achatar: float = ficha.get("achatar", 1.0)
 			var escala := Transform3D(Basis.from_scale(Vector3(1.0, achatar, 1.0)), Vector3.ZERO)

@@ -43,6 +43,16 @@ const PLANTAS := {
 	"Grass": {"cores": VERDE_CAPIM, "altura": 1.3, "vento": 0.10, "some": 46.0, "sombra": false},
 }
 
+## Outras cores para a mesma espécie: "CommonTree_1@ouro" é a CommonTree_1 com folhas douradas.
+## "casca" troca também a casca do tronco.
+const TONS := {
+	"sol": {"cores": [Color(0.24, 0.42, 0.10), Color(0.66, 0.82, 0.26), Color(0.86, 0.84, 0.34)]},
+	"ouro": {"cores": [Color(0.52, 0.34, 0.08), Color(0.98, 0.78, 0.26), Color(1.0, 0.62, 0.24)], "casca": "res://mundo/regioes/alvorada/casca_betula.png"},
+	"betula": {"cores": [Color(0.30, 0.46, 0.12), Color(0.74, 0.86, 0.34), Color(0.95, 0.84, 0.36)], "casca": "res://mundo/regioes/alvorada/casca_betula.png"},
+	"aurora": {"cores": [Color(0.60, 0.24, 0.20), Color(1.0, 0.62, 0.46), Color(1.0, 0.78, 0.50)], "casca": "res://mundo/regioes/alvorada/casca_betula.png"},
+	"sombra": {"cores": [Color(0.04, 0.12, 0.13), Color(0.12, 0.30, 0.26), Color(0.20, 0.30, 0.36)]},
+}
+
 # Erro que o importador declara para cada redução, em unidades do modelo: a escala da planta (até 2,4 nas
 # árvores e 4,2 nas pedras) o multiplica. Acima de 0,1 a redução sai da casca e a mancha de sombra.
 const ERRO_DO_TRONCO_NA_SOMBRA := 0.07
@@ -90,6 +100,8 @@ func _criar_regiao(nome: String, camada: int) -> void:
 # --- Plantas ---
 
 static func _ficha(especie: String) -> Dictionary:
+	if "@" in especie:
+		return _ficha(especie.get_slice("@", 0)).merged(TONS[especie.get_slice("@", 1)], true)
 	if PLANTAS.has(especie):
 		return PLANTAS[especie]
 	for familia: String in PLANTAS:
@@ -102,13 +114,18 @@ static func _malha_vestida(especie: String) -> Mesh:
 	if _malhas.has(especie):
 		return _malhas[especie]
 	var ficha := _ficha(especie)
-	var modelo: Node = load("res://modelos/natureza/%s.gltf" % especie).instantiate()
+	var modelo: Node = load("res://modelos/natureza/%s.gltf" % especie.get_slice("@", 0)).instantiate()
 	var malha: Mesh = Mundo.primeira_malha(modelo)[0].duplicate()
 	modelo.free()
 	for i in malha.get_surface_count():
 		var original := malha.surface_get_material(i) as BaseMaterial3D
 		var nome := original.resource_name
 		if nome.begins_with("Bark") or nome.begins_with("Rock") or nome.begins_with("Mush"):
+			if ficha.has("casca") and nome.begins_with("Bark"):
+				var casca := original.duplicate() as BaseMaterial3D
+				casca.albedo_texture = load(ficha["casca"])
+				casca.normal_enabled = false
+				malha.surface_set_material(i, casca)
 			continue
 		var cores: Array = ficha["cores"]
 		var material := ShaderMaterial.new()

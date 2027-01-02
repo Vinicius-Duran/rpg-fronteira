@@ -115,7 +115,9 @@ static func _carregar(peca: String) -> void:
 		return
 	var lista := []
 	var forma := _forma_simples(peca.get_slice("/", 0))
-	if forma:
+	if peca.begins_with("tora/"):
+		lista.append([Toras.malha(peca.get_file()), Transform3D.IDENTITY])
+	elif forma:
 		if forma is PrimitiveMesh:
 			forma.material = material_de_caixa(peca.get_file())
 		else:

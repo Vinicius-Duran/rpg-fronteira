@@ -84,13 +84,13 @@ func _cor(k: int, p: Vector2) -> Color:
 	return Color(minf(_relevo.d_caminho[k], batido) / 16.0, _relevo.d_agua[k] / 16.0, mata, 0.5 + clampf(lavoura, -16, 16) / 32.0).clamp()
 
 
-func _terreno() -> void:
+## `colide(k, p)` diz se o ponto da grade fica ao alcance de quem anda; só esses pedaços ganham corpo.
+func _terreno(cidade := Relevo.CIDADE.grow(0.01), colide := func(k: int, p: Vector2) -> bool: return _relevo.d_limite[k] < 16.0 and p.y > 30.0) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = load(DESTINO + "terreno.gdshader")
 	for nome in ["grama", "terra", "mata", "rocha", "ruido"]:
 		material.set_shader_parameter(nome, load(DESTINO + nome + ".png"))
 	var alturas := _relevo.alturas
-	var cidade := Relevo.CIDADE.grow(0.01)
 	var colunas := Mundo.COLUNAS_TERRENO
 	for pz in (Mundo.LINHAS_TERRENO - 1) / LADO_PEDACO.y:
 		for px in (colunas - 1) / LADO_PEDACO.x:
@@ -108,7 +108,7 @@ func _terreno() -> void:
 					s.set_normal(Vector3(-dx, 2.0 * Mundo.PASSO_TERRENO, -dz).normalized())
 					s.set_color(_cor(k, p))
 					s.add_vertex(Vector3(p.x, alturas[k], p.y))
-					perto = perto or (_relevo.d_limite[k] < 16.0 and p.y > 30.0)
+					perto = perto or colide.call(k, p)
 			var quantos := 0
 			for j in LADO_PEDACO.y:
 				for i in LADO_PEDACO.x:
@@ -380,6 +380,10 @@ func _vegetacao() -> void:
 	_pomar()
 	_lavouras()
 	_troncos_caidos()
+	_gravar_lotes()
+
+
+func _gravar_lotes() -> void:
 	var pasta := Node3D.new()
 	pasta.name = "Vegetacao"
 	_raiz.add_child(pasta)
@@ -580,8 +584,7 @@ func _apoiar_no_chao(malha: NavigationMesh) -> void:
 	malha.set_vertices(vertices)
 
 
-func _navegacao() -> void:
-	var fonte := NavigationMeshSourceGeometryData3D.new()
+func _modelo_de_navegacao() -> NavigationMesh:
 	var modelo := NavigationMesh.new()
 	modelo.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	modelo.geometry_collision_mask = 1
@@ -593,6 +596,12 @@ func _navegacao() -> void:
 	# Cada busca de rota custa em proporção aos polígonos: fora ilha de até 6 m (24 células de 0,25 m),
 	# topo de pedra aonde ninguém chega andando.
 	modelo.region_min_size = 24.0
+	return modelo
+
+
+func _navegacao() -> void:
+	var fonte := NavigationMeshSourceGeometryData3D.new()
+	var modelo := _modelo_de_navegacao()
 	# A carroça não é do cenário gravado, mas barra o caminho: entra só para a malha dar a volta nela.
 	var floresta: Node = load("res://mundo/floresta.tscn").instantiate()
 	var carroca: Node3D = floresta.get_node("Carroca")

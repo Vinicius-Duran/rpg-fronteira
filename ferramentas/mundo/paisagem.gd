@@ -257,18 +257,18 @@ func _espantalho(onde: Vector2) -> Node3D:
 	return o.fechar("Espantalho", 110.0)
 
 
-func _ponte() -> Node3D:
-	var o := Obra.new(Vector3(-3, 0, 129), 0.0)
-	var meio := 7.0
+## `fundo`: até onde descem os pés do meio, a partir do piso.
+func _ponte(onde := Vector2(-3, 129), meio := 7.0, fundo := 1.2) -> Node3D:
+	var o := Obra.new(Vector3(onde.x, 0, onde.y), 0.0)
 	var arco := func(z: float) -> float: return 0.12 + 0.75 * (1.0 - pow(z / meio, 2.0))
-	var ponta_a := chao(-3, 129 - meio).y
-	var ponta_b := chao(-3, 129 + meio).y
+	var ponta_a := chao(onde.x, onde.y - meio).y
+	var ponta_b := chao(onde.x, onde.y + meio).y
 	var piso := func(z: float) -> float: return arco.call(z) + lerpf(ponta_a, ponta_b, (z + meio) / (meio * 2.0))
-	var n := 36
+	var n := roundi(meio * 36.0 / 7.0)
 	for i in n:
 		var z := -meio + (i + 0.5) * meio * 2.0 / n
 		o.caixa(Obra.t(_rng.randf_range(-0.05, 0.05), piso.call(z), z, _rng.randf_range(-1.2, 1.2)), Vector3(3.7, 0.12, meio * 2.0 / n - 0.03), "madeira_clara")
-	var trechos := 7
+	var trechos := roundi(meio)
 	for i in trechos:
 		var za := -meio + i * meio * 2.0 / trechos
 		var zb := za + meio * 2.0 / trechos
@@ -277,7 +277,7 @@ func _ponte() -> Node3D:
 		var giro := Basis(Vector3.RIGHT, -atan2(b.y - a.y, zb - za))
 		o.solido(Transform3D(giro, (a + b) / 2.0 - Vector3.UP * 0.2), Vector3(3.7, 0.4, a.distance_to(b) + 0.06))
 		for s in [-1.75, 1.75]:
-			o.vara(Vector3(s, a.y - 1.2 if i > 1 and i < 6 else a.y - 0.4, za), Vector3(s, a.y + 1.05, za), 0.11, 0.09, "madeira_escura")
+			o.vara(Vector3(s, a.y - fundo if i > 1 and i < trechos - 1 else a.y - 0.4, za), Vector3(s, a.y + 1.05, za), 0.11, 0.09, "madeira_escura")
 			for h in [0.55, 0.98]:
 				o.vara(a + Vector3(s, h, 0), b + Vector3(s, h, 0), 0.06, 0.06, "madeira")
 			o.vara(a + Vector3(s * 0.8, -0.3, 0), b + Vector3(s * 0.8, -0.3, 0), 0.16, 0.16, "madeira_escura")
@@ -287,7 +287,7 @@ func _ponte() -> Node3D:
 	# Rampa de tábuas em cada ponta: sem ela a cabeceira é um degrau que prende quem chega andando.
 	for s: float in [-1.0, 1.0]:
 		var alto := Vector3(0, piso.call(s * meio) + 0.06, s * meio)
-		var baixo := Vector3(0, chao(-3, 129 + s * (meio + 1.6)).y - 0.06, s * (meio + 1.6))
+		var baixo := Vector3(0, chao(onde.x, onde.y + s * (meio + 1.6)).y - 0.06, s * (meio + 1.6))
 		var ao_longo: Vector3 = (baixo - alto).normalized() * s
 		var rampa := Transform3D(Basis(Vector3.RIGHT, Vector3.RIGHT.cross(-ao_longo), ao_longo), (alto + baixo) / 2.0)
 		o.caixa(rampa * Obra.t(0, -0.1, 0), Vector3(3.5, 0.2, alto.distance_to(baixo) + 0.05), "madeira_clara", true)
