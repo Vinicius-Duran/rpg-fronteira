@@ -28,6 +28,12 @@ func _ready() -> void:
 	if _jogador:
 		_jogador.caiu.connect(_ao_cair)
 		_jogador.pocao_usada.connect(luta.pocao_usada)
+	if Jogo.partida and Jogo.partida.encerrados.has(_rei.id): # vencido antes de o herói sair da região
+		estado = "vencido"
+		_rei.estado = "morto"
+		_rei.hide()
+		_rei._colisao.disabled = true
+		_rei.set_physics_process(false)
 
 func _physics_process(delta: float) -> void:
 	if _jogador == null:
@@ -44,6 +50,7 @@ func _physics_process(delta: float) -> void:
 		"vencido":
 			if dormiu:
 				estado = "esperando"
+				_rei.show()
 				_rei.recomecar()
 
 ## Flecha no trono. Começa a luta só de mais perto do que a distância em que ela se perde, com folga.
@@ -131,6 +138,7 @@ func _dispensar_reforcos() -> void:
 
 func _ao_vencer(_monstro: Monstro) -> void:
 	estado = "vencido"
+	Jogo.partida.encerrados[_rei.id] = true
 	Som.musica_de_luta("")
 	_dispensar_reforcos()
 	_chamar_hud("esconder_chefe")

@@ -431,6 +431,11 @@ func teletransportar(ponto: Vector3) -> void:
 	reset_physics_interpolation()
 	_camera_salta_ate = Engine.get_process_frames() + 2 # a posição interpolada só vale depois do próximo quadro
 
+## De frente para a direção, com a câmera atrás.
+func virar_para(direcao: Vector3) -> void:
+	_visual.basis = Basis.looking_at(direcao.slide(Vector3.UP))
+	_pivot.rotation.y = _visual.rotation.y
+
 ## Encurralado, o braço da câmera encolhe e ela entra no corpo: o herói sai da frente para se ver a luta.
 ## Conversa e cena de chefe têm câmera própria, e nelas ele aparece sempre.
 func _sumir_perto_da_camera(delta: float) -> void:

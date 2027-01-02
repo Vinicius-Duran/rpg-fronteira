@@ -47,9 +47,8 @@ const SATURACAO_ESCURA := 0.85
 const NEBLINA_ABERTA := Vector2(60.0, 460.0) # início e fim, em metros
 const NEBLINA_MATA := Vector2(8.0, 95.0)
 const FOLGA_DA_NEBLINA := 1.2
-const COR_MATA_DIA := Color(0.20, 0.33, 0.32)
-const COR_MATA_NOITE := Color(0.05, 0.09, 0.17)
 
+@onready var _regiao: Regiao = get_parent()
 @onready var _sol: DirectionalLight3D = $Sol
 @onready var _ambiente: WorldEnvironment = $Ambiente
 @onready var _vagalumes: GPUParticles3D = $Vagalumes
@@ -119,11 +118,6 @@ func _fator_noite(segundos: float) -> float:
 	return anoitece * (1.0 - smoothstep(Relogio.DURACAO_DIA - TRANSICAO, Relogio.DURACAO_DIA, segundos))
 
 
-## Quanto o ponto está fechado pela mata: 0 nos campos, 1 no fundo, meio-termo na clareira.
-static func profundidade(z: float) -> float:
-	return smoothstep(165.0, 215.0, z) * 0.45 + smoothstep(240.0, 310.0, z) * 0.55 - smoothstep(392.0, 412.0, z) * 0.35
-
-
 func _paleta(segundos: float) -> Dictionary:
 	var i := 0
 	while i < AGENDA.size() - 2 and segundos >= AGENDA[i + 1][0]:
@@ -153,7 +147,7 @@ func _atualizar(segundos: float) -> void:
 		RenderingServer.global_shader_parameter_set("perda_de_cor", escuridao)
 	var camera := get_viewport().get_camera_3d()
 	if camera:
-		_mata = profundidade(camera.global_position.z)
+		_mata = _regiao.profundidade(camera.global_position)
 		_vagalumes.global_position = camera.global_position
 		_folhas.global_position = camera.global_position + Vector3.UP * 5.0
 	# O sol nasce a leste, passa por trás de quem olha para a floresta e se põe a oeste.
@@ -175,9 +169,9 @@ func _atualizar(segundos: float) -> void:
 	_material.set_shader_parameter("noite", noite)
 	_material.set_shader_parameter("escuridao", escuridao)
 	var ambiente := _ambiente.environment
-	ambiente.ambient_light_color = (p["ambiente"] as Color).lerp(COR_MATA_DIA.lerp(p["ambiente"], 0.6), _mata * (1.0 - noite))
+	ambiente.ambient_light_color = (p["ambiente"] as Color).lerp(_regiao.cor_mata_dia.lerp(p["ambiente"], 0.6), _mata * (1.0 - noite))
 	ambiente.ambient_light_energy = p["forca_ambiente"] * lerpf(1.0, 0.8, _mata * (1.0 - noite))
-	var cor_mata := COR_MATA_DIA.lerp(p["neblina"], 0.25).lerp(COR_MATA_NOITE, noite).lerp(p["neblina"], escuridao)
+	var cor_mata := _regiao.cor_mata_dia.lerp(p["neblina"], 0.25).lerp(_regiao.cor_mata_noite, noite).lerp(p["neblina"], escuridao)
 	ambiente.fog_light_color = (p["neblina"] as Color).lerp(cor_mata, _mata)
 	ambiente.fog_depth_begin = lerpf(NEBLINA_ABERTA.x, NEBLINA_MATA.x, _mata)
 	ambiente.fog_depth_end = lerpf(NEBLINA_ABERTA.y, NEBLINA_MATA.y, _mata)
@@ -185,6 +179,6 @@ func _atualizar(segundos: float) -> void:
 	ambiente.adjustment_saturation = lerpf(1.0, SATURACAO_ESCURA, escuridao)
 	if camera: # depois da neblina não há o que ver: cidade e árvores distantes nem são desenhadas
 		camera.far = ambiente.fog_depth_end * FOLGA_DA_NEBLINA
-	var fora: bool = camera != null and camera.global_position.z > Mundo.Z_PORTAO
+	var fora: bool = camera != null and not _regiao.eh_cidade(_regiao.local_de(camera.global_position))
 	_vagalumes.emitting = fora and escuridao == 0.0 and (noite > 0.5 or _mata > 0.8)
 	_folhas.emitting = fora and _mata > 0.2

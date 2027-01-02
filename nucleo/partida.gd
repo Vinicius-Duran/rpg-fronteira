@@ -2,8 +2,10 @@ class_name Partida
 extends RefCounted
 
 const NUMERO_CASAS := 4
-## Do portão para fora: só se chega a um passando pelos anteriores.
+## Os da região inicial, do portão para fora: só se chega a um passando pelos anteriores. Só serve às
+## partidas de antes do mapa, em que não havia outros.
 const LOCAIS := ["firstia", "campos", "borda", "fundo", "clareira"]
+const DORMIU_NO_COMECO := {"regiao": "firstia", "cidade": "firstia"}
 
 var progressao: Progressao = Progressao.new()
 var arvore: Arvore
@@ -19,6 +21,11 @@ var personagem: Dictionary = {}
 var pontos: Dictionary = {}
 ## Regiões e cidades já visitadas, para o mapa do mundo.
 var descobertos: Array = []
+## Onde o herói dormiu por último: é onde a partida abre e para onde ele volta ao cair.
+var dormiu: Dictionary = DORMIU_NO_COMECO
+## Encontros de chefe já vencidos desde o último sono. Não vai para o save: serve para sair da região e
+## voltar não trazer o chefe de volta.
+var encerrados: Dictionary = {}
 ## Peça em cada lugar do corpo e se o elmo aparece. Ver atores/armadura.gd.
 var armaduras: Dictionary = Armadura.vazia()
 
@@ -104,6 +111,7 @@ func exportar() -> Dictionary:
 		"personagem": personagem,
 		"pontos": pontos,
 		"descobertos": descobertos,
+		"dormiu": dormiu,
 		"armaduras": armaduras,
 	}
 
@@ -135,6 +143,8 @@ func importar(d: Dictionary) -> void:
 	if not Personagem.valido(personagem):
 		personagem = {}
 	descobertos = d.get("descobertos", [])
+	var cama: Variant = d.get("dormiu")
+	dormiu = cama if cama is Dictionary and cama.get("regiao") is String and cama.get("cidade") is String else DORMIU_NO_COMECO
 	armaduras = Armadura.ler(d.get("armaduras", {}), inventario.itens)
 	pontos = {}
 	for id: String in d.get("pontos", {}):

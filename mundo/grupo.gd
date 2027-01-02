@@ -6,11 +6,6 @@ extends Node3D
 
 signal vencido(nome_grupo: String)
 
-const CENAS := {
-	"goblin": preload("res://atores/monstro.tscn"),
-	"coelho": preload("res://atores/coelho.tscn"),
-	"bruto": preload("res://atores/bruto.tscn"),
-}
 const DISTANCIA_REAPARECER := 40.0
 const TEMPO_REAPARECER := 180.0
 const ALCANCE_VISIVEL := 80.0 # mais longe que isto o monstro nem é desenhado
@@ -23,18 +18,23 @@ const SOMBRA_MINIMA := 0.25 # peça menor que isto (nariz, presa) não projeta s
 var _vivos: Array[Monstro] = []
 var _transformacoes: Array[Transform3D] = []
 var _jogador: Node3D
+var _mundo: Regiao # nulo na arena
 var _tempo_desde_morte: float = -1.0
 
 func _ready() -> void:
 	_jogador = get_tree().get_first_node_in_group("jogador")
-	var no_mundo := get_tree().get_first_node_in_group("mundo") != null
+	_mundo = get_tree().get_first_node_in_group("mundo")
 	for ponto in formacao():
-		if no_mundo: # fora da arena o chão tem relevo, e cada um nasce na altura do seu ponto
+		if _mundo: # fora da arena o chão tem relevo, e cada um nasce na altura do seu ponto
 			var g := global_position + ponto
 			ponto.y = Mundo.altura_em(g.x, g.z) - global_position.y
 		_transformacoes.append(Transform3D(Basis(), ponto))
 	for i in ids.size():
 		_spawnar(i)
+
+## Cada monstro tem a sua cena em atores/, com o nome do id; a do goblin é a do monstro comum.
+static func cena_de(id: String) -> PackedScene:
+	return load("res://atores/%s.tscn" % ("monstro" if id == "goblin" else id))
 
 ## Onde cada membro nasce, em relação ao grupo.
 func formacao() -> Array[Vector3]:
@@ -45,15 +45,15 @@ func formacao() -> Array[Vector3]:
 	return pontos
 
 func _spawnar(indice: int) -> void:
-	var monstro: Monstro = CENAS[ids[indice]].instantiate()
+	var monstro: Monstro = cena_de(ids[indice]).instantiate()
 	monstro.transform = _transformacoes[indice]
 	add_child(monstro)
 	# No relevo, o ponto da rota nunca fica exatamente na altura dos pés.
 	var nav: NavigationAgent3D = monstro.get_node("NavigationAgent3D")
 	nav.path_desired_distance = 1.0
 	nav.path_search_max_polygons = 300 # alvo inalcançável não faz a busca varrer a mata inteira
-	if ids[indice] == "coelho":
-		nav.navigation_layers = Floresta.NAVEGACAO_CAMPOS
+	if _mundo:
+		nav.navigation_layers = _mundo.navegacao_de(ids[indice])
 	for malha: GeometryInstance3D in monstro.find_children("*", "GeometryInstance3D", true, false):
 		malha.visibility_range_end = ALCANCE_VISIVEL
 		var tamanho := (malha.get_aabb().size * malha.global_basis.get_scale()).abs()
@@ -85,8 +85,7 @@ func _ao_morrer(monstro: Monstro) -> void:
 
 ## A arena não tem nó "mundo" — por isso o grupo continua funcionando lá com "arena" de sempre.
 func _local_atual() -> String:
-	var mundo := get_tree().get_first_node_in_group("mundo")
-	return mundo.local_de(global_position) if mundo else "arena"
+	return _mundo.local_de(global_position) if _mundo else "arena"
 
 func _process(delta: float) -> void:
 	if _tempo_desde_morte < 0.0:

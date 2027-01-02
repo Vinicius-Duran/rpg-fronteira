@@ -215,29 +215,32 @@
 			"texto": "Um navio inteiro encalhado onde nenhum mapa marca pedra."
 		}
 	],
-	"regiao_atual": {
-		"nome": "Firstia e arredores",
-		"imagem": "firstia",
-		"oeste_em_z": 510, "norte_em_x": -200, "metros": [640, 400],
-		"zonas": [
-			{"id": "firstia", "de": -400, "ate": 40, "pos": [-70, -10], "texto": "Muralha alta, praça com chafariz e a Guilda dos Caçadores. O portão dá para oeste."},
-			{"id": "campos", "de": 40, "ate": 160, "pos": [-22, 110], "texto": "Trigo, moinho e coelhos que miram o pescoço. A ponte é o único jeito seco de passar o riacho."},
-			{"id": "borda", "de": 160, "ate": 270, "pos": [-22, 205], "texto": "Depois do posto da guarda a trilha se divide: ruína de um lado, mirante do outro."},
-			{"id": "fundo", "de": 270, "ate": 400, "pos": [60, 342], "texto": "Mata tão fechada que o meio-dia parece tarde. Os goblins armaram acampamento aqui."},
-			{"id": "clareira", "de": 400, "ate": 900, "pos": [-44, 437], "texto": "Chão batido, totens em roda e um trono no fim."}
-		],
-		"marcos": [
-			{"nome": "Portão", "pos": [0, 40], "local": "firstia"},
-			{"nome": "Lago", "pos": [-76, 98], "local": "campos"},
-			{"nome": "Moinho", "pos": [63, 111], "local": "campos"},
-			{"nome": "Ponte", "pos": [-3, 129], "local": "campos"},
-			{"nome": "Posto da guarda", "pos": [14, 152], "local": "campos"},
-			{"nome": "Ruína", "pos": [-39, 240], "local": "borda"},
-			{"nome": "Mirante", "pos": [38, 212], "local": "borda"},
-			{"nome": "Acampamento", "pos": [36, 302], "local": "fundo"}
-		],
-		"guilda": [-9, -26.7],
-		"missoes": {"coelhos": [-3, 132, 42], "trilha": [11, 215, 15], "carroca": [5, 312, 34]}
+	"mapas": {
+		"firstia": {
+			"nome": "Firstia e arredores",
+			"imagem": "firstia",
+			"no_continente": {"liga": ["firstia", "secondil"], "de": [0, 0.2], "ate": [470, 0.5]},
+			"oeste_em_z": 510, "norte_em_x": -200, "metros": [640, 400],
+			"zonas": [
+				{"id": "firstia", "de": -400, "ate": 40, "pos": [-70, -10], "texto": "Muralha alta, praça com chafariz e a Guilda dos Caçadores. O portão dá para oeste."},
+				{"id": "campos", "de": 40, "ate": 160, "pos": [-22, 110], "texto": "Trigo, moinho e coelhos que miram o pescoço. A ponte é o único jeito seco de passar o riacho."},
+				{"id": "borda", "de": 160, "ate": 270, "pos": [-22, 205], "texto": "Depois do posto da guarda a trilha se divide: ruína de um lado, mirante do outro."},
+				{"id": "fundo", "de": 270, "ate": 400, "pos": [60, 342], "texto": "Mata tão fechada que o meio-dia parece tarde. Os goblins armaram acampamento aqui."},
+				{"id": "clareira", "de": 400, "ate": 900, "pos": [-44, 437], "texto": "Chão batido, totens em roda e um trono no fim."}
+			],
+			"marcos": [
+				{"nome": "Portão", "pos": [0, 40], "local": "firstia"},
+				{"nome": "Lago", "pos": [-76, 98], "local": "campos"},
+				{"nome": "Moinho", "pos": [63, 111], "local": "campos"},
+				{"nome": "Ponte", "pos": [-3, 129], "local": "campos"},
+				{"nome": "Posto da guarda", "pos": [14, 152], "local": "campos"},
+				{"nome": "Ruína", "pos": [-39, 240], "local": "borda"},
+				{"nome": "Mirante", "pos": [38, 212], "local": "borda"},
+				{"nome": "Acampamento", "pos": [36, 302], "local": "fundo"}
+			],
+			"guilda": [-9, -26.7],
+			"missoes": {"coelhos": [-3, 132, 42], "trilha": [11, 215, 15], "carroca": [5, 312, 34]}
+		}
 	},
 	"caminhos": [
 		{"liga": ["firstia", "secondil"], "por": "floresta_desenfreada", "pontos": [[0.865, 0.51], [0.835, 0.545], [0.8, 0.505]]},

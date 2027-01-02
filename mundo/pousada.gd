@@ -9,6 +9,11 @@ static func dormir(periodo: String) -> void:
 	var jogador: Jogador = Engine.get_main_loop().get_first_node_in_group("jogador")
 	if jogador:
 		jogador.curar_completamente()
+		var mundo := jogador.get_tree().get_first_node_in_group("mundo") as Regiao
+		var local := mundo.local_de(jogador.global_position) if mundo else ""
+		if mundo and mundo.eh_cidade(local):
+			Jogo.partida.dormiu = {"regiao": mundo.id, "cidade": local}
+	Jogo.partida.encerrados = {}
 	Jogo.salvar()
 
 

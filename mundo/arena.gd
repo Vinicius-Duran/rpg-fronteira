@@ -73,7 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Volta para o mundo contínuo (Tarefa 10). Mundo._enter_tree() guardou a partida de
 			# verdade em variáveis estáticas antes de trocar para cá — aqui não há nada para
 			# restaurar: a arena só precisa existir como destino do F5/treino, como sempre.
-			get_tree().change_scene_to_file("res://mundo/mundo.tscn")
+			get_tree().change_scene_to_file(Regiao.cena_da_partida())
 
 func _invocar_avulso(cena: PackedScene) -> void:
 	var jogador := get_tree().get_first_node_in_group("jogador") as Node3D

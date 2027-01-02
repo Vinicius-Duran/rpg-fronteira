@@ -40,7 +40,7 @@ func _ready() -> void:
 	_relevo.calcular()
 	var imagem := Image.create_from_data(Mundo.COLUNAS_TERRENO, Mundo.LINHAS_TERRENO, false, Image.FORMAT_RF, _relevo.alturas.to_byte_array())
 	ResourceSaver.save(imagem, Mundo.CAMINHO_ALTURAS)
-	Mundo._alturas = _relevo.alturas
+	Mundo.terreno_de_firstia().alturas = _relevo.alturas
 	print("relevo ", Time.get_ticks_msec() - inicio, " ms")
 	_raiz = Node3D.new()
 	_raiz.name = "Cenario"

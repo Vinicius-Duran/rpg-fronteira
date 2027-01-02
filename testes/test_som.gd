@@ -164,7 +164,7 @@ func test_musica_por_lugar_e_hora() -> bool:
 func test_chao_da_cidade_diz_o_que_se_pisa() -> bool:
 	var mundo := await _preparar_mundo()
 	var som: SomDoMundo = mundo.get_node("SomDoMundo")
-	var pisos := [Vector3(0.0, 0.0, 30.0), Vector3(-9.0, 0.0, 15.7), Vector3(20.5, 0.0, -14.5), Vector3(-46.0, 0.0, -58.0), Vector3(0.0, 0.0, 100.0)].map(som.superficie)
+	var pisos := [Vector3(0.0, 0.0, 30.0), Vector3(-9.0, 0.0, 15.7), Vector3(20.5, 0.0, -14.5), Vector3(-46.0, 0.0, -58.0), Vector3(0.0, 0.0, 100.0)].map(som._mundo.superficie)
 	await _destruir(mundo)
 	return pisos == ["pedra", "madeira", "pedra", "terra", "terra"]
 
