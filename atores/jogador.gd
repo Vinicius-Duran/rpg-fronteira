@@ -8,6 +8,7 @@ signal caiu
 signal pocao_usada
 signal aparou(atacante: Node3D)
 
+const ARMAS_SEM_FIO := ["arco", "punhos", "cajado", "lanca"]
 const VELOCIDADE_ANDAR := 3.5
 const VELOCIDADE_CORRER := 6.0
 const CUSTO_FOLEGO_CORRER := 10.0
@@ -1072,7 +1073,7 @@ func _devolver_golpe(dano: int, atacante: Node3D) -> void:
 	if atacante is Monstro:
 		atacante.atordoar(float(regra.atordoa))
 		atacante.empurrar(-_visual.basis.z * float(regra.empurrao))
-		ferir(atacante, roundi(dano * float(regra.devolucao)), false, EfeitosCombate.COR_APARO)
+		ferir(atacante, roundi(dano * float(regra.devolucao)), false, EfeitosCombate.COR_APARO, 1.0, true)
 		atacante.congelar(0.05)
 	congelar(0.05)
 	EfeitosCombate.clarao(get_tree().root, ponto, 2.6, EfeitosCombate.COR_APARO, 0.35)
@@ -1141,7 +1142,7 @@ func acertar_monstro(golpe: Dictionary, carga: float, monstro: Monstro, direcao:
 	monstro.empurrar(direcao * float(golpe.get("empurrao", 0.0)))
 	var forte: bool = golpe.get("forte", false)
 	var cor := Espada.COR_FORTE if forte else Espada.COR_LEVE
-	ferir(monstro, calcular_dano(mult), interrompe or (de_perto and _golpe_aereo), cor if forte else Color.WHITE, 1.8 if critico else 1.0)
+	ferir(monstro, calcular_dano(mult), interrompe or (de_perto and _golpe_aereo), cor if forte else Color.WHITE, 1.8 if critico else 1.0, de_perto)
 	if golpe.has("quebra") and not critico and monstro.interrompivel():
 		monstro.atordoar(float(golpe.quebra))
 		monstro.atordoado_por_mergulho = mergulho
@@ -1166,8 +1167,8 @@ func calcular_dano_de_habilidade(mult: float) -> int:
 	return calcular_dano(mult * float(_atributos.habilidade))
 
 ## Pública: o único caminho do dano do herói a um monstro (espada, aparo e habilidades). Fere, pisca,
-## mostra o número, conta o golpe e registra o abate.
-func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = Color.WHITE, escala_numero: float = 1.0) -> void:
+## mostra o número, conta o golpe e registra o abate. `com_a_arma`: é ela que toca o corpo, e não magia ou tiro.
+func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = Color.WHITE, escala_numero: float = 1.0, com_a_arma: bool = false) -> void:
 	if monstro.estado == "morto":
 		return
 	if monstro.intocavel():
@@ -1176,6 +1177,7 @@ func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = C
 	var critico: bool = float(_atributos.sorte) > 0.0 and sorteio.call() < float(_atributos.sorte)
 	if critico:
 		dano = roundi(dano * float(COMBATE.dano_critico))
+	monstro.cortado = com_a_arma and not _arma in ARMAS_SEM_FIO
 	monstro.receber_golpe(dano, self, interrompe)
 	Som.tocar("acerto", monstro.global_position)
 	if monstro.estado == "morto":

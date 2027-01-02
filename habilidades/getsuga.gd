@@ -131,7 +131,7 @@ func _acertar() -> void:
 			continue # do outro lado de uma parede
 		_atingidos.append(monstro)
 		monstro.empurrar(_direcao * float(_definicao["empurrao"]))
-		_jogador.ferir(monstro, _jogador.calcular_dano_de_habilidade(float(_definicao["multiplicador"])), true, COR, 1.3)
+		_jogador.ferir(monstro, _jogador.calcular_dano_de_habilidade(float(_definicao["multiplicador"])), true, COR, 1.3, true)
 		monstro.congelar(0.08)
 		_jogador.tremer(1.5)
 		var ponto := monstro.ponto_perto(_lua.global_position) + Vector3.UP * minf(1.1, monstro.altura() * 0.6)
