@@ -12,14 +12,11 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from comum import *
+from patas import *
 
 ORIGEM, SAIDA, QUAL = argumentos()
 LOBO = QUAL == "lobo_jovem"
 ESCALA = 0.35 if LOBO else 0.39
-
-LADOS = (("Left", ".L", 1), ("Right", ".R", -1))
-TRONCO = {"b_Spine01": "Torso", "b_Spine02": "Torso2", "b_Spine03": "Torso3", "b_Neck": "Neck2", "b_Head": "Head",
-          "b_Tail01": "Tail1", "b_Tail02": "Tail2", "b_Tail03": "Tail4", "b_Tail04": "Tail6"}
 
 
 # --- Forma ---
@@ -77,102 +74,10 @@ def rabo(p):
     return Vector((p.x * k, (1.45 + (y - 1.45) * 0.72) * ESCALA, eixo + (p.z - eixo) * k))
 
 
-# --- Movimento do Husky ---
-
-def ler_husky():
-    antes = set(bpy.data.objects); acoes = set(bpy.data.actions)
-    bpy.ops.import_scene.gltf(filepath=ORIGEM + "/polypizza/Husky_wcWiuEqwzq/Husky_wcWiuEqwzq.glb")
-    arm = next(o for o in bpy.data.objects if o not in antes and o.type == "ARMATURE")
-    rep = {b.name: limpa(arm.matrix_world @ b.matrix_local) for b in arm.data.bones}
-    return arm, rep, {a.name.split("|")[-1]: a.name for a in bpy.data.actions if a not in acoes}
-
-
-def transferir(esq, husky, rep, acao, de, ate, duracao, laco, passo=1.0, pescoco=0.0):
-    """Giro de cada osso em relação ao repouso do Husky, aplicado sobre o repouso deste corpo. As patas vão
-    para onde as do Husky vão, na proporção da perna, e joelho e cotovelo saem do triângulo."""
-    n = max(round(duracao * QPS), 1)
-    tempos = [de + (ate - de) * k / n for k in range(n + 1)]
-    brutas = assar(husky, acao, tempos, lambda a: {b.name: limpa(a.matrix_world @ b.matrix) for b in a.pose.bones})
-    s = esq.repouso[esq.i["b_LeftLeg01"]].to_translation().z / rep["BackLeg.L"].to_translation().z
-    poses = []
-    for h in brutas:
-        giro = {n: h[n].to_quaternion() @ rep[n].to_quaternion().inverted() for n in h}
-        anda = lambda n: (h[n].to_translation() - rep[n].to_translation()) * s
-
-        def pisa(n):
-            d = anda(n)
-            return Vector((d.x, d.y * passo, d.z * (1.0 + (passo - 1.0) * 0.5)))
-        p = esq.pose()
-
-        def virar(osso, q):
-            agora = p.g[esq.i[osso]].to_quaternion() @ esq.repouso[esq.i[osso]].to_quaternion().inverted()
-            p.quat(osso, q @ agora.inverted())
-        p.mover("b_Hip", anda("Back")); virar("b_Hip", giro["Back"])
-        for meu, dele in TRONCO.items():
-            virar(meu, giro[dele])
-        p.girar("b_Neck", (1, 0, 0), pescoco); p.girar("b_Head", (1, 0, 0), -pescoco * 0.75)
-        for lado, l, sinal in LADOS:
-            f = f"b_{lado}"
-            virar(f + "Hand01", giro["IKFrontLeg" + l]); virar(f + "Hand03", giro["FF" + l])
-            p.ik(f + "UpperArm", f + "ForeArm", f + "Hand01", esq.repouso[esq.i[f + "Hand01"]].to_translation() + pisa("IKFrontLeg" + l), (0, 1, 0))
-            # Tornozelo onde a pata manda; o jarrete vem do osso da canela; o joelho fecha a conta.
-            virar(f + "Foot01", giro["BackLowerLeg" + l])
-            canela = p.em(f + "Foot02") - p.em(f + "Foot01")
-            tornozelo = esq.repouso[esq.i[f + "Foot02"]].to_translation() + pisa("IKBackLeg" + l)
-            p.ik(f + "Leg01", f + "Leg02", f + "Foot01", tornozelo - canela, (0, -1, 0))
-            virar(f + "Foot02", giro["IKBackLeg" + l]); virar(f + "Foot03", giro["FFB" + l])
-        poses.append(p)
-    if laco:
-        poses[-1] = poses[0].copia()
-    return poses
-
-
-# --- Golpes e uivo, por chaves ---
-
-NEUTRA = {"frente": 0.0, "alto": 0.0, "inclinar": 0.0, "lombo": 0.0, "pescoco": 0.0, "cabeca": 0.0, "torcer": 0.0, "virar": 0.0,
-          "boca": 0.0, "cauda": 0.0, "abanar": 0.0, "maos": (0, 0, 0), "pes": (0, 0, 0), "abre": 0.0}
-PATAS = (("b_LeftUpperArm", "b_LeftForeArm", "b_LeftHand01", 1, True), ("b_RightUpperArm", "b_RightForeArm", "b_RightHand01", -1, True))
-
-
-def corpo_em(esq, c):
-    """Inclinar, pescoço e cabeça positivos abaixam o focinho. `maos` e `pes` tiram as patas do chão."""
-    p = esq.pose()
-    X = (1, 0, 0)
-    p.mover("b_Hip", (0, -c["frente"], c["alto"]))
-    p.girar("b_Hip", X, c["inclinar"])
-    p.girar("b_Spine02", X, c["lombo"]); p.girar("b_Spine03", X, -c["lombo"] * 0.4)
-    p.girar("b_Neck", X, c["pescoco"]); p.girar("b_Neck", (0, 0, 1), c["virar"] * 0.5)
-    p.girar("b_Head", X, c["cabeca"]); p.girar("b_Head", (0, 0, 1), c["virar"] * 0.5); p.girar("b_Head", (0, 1, 0), c["torcer"])
-    p.girar("b_Jaw", X, c["boca"])
-    for k, n in enumerate(("b_Tail01", "b_Tail02", "b_Tail03", "b_Tail04")):
-        p.girar(n, X, -c["cauda"] * (0.5 if k == 0 else 0.25)); p.girar(n, (0, 0, 1), c["abanar"] * (0.4 + 0.3 * k))
-    rep = lambda n: esq.repouso[esq.i[n]].to_translation()
-    for lado, sinal in (("Left", 1), ("Right", -1)):
-        f = f"b_{lado}"
-        solta = Vector(c["maos"])
-        p.ik(f + "UpperArm", f + "ForeArm", f + "Hand01", rep(f + "Hand01") + Vector((sinal * (0.05 * c["abre"] + solta.x), -solta.y, solta.z)), (0, 1, 0), False)
-        p.quat(f + "Hand01", esq.repouso[esq.i[f + "Hand01"]].to_quaternion() @ p.g[esq.i[f + "Hand01"]].to_quaternion().inverted())
-        solta = Vector(c["pes"])
-        canela = rep(f + "Foot02") - rep(f + "Foot01")
-        p.ik(f + "Leg01", f + "Leg02", f + "Foot01", rep(f + "Foot02") + Vector((sinal * (0.04 * c["abre"] + solta.x), -solta.y, solta.z)) - canela, (0, -1, 0), False)
-        p.quat(f + "Foot01", esq.repouso[esq.i[f + "Foot01"]].to_quaternion() @ p.g[esq.i[f + "Foot01"]].to_quaternion().inverted())
-    return p
-
-
-def clipe(esq, chaves, duracao, tremor=None):
-    chaves = [(t, {**(NEUTRA if k == 0 else {}), **c}) for k, (t, c) in enumerate(chaves)]
-    poses = []
-    for k in range(round(duracao * QPS) + 1):
-        t = k / QPS
-        c = entre_chaves(chaves, t)
-        if tremor:
-            c = tremor(dict(c), t)
-        poses.append(corpo_em(esq, c))
-    return poses
-
+# --- Movimento ---
 
 def animar(esq):
-    husky, rep, acoes = ler_husky()
+    husky, rep, acoes = ler_husky(ORIGEM)
     u = ESCALA
     T = lambda nome, de, ate, dur, laco=False, *resto: (transferir(esq, husky, rep, acoes[nome], de, ate, dur, laco, *resto))
     esq.clipes[CORRER] = T("Gallop", 0, 13, 0.50, True, 1.55, 34.0)
@@ -218,19 +123,7 @@ def animar(esq):
             return c
         alto = {"frente": -0.22 * u, "alto": -0.08 * u, "inclinar": -15.0, "lombo": -7.0, "pescoco": -32.0, "cabeca": -44.0, "boca": 30.0, "cauda": -26.0, "abre": 1.5}
         esq.clipes["Uivo"] = clipe(esq, [(0, guarda), (0.35, {**guarda, "alto": -0.30 * u, "pescoco": 44.0, "cabeca": 8.0, "boca": 0.0}), (0.75, alto), (2.5, alto), (2.9, guarda)], 2.9, garganta)
-    passada(esq)
-
-
-def passada(esq):
-    """Velocidade em que a pata no chão não patina: é o que o jogo usa para acertar o ritmo."""
-    for nome in (CORRER, ANDAR):
-        v = []
-        poses = esq.clipes[nome]
-        for osso in ("b_LeftHand01", "b_RightHand01", "b_LeftFoot02", "b_RightFoot02"):
-            zs = [p.em(osso).z for p in poses]
-            lim = min(zs) + 0.25 * (max(zs) - min(zs))
-            v += [(b.em(osso).y - a.em(osso).y) * QPS for a, b, z in zip(poses, poses[1:], zs) if z < lim and b.em(osso).y > a.em(osso).y]
-        print(f"PASSADA {QUAL} {nome}: {np.median(v):.2f} m/s")
+    passada(esq, QUAL)
 
 
 # --- Peças ---

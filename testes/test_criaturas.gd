@@ -1,7 +1,7 @@
 extends RefCounted
 ## Redcap, Lobo Jovem e Packhound: o que todos fazem e o que só cada um faz.
 
-const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound"]
+const NOVAS: Array[String] = ["redcap", "lobo_jovem", "packhound", "javali"]
 
 func _arvore() -> SceneTree:
 	return Engine.get_main_loop() as SceneTree
@@ -198,3 +198,36 @@ func test_golpe_cala_o_uivo() -> bool:
 			print("não calou: ", como)
 			return false
 	return true
+
+func test_investida_do_javali_e_reta_e_so_acerta_quem_fica() -> bool:
+	for sai: bool in [true, false]:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		jogador.global_position = Vector3(0, 0, 3)
+		var c := _criar(cena["arena"], "javali", Vector3(0, 0, -5)) as Javali
+		c._descanso_investida = 0.0
+		var investiu := await _ate(func() -> bool: return c.estado == "investindo", 4.0)
+		var vida := jogador.vida
+		if sai:
+			jogador.global_position = Vector3(2.5, 0, 3)
+		await _ate(func() -> bool: return c.estado != "investindo", 2.0)
+		var certo := jogador.vida == vida if sai else jogador.vida < vida
+		var reta := absf(c.global_position.x) < 0.3
+		await _destruir(cena["arena"])
+		if not (investiu and certo and reta):
+			print("sai ", sai, " investiu ", investiu, " certo ", certo, " reta ", reta)
+			return false
+	return true
+
+func test_javali_bate_na_parede_e_fica_tonto() -> bool:
+	var cena := await _preparar()
+	var jogador: Jogador = cena["jogador"]
+	jogador.global_position = Vector3(0, 0, 8.5)
+	var c := _criar(cena["arena"], "javali", Vector3(0, 0, 1)) as Javali
+	c._descanso_investida = 0.0
+	await _ate(func() -> bool: return c.estado == "investindo", 4.0)
+	jogador.global_position = Vector3(3.0, 0, 8.5)
+	var tonto := await _ate(func() -> bool: return c.estado == "atordoado", 2.0)
+	var aberto := c.aproveitar_atordoado()
+	await _destruir(cena["arena"])
+	return tonto and aberto

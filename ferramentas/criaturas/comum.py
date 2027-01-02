@@ -440,8 +440,10 @@ def desdobrar(malha, ate):
     me = bpy.data.meshes.new("t"); me.from_pydata([tuple(v) for v in malha.v], [], malha.f[:ate]); me.update()
     o = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(o)
     me.uv_layers.new(name="UVMap")
+    bpy.context.view_layer.update()
     for outro in bpy.context.view_layer.objects:
-        outro.select_set(False)
+        if outro:
+            outro.select_set(False)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.004)

@@ -202,5 +202,20 @@
 			"sombras": {"forma": "circulo", "tamanho": [12.0, 12.0], "angulo": 360, "preparacao": 1.8, "dano": 45, "altura": 4.0, "aparavel": true, "velocidade": 16.0, "recuperacao": 1.2}
 		},
 		"sequencias": [["mordida"], ["salto"], ["mordida", "mordida"], ["sombras"], ["salto", "mordida"], ["sombras", "mordida"]]
+	},
+	"javali": {
+		"nome": "Javali Selvagem",
+		"vida": 95,
+		"dano": 14,
+		"xp": 32,
+		"ouro": 4,
+		"velocidade": 4.4,
+		"alcance": 2.3,
+		"preparacao": 0.65,
+		"intervalo": 1.5,
+		"avanco": 0.7,
+		"interrompivel": true,
+		"passadas": {"Running_A": 3.67, "Walking_A": 1.12},
+		"investida": {"de_perto": 4.0, "de_longe": 10.0, "preparacao": 1.0, "velocidade": 11.0, "distancia": 13.0, "dano": 24, "tonto": 2.6, "descanso": 3.5}
 	}
 }

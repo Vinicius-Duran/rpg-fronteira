@@ -49,7 +49,8 @@ trapos do redcap; pelagem, crina, presas e cauda dos lobos são deste projeto).
 |---|---|---|
 | `modelos/criaturas/redcap.glb` | Goblin, por cdmir (https://opengameart.org/content/goblin-1) | CC0 |
 | `modelos/criaturas/lobo_jovem.glb`, `packhound.glb` | 3D Wolf, por newdlc (https://opengameart.org/content/3d-wolf) | CC0 |
-| movimento de correr, andar, respirar, apanhar e morrer dos dois | Husky, por Quaternius (https://poly.pizza/m/wcWiuEqwzq) | CC0 |
+| `modelos/criaturas/javali.glb` | corpo, pintura e golpes feitos neste projeto (`ferramentas/criaturas/javali.py`) | do projeto |
+| movimento de correr, andar, apanhar e morrer de todos os quadrúpedes | Husky, por Quaternius (https://poly.pizza/m/wcWiuEqwzq) | CC0 |
 
 ## Sons e músicas
 
