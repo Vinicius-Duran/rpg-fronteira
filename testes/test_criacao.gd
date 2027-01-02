@@ -865,3 +865,43 @@ func test_luz_do_rosto_nao_tem_borda_na_boca() -> bool:
 				ok = ok and dados[Mesh.ARRAY_NORMAL][i].dot(Vector3.FORWARD) > 0.999
 	todos.free()
 	return ok
+
+
+## Lado a lado, orelha, queixo, pescoço, braço e mão são a mesma pele da frente do rosto: nenhum canal foge 8%.
+func test_rosto_pescoco_e_maos_tem_a_mesma_pele() -> bool:
+	var ok := true
+	for corpo: String in ["homem", "mulher"]:
+		for rosto: String in Personagem.DADOS.aparencia.rosto:
+			var heroi := AparenciaHeroi.corpo({"raca": "humano", "aparencia": {"corpo": corpo, "rosto": rosto}})
+			var tons := {}
+			for malha: MeshInstance3D in heroi.find_children("*", "MeshInstance3D", true, false):
+				var material := malha.get_surface_override_material(0) as ShaderMaterial
+				var zona: int = material.get_shader_parameter("zona") if material and material.get_shader_parameter("zona") else 0
+				if zona != 1 and zona != 2:
+					continue
+				var folha: Image = (material.get_shader_parameter("textura_albedo") as Texture2D).get_image()
+				if folha.is_compressed():
+					folha.decompress()
+				var dados := malha.mesh.surface_get_arrays(0)
+				for i in dados[Mesh.ARRAY_VERTEX].size():
+					var uv: Vector2 = dados[Mesh.ARRAY_TEX_UV][i]
+					var onde := "" if zona == 2 or uv.y > 0.5 or dados[Mesh.ARRAY_VERTEX][i].z < -0.03 else "lado"
+					if zona == 2:
+						var osso: int = dados[Mesh.ARRAY_BONES][i * 4]
+						onde = malha.skin.get_bind_name(osso) if malha.skin.get_bind_name(osso) else (malha.get_node(malha.skeleton) as Skeleton3D).get_bone_name(malha.skin.get_bind_bone(osso))
+					if onde in ["lado", "J_Bip_C_Neck", "J_Bip_L_UpperArm", "J_Bip_L_Hand"]:
+						var cor := folha.get_pixelv(Vector2(fposmod(uv.x, 1.0), fposmod(uv.y, 1.0)) * Vector2(folha.get_size() - Vector2i.ONE))
+						if not tons.has(onde):
+							tons[onde] = [[], [], []]
+						for k in 3:
+							tons[onde][k].append(cor[k])
+			ok = ok and tons.size() == 4
+			for onde: String in tons:
+				for k in 3:
+					tons[onde][k].sort()
+					var meio: float = tons[onde][k][tons[onde][k].size() / 2]
+					if absf(meio / (Color8(244, 222, 200)[k]) - 1.0) > 0.08:
+						printerr("%s %s %s canal %d: %.3f" % [corpo, rosto, onde, k, meio])
+						ok = false
+			heroi.free()
+	return ok

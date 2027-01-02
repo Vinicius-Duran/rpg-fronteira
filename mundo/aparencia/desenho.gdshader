@@ -73,8 +73,8 @@ void vertex() {
 	}
 }
 
-// As texturas trazem o corado de uma pele clara, mais forte no pescoço e nas mãos que no rosto. Em pele
-// azul, rosa ou verde ele viraria outra cor: aí da textura só fica o claro e escuro, e abrandado.
+// As texturas trazem o corado de uma pele clara. Em pele azul, rosa ou verde ele viraria outra cor: aí da
+// textura só fica o claro e escuro, abrandado.
 const vec3 TOM_DA_PELE = vec3(0.905, 0.730, 0.577);
 const vec3 BRILHO = vec3(0.2126, 0.7152, 0.0722);
 vec3 tingir_pele(vec3 textura) {
@@ -151,8 +151,8 @@ void light() {
 		if (zona == 1 || zona == 3) {
 			// A frente do rosto é um plano: a faixa muda nela toda, e de uma vez piscaria quando a cabeça vira.
 			// Adiantada, para o rosto nunca ficar uma faixa abaixo do pescoço.
-			float nivel = max(intensidade, 0.08) * float(faixas) + 0.3;
-			faixa = min((floor(nivel) + smoothstep(0.0, 0.3, fract(nivel))) / float(faixas), 1.0);
+			float nivel = max(intensidade, 0.08) * float(faixas) + 0.7;
+			faixa = min((floor(nivel) + smoothstep(0.0, 0.7, fract(nivel))) / float(faixas), 1.0);
 		}
 		// LIGHT_COLOR já vem multiplicado por PI no Godot 4 (doc oficial do spatial shader, seção
 		// light(); o próprio exemplo Lambert da doc divide por PI) — sem a divisão, a faixa mais

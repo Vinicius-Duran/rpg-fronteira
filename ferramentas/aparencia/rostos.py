@@ -21,7 +21,7 @@ N = 1024
 def normal_de_desenho(p):
     """Para a luz, a frente do rosto é um plano só, dos olhos à boca, e a virada cabe na beira: a borda da
     sombra cai na lateral e sob o queixo, sem nunca cruzar a boca. A profundidade diz onde a frente acaba."""
-    vira = suave(-0.066, -0.03, p[:, 2])[:, None]
+    vira = suave(-0.066, 0.005, p[:, 2])[:, None]
     fora = p * [1, 1, 0] - [0, 0.03, 0]
     fora[:, 1] *= np.where(fora[:, 1] > 0, 0.4, 1.0)
     nor = np.array([0, 0, -1.0]) * (1 - vira) + fora / (np.linalg.norm(fora, axis=1, keepdims=True) + 1e-9) * vira
@@ -42,9 +42,20 @@ def rosto_de_morador(nome, nor):
     arquivo.write_bytes(d)
 
 
+PELE = np.array([244.0, 222.0, 200.0])
+
+
+def um_tom_so(a):
+    """As folhas da VRoid são creme no meio do rosto e no peito e pêssego na orelha, no queixo, no pescoço e nas
+    mãos: lado a lado parecem duas peles. Tudo vai para PELE e da pintura fica meia sombra e um resto de calor."""
+    luz = (a @ [0.3, 0.59, 0.11])[..., None] / (PELE @ [0.3, 0.59, 0.11])
+    return PELE * luz ** 0.5 * (a / PELE / np.maximum(luz, 0.01)) ** 0.25
+
+
 def rostos():
     g = Glb()
-    alvo = np.array([244.0, 222.0, 200.0])
+    y, x = np.mgrid[:N, :N] / N
+    feicoes = (suave(0.17, 0.25, x) * suave(0.83, 0.75, x) * suave(0.4, 0.46, y) * suave(0.84, 0.78, y))[..., None]
     limpa = np.asarray(Image.open(MORADORES / "rosto_criada.png").convert("RGBA"), np.float32)[:N]
     for nome in ROSTOS:
         c = Corpo(nome)
@@ -57,16 +68,15 @@ def rostos():
         a = np.asarray(Image.open(MORADORES / f"rosto_{nome}.png").convert("RGBA"), np.float32).copy()
         if nome == "agil":
             a[:N] = limpa  # o original traz um desenho pintado no rosto
-        testa = a[int(0.2 * N):int(0.35 * N), int(0.35 * N):int(0.65 * N), :3].mean((0, 1))
-        a[:N, :, :3] *= alvo / testa
+        # Olhos, nariz, boca e corado ficam como no desenho, só levados ao mesmo tom.
+        face = np.median(a[int(0.68 * N):int(0.73 * N), int(0.44 * N):int(0.48 * N), :3], (0, 1))  # sem corado
+        a[:N, :, :3] = um_tom_so(a[:N, :, :3]) * (1 - feicoes) + a[:N, :, :3] * PELE / face * feicoes
         Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA").save(SAIDA / f"rosto_{nome}.png", optimize=True)
     g.gravar(SAIDA / "rostos.glb")
     for sexo in ("homem", "mulher"):  # o corpo acompanha o tom do rosto
         p = np.asarray(Image.open(SAIDA / f"pele_{sexo}.png").convert("RGB"), np.float32).copy()
-        peito = p[int(0.33 * N):int(0.4 * N), int(0.42 * N):int(0.58 * N)].mean((0, 1))
-        escuro = p.mean(-1) < 90
-        q = p * (alvo / peito)
-        q[escuro] = p[escuro]
+        pele = suave(90, 170, p.mean(-1))[..., None]  # a roupa de baixo fica
+        q = um_tom_so(p) * pele + p * (1 - pele)
         Image.fromarray(q.clip(0, 255).astype(np.uint8)).save(SAIDA / f"pele_{sexo}.png", optimize=True)
 
 
