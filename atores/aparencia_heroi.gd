@@ -17,6 +17,8 @@ const CORES_FIXAS := {
 	"linho": Color("#e6dcc4"), "couro": Color("#6b4529"), "metal": Color("#e3e8f2"), "chifre": Color("#a39380"), "pedra": Color("#8d8a84"), "dentro": Color("#d99a8c"),
 	"osso": Color("#eee6cf"), "ouro": Color("#d9b45a"), "joia": Color("#7fd9cc"),
 }
+## A casca do capuz de ferramentas/aparencia/rostos.py: quanto do caminho, altura e raio.
+const CAPUZ: Array[Vector3] = [Vector3(0.16, -0.06, 0.116), Vector3(0.34, 0.03, 0.143), Vector3(0.55, 0.125, 0.152), Vector3(0.7, 0.19, 0.138), Vector3(0.84, 0.235, 0.098), Vector3(0.94, 0.256, 0.05)]
 const CORTAM_O_CABELO := ["chapeu", "capuz"]
 ## Adorno que toma o lugar de um traço da raça: galhada ou orelha com chifre vira um emaranhado.
 const TOMAM_O_LUGAR := {"cervo": ["chifres", "chifres_pedra", "orelhas_fera"], "chapeu": ["chifres", "chifres_pedra", "orelhas_fera"], "raposa": ["chifres", "chifres_pedra", "orelhas_fera"]}
@@ -354,13 +356,26 @@ static func _sobra(corte: String, p: Vector3) -> bool:
 		"chapeu": # acima da aba, que cai um pouco dos lados (a curva é a de ferramentas/aparencia/rostos.py)
 			var aba := clampf((Vector2(p.x, p.z - 0.008).length() - 0.126) / 0.1, 0.0, 1.0)
 			return p.y > 0.14 - 0.02 * aba + (0.012 * cos(2.0 * atan2(p.x, 0.008 - p.z)) - 0.004) * aba * aba
-		"capuz": # só fica a franja
-			return p.z > -0.05 or p.y > 0.165 or absf(p.x) > 0.122
+		"capuz": # o que fica todo atrás do pano; o resto entra nele por _encapuzar
+			return p.z > 0.03 or p.y > 0.225
 		"capa": # já recolhido para dentro da gola
 			return p.y < -0.1
 		"cachecol": # a barba entra nele, em vez de sair por baixo
 			return p.y < -0.075
 	return false
+
+
+## O cabelo que passaria do capuz encosta nele por dentro; no vão do rosto, a franja fica solta.
+static func _encapuzar(p: Vector3) -> Vector3:
+	var i := 1
+	while i < CAPUZ.size() - 1 and p.y > CAPUZ[i].y:
+		i += 1
+	var q := CAPUZ[i - 1].lerp(CAPUZ[i], clampf(inverse_lerp(CAPUZ[i - 1].y, CAPUZ[i].y, p.y), 0.0, 1.0))
+	var arco := 0.92 * sqrt(maxf(0.0, 1.0 - pow(q.x / 0.7, 4.0)))
+	var fora := Vector2(p.x, (p.z - 0.012) / 1.07)
+	var cabe := minf(1.0, (q.z - 0.01) / maxf(fora.length(), 0.001))
+	fora *= lerpf(1.0, cabe, smoothstep(arco - 0.2, arco, absf(atan2(fora.x, -fora.y))))
+	return Vector3(fora.x, p.y, fora.y * 1.07 + 0.012)
 
 
 ## O cabelo comprido entra na gola ou no capuz arriado, em vez de atravessar o pano.
@@ -409,6 +424,10 @@ static func _cortar(malha: MeshInstance3D, cortes: Array) -> ArrayMesh:
 					pontos[i] = pontos[i].lerp(raiz + (pontos[i] - raiz) * 0.4, smoothstep(0.0, -0.04, pontos[i].z))
 				if "ombreira" in cortes and pontos[i].x > 0.0: # a ponta furaria o metal
 					pontos[i].x *= 1.0 - 0.45 * smoothstep(0.02, -0.1, pontos[i].y)
+			dados[Mesh.ARRAY_VERTEX] = pontos
+		if "capuz" in cortes:
+			for i in pontos.size():
+				pontos[i] = para_cabeca.affine_inverse() * _encapuzar(para_cabeca * pontos[i])
 			dados[Mesh.ARRAY_VERTEX] = pontos
 		for v: Vector3 in pontos:
 			fica.append(int(not cortes.any(func(c: String) -> bool: return _sobra(c, para_cabeca * v))))

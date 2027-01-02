@@ -597,6 +597,37 @@ func test_adorno_corta_o_cabelo_e_sai_com_o_elmo() -> bool:
 	return ok
 
 
+## Com o capuz, o cabelo chega até debaixo da beira (y = 0,19) no alto da testa e nada sai pelo lado do pano.
+func test_capuz_nao_deixa_testa_nua_nem_lasca_de_fora() -> bool:
+	var ok := true
+	for corpo: String in ["homem", "mulher"]:
+		for penteado: String in Personagem.DADOS.aparencia.penteado:
+			var p := _pessoa("andarilho")
+			p.aparencia.merge({"corpo": corpo, "penteado": penteado, "mascara": "capuz"}, true)
+			var heroi := AparenciaHeroi.corpo(p)
+			var esqueleto := _esqueleto(heroi)
+			var alto := -INF
+			var lado := 0.0
+			for m: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+				if not m.visible or not m.has_meta(AparenciaHeroi.SEM_CORTE):
+					continue
+				var para_cabeca := Transform3D.IDENTITY.scaled(m.get_parent().scale)
+				if m.skin:
+					for i in m.skin.get_bind_count():
+						if m.skin.get_bind_name(i) == &"J_Bip_C_Head":
+							para_cabeca = m.skin.get_bind_pose(i)
+				for v: Vector3 in m.mesh.get_faces():
+					v = para_cabeca * v
+					lado = maxf(lado, absf(v.x))
+					if absf(v.x) < 0.05 and v.z < -0.05:
+						alto = maxf(alto, v.y)
+			if alto < 0.19 or lado > 0.152:
+				print("capuz com ", penteado, " em ", corpo, ": alto ", alto, ", lado ", lado)
+				ok = false
+			heroi.free()
+	return ok
+
+
 ## Em toda animação do herói, o pano onde está o joelho subiu pelo menos o que a coxa subiu, na frente e atrás,
 ## mesmo com a perna cruzada para o outro lado, e a barra do manto não entra no chão.
 func test_perna_nao_atravessa_o_pano() -> bool:
