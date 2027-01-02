@@ -427,7 +427,26 @@ class Alfaiate:
         v = (b - a) / np.linalg.norm(b - a)
         f = lambda q: (q.pos[:, :2] - a) @ np.array([-v[1], v[0]])
         m = m.recortar(f(m) + largura)
-        return m.recortar(largura - f(m))
+        m = m.recortar(largura - f(m))
+        if self.sexo == "mulher":
+            # Esticada de um seio ao outro: no vão entre eles ela dobraria, e cada lado seguiria o seu.
+            x, y, z = m.pos.T
+            frente = suave(0.0, -0.05, z)
+            m.pos[:, 2] = z + (np.minimum(z, self.peito_esticado(x, y) - folga) - z) * frente
+            perto = np.exp(-((m.pos[:, None] - m.pos[None]) ** 2).sum(-1) / (2 * 0.025 ** 2))
+            m.pes = m.pes + (perto @ m.pes / perto.sum(1, keepdims=True) - m.pes) * frente[:, None]
+            m.normais()
+        return m
+
+    def peito_esticado(self, x, y):
+        """O z da frente do tronco em (x, y), como se um pano esticado o cobrisse."""
+        ang = np.linspace(-1.3, 1.3, 53)
+        d = np.stack([np.sin(ang), -np.cos(ang)], 1)
+        ys = np.linspace(self.y_cintura - 0.06, self.y_pescoco, 24)
+        p = self.pele.pos[np.abs(self.pele.pos[:, 0]) < self.ombro + 0.02]
+        apoio = np.array([(p[np.abs(p[:, 1] - v) < 0.02][:, [0, 2]] @ d.T).max(0) for v in ys])
+        h = np.stack([np.interp(y, ys, apoio[:, k]) for k in range(len(ang))], 1)
+        return ((x[:, None] * d[:, 0] - h) / -d[:, 1]).max(1)
 
     def ombreira(self, lado):
         """Três placas que se sobrepõem do pescoço para o braço."""
@@ -509,6 +528,7 @@ class Alfaiate:
 
         # Casaco longo aberto na frente, de gola alta.
         cam = self.casca(0.009, 10, de=cin - 0.03, ate=aberto, decote=0.05, largura=0.045, manga=self.ombro + 0.03)
+        cam = cam.recortar(np.where(cam.pos[:, 2] < 0, 0.085, 0.0) - np.abs(cam.pos[:, 0]))  # só o que o casaco aberto mostra
         cas = self.alargar_manga(self.casca(0.026, 14, de=cin - 0.05, ate=aberto + 0.01, manga=longa, frente=(0.03, 0.05)), self.ombro + 0.05, self.pulso, 0.25)
         fra = self.saia(cin - 0.02, self.y_joelho - 0.02, 0.028, 0.12, 8, 0.012, 0.36, 12, atras=0.05)
         self.por("cima_casaco", "linho", cam)

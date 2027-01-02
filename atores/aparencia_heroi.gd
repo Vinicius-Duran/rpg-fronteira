@@ -149,7 +149,7 @@ static func vestir(modelo: Node3D, personagem: Dictionary) -> void:
 		else:
 			_pintar_peca(malha, nome.get_slice("__", 1), lugar)
 		# O contorno é a malha inflada: sem recuo, ele sai por dentro da peça de cima.
-		malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo_contorno", 0.07)
+		malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo", 0.07)
 	roupas.free()
 	_montar_cabeca(esqueleto, personagem, a, penteado, couro)
 	if do_modelo:
@@ -207,6 +207,8 @@ static func _pintar_peca(malha: MeshInstance3D, material: String, lugar: String)
 	if material == "cor" and lugar != "extra":
 		chave = "cor_" + lugar
 	_pintar(malha, load(PASTA + ("couro" if material in ["couro", "metal"] or lugar == "calcado" else "pano") + ".png"), chave)
+	if material in ["couro", "metal"] and lugar in ["cima", "extra"]: # cinto, correia e fivela: o tronco dobrado os engoliria
+		_marcar(malha, {"recuo": -0.03})
 
 
 ## Parte da peça que depende de outra: `so_X` só com a peça X, `sem_X_Y` sem nenhuma delas.
@@ -324,7 +326,7 @@ static func _solto(arquivo: String, osso: Node3D) -> Node3D:
 		else:
 			var textura := "cabelo" if arquivo.begins_with("barba") else ("couro" if chave == "couro" else "pano")
 			_pintar(malha, null if chave in ["pele", "chifre", "pedra", "osso", "ouro", "joia"] else load(PASTA + textura + ".png"), chave, COR_DA_PELE if chave == "pele" else Color.WHITE)
-		malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo_contorno", 0.05) # peças finas, umas sobre as outras
+		malha.get_surface_override_material(0).next_pass.set_shader_parameter("recuo", 0.05) # peças finas, umas sobre as outras
 	osso.add_child(peca)
 	return peca
 

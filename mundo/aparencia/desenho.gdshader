@@ -17,8 +17,9 @@ uniform bool dois_lados = false;
 uniform bool recorta_alpha = false;
 uniform float limiar_alpha : hint_range(0.0, 1.0, 0.01) = 0.5;
 uniform float espessura_contorno : hint_range(0.0, 0.1, 0.001) = 0.012;
-// Pano solto dobra e mostra o contorno dele mesmo por cima. Recuado na linha da câmera, só sobra a silhueta.
-uniform float recuo_contorno = 0.0;
+// Metros na linha da câmera: muda quem cobre quem, não o lugar na tela. Contorno recuado só sobra na
+// silhueta (o pano dobrado mostraria o dele por cima); cinto e correia vêm à frente da roupa que apertam.
+uniform float recuo = 0.0;
 uniform vec4 cor_contorno : source_color = vec4(0.04, 0.04, 0.07, 1.0);
 uniform sampler2D textura_albedo : source_color, filter_linear_mipmap, hint_default_white;
 uniform vec4 cor_albedo : source_color = vec4(1.0, 1.0, 1.0, 1.0);
@@ -62,9 +63,9 @@ void vertex() {
 	}
 	if (modo_contorno) {
 		VERTEX += NORMAL * espessura_contorno;
-		if (recuo_contorno > 0.0) {
-			VERTEX += normalize(VERTEX - (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz) * recuo_contorno;
-		}
+	}
+	if (recuo != 0.0) {
+		VERTEX += normalize(VERTEX - (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz) * recuo;
 	}
 }
 
