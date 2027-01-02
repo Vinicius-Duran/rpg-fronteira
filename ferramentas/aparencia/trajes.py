@@ -850,7 +850,9 @@ class Alfaiate:
             ves = self.alargar_manga(self.casca(0.015, 14, de=cin - 0.05, ate=aberto, decote=0.075, largura=0.1, manga=meia), self.ombro - 0.02, meia - 0.03, 0.5)
             rod = self.saia(cin - 0.01, self.y_joelho - 0.02, 0.016, 0.24, 12, 0.02, 0.0, 12, curva=0.8)
             self.por("cima_vestido", "cor", ves, rod)
-            anagua = self.saia(cin - 0.04, self.y_joelho - 0.06, 0.01, 0.21, 12, 0.018, 0.0, 10, curva=0.8)
+            # As mesmas voltas da saia, por dentro, e mais uma embaixo: com outra malha, a dobra do joelho a punha para fora.
+            volta, mais = (cin - 0.01 - self.y_joelho + 0.02) / 11, 12 / 11
+            anagua = self.saia(cin - 0.01, self.y_joelho - 0.02 - volta, 0.004, 0.24 * mais ** 0.8, 12, 0.02 * mais, 0.0, 13, curva=0.8)
             self.por("cima_vestido", "linho", anagua.recortar(q - 0.16 - anagua.pos[:, 1]), self.barra(ves, meia - 0.025, meia, 0.004, 0))
             self.por("cima_vestido", "detalhe", self._decote(ves, aberto, 0.075, 0.1), self.barra(rod, self.y_joelho + 0.02, self.y_joelho + 0.055), self.cinto(cin - 0.01, 0.07, 0.024))
 

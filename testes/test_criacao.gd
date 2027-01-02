@@ -629,7 +629,8 @@ func test_capuz_nao_deixa_testa_nua_nem_lasca_de_fora() -> bool:
 
 
 ## Em toda animação do herói, o pano onde está o joelho subiu pelo menos o que a coxa subiu, na frente e atrás,
-## mesmo com a perna cruzada para o outro lado, e a barra do manto não entra no chão.
+## mesmo com a perna cruzada para o outro lado, e a barra do manto não entra no chão
+## com o herói de pé.
 func test_perna_nao_atravessa_o_pano() -> bool:
 	await _arvore().process_frame
 	var p := _pessoa("andarilho")
@@ -644,6 +645,7 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 	var panos: Panos = e.find_children("*", "Panos", false, false)[0]
 	var falta := 0.0
 	var chao := INF
+	var vinco := INF # negativo: abaixo do joelho o pano subiu por cima dele mesmo, e a anágua aparecia por fora
 	var quadros := 0
 	for anim in tocador.get_animation_list():
 		tocador.play(anim)
@@ -653,23 +655,30 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 			await e.skeleton_updated
 			var quadril := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips")).affine_inverse()
 			var ponto := func(nome: String) -> Vector3: return quadril * e.get_bone_global_pose(e.find_bone("J_Bip_" + nome)).origin
+			var fundo := func(nome: String) -> Vector3: # o pano na altura do joelho
+				return quadril * e.get_bone_global_pose(e.find_bone("J_Bip_" + nome)) * e.get_bone_rest(e.find_bone("J_Bip_%s2" % nome)).origin
 			for lado in ["L", "R"]:
 				var joelho: Vector3 = ponto.call(lado + "_LowerLeg")
 				var coxa: Vector3 = joelho - ponto.call(lado + "_UpperLeg")
 				var esquerda := smoothstep(0.085, -0.085, joelho.x) # a mistura dos dois lados em trajes.py
 				for parte: String in Panos.SENTIDOS:
 					var s: float = Panos.SENTIDOS[parte]
-					var pano: Vector3 = (ponto.call("R_%s2" % parte) - ponto.call("R_UpperLeg")).lerp(ponto.call("L_%s2" % parte) - ponto.call("L_UpperLeg"), esquerda)
+					var pano: Vector3 = (fundo.call("R_" + parte) - ponto.call("R_UpperLeg")).lerp(fundo.call("L_" + parte) - ponto.call("L_UpperLeg"), esquerda)
 					var subiu: float = atan2(coxa.z * s, -coxa.y) - panos.aberta[parte]
 					if subiu > 0.0 and absf(coxa.z) > 0.05:
 						falta = maxf(falta, minf(subiu, Panos.LIMITE) - atan2(pano.z * s, -pano.y))
 					var dobra := e.get_bone_global_pose(e.find_bone("J_Bip_%s_%s2" % [lado, parte]))
-					chao = minf(chao, (dobra * Vector3(0, -desce, 0)).y)
+					if quadril.affine_inverse().origin.y > 0.3: # sentado no rolamento, o pano fica debaixo do corpo
+						var acima := e.get_bone_global_pose(e.find_bone("J_Bip_%s_%s" % [lado, parte]))
+						var fora: float = s * panos.fundo(parte, coxa.length())
+						var no_joelho := e.get_bone_rest(e.find_bone("J_Bip_%s_%s2" % [lado, parte])).origin + Vector3(0, 0.05, fora)
+						vinco = minf(vinco, (acima * no_joelho - dobra * Vector3(0, -0.05, fora)).dot(acima.basis.y))
+						chao = minf(chao, (dobra * Vector3(0, -desce, fora)).y)
 			quadros += 1
 			await _arvore().process_frame # sai de dentro do sinal do esqueleto antes de soltá-lo
 	heroi.free()
-	print("perna além do pano: ", falta, " rad; barra: ", chao, " em ", quadros, " quadros")
-	return manto.size() > 0 and quadros >= 150 and falta < 0.25 and chao > -0.12
+	print("perna além do pano: ", falta, " rad; barra: ", chao, "; vinco: ", vinco, " em ", quadros, " quadros")
+	return manto.size() > 0 and quadros >= 150 and falta < 0.25 and chao > -0.12 and vinco > 0.0
 
 
 ## Em toda animação do herói, saia, manto e capa abrem e balançam, mas não viram do avesso: nenhum ponto do pano
@@ -677,10 +686,15 @@ func test_perna_nao_atravessa_o_pano() -> bool:
 func test_saia_nao_vira_para_cima() -> bool:
 	await _arvore().process_frame
 	var ok := true
-	for caso: Array in [["homem", "cima", "manto"], ["mulher", "cima", "manto"], ["mulher", "cima", "vestido"], ["homem", "baixo", "saia"],
-			["mulher", "baixo", "saia"], ["homem", "cima", "tunica"], ["homem", "cima", "casaco"], ["homem", "extra", "capa"], ["mulher", "extra", "capa"]]:
+	var casos := []
+	for peso in [0.5, 0.0, 1.0]:
+		casos.append(["mulher", "cima", "vestido", peso])
+		for corpo in ["homem", "mulher"]:
+			for peca in [["cima", "manto"], ["cima", "casaco"], ["cima", "tunica"], ["baixo", "saia"], ["extra", "capa"]]:
+				casos.append([corpo, peca[0], peca[1], peso])
+	for caso: Array in casos:
 		var p := _pessoa("andarilho")
-		p.aparencia.merge({"corpo": caso[0], "cima": "camisa", "baixo": "justa", "extra": ""}, true)
+		p.aparencia.merge({"corpo": caso[0], "cima": "camisa", "baixo": "justa", "extra": "", "peso": caso[3]}, true)
 		p.aparencia[caso[1]] = caso[2]
 		var heroi := TelaInventario.heroi_de_vitrine(AparenciaHeroi.completa(p).merged(p), 1)
 		_arvore().root.add_child(heroi)
@@ -692,19 +706,19 @@ func test_saia_nao_vira_para_cima() -> bool:
 		var barra := -1.0 # para onde aponta o pano abaixo do joelho: -1 é para baixo, 1 é para cima
 		var nua := INF
 		for anim in tocador.get_animation_list():
+			if caso[3] != 0.5 and anim != "Roll" and not anim.begins_with("NinjaJump"): # no gordo e no magro, só os que viram o corpo
+				continue
 			tocador.play(anim)
-			for i in 8:
-				tocador.seek(tocador.get_animation(anim).length * i / 8.0, true)
+			for i in 12:
+				tocador.seek(tocador.get_animation(anim).length * i / 12.0, true)
 				e.advance(0.1)
 				await e.skeleton_updated
-				var bacia := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips"))
-				if bacia.basis.y.y < 0.7: # rolando ou caído, o pano fica estendido no chão
-					continue
-				var quadril := bacia.affine_inverse()
+				var quadril := e.get_bone_global_pose(e.find_bone("J_Bip_C_Hips")).affine_inverse()
 				var poses := range(e.get_bone_count()).map(func(b: int) -> Transform3D: return quadril * e.get_bone_global_pose(b))
 				var junta := func(nome: String) -> Vector3: return poses[e.find_bone("J_Bip_" + nome)].origin
 				for osso in ["L_PanoFrente2", "R_PanoFrente2", "L_PanoAtras2", "R_PanoAtras2"]:
-					barra = maxf(barra, -poses[e.find_bone("J_Bip_" + osso)].basis.y.y)
+					if e.get_bone_global_pose(e.find_bone("J_Bip_" + osso)).origin.y > 0.3: # abaixo disso ele está estendido no chão
+						barra = maxf(barra, -poses[e.find_bone("J_Bip_" + osso)].basis.y.y)
 				var coxas := [junta.call("L_UpperLeg"), junta.call("R_UpperLeg")]
 				var joelhos := [junta.call("L_LowerLeg"), junta.call("R_LowerLeg")]
 				var teto := {-1.0: coxas[0].y, 1.0: coxas[0].y} # na frente e atrás
@@ -715,21 +729,21 @@ func test_saia_nao_vira_para_cima() -> bool:
 					var v := Vector3.ZERO
 					for par: Array in ponto[1]:
 						v += par[1] * (poses[par[0]] * par[2])
-					if v.y - teto[-1.0 if ponto[0] else 1.0] > pior:
+					if v.y - teto[-1.0 if ponto[0] else 1.0] > pior and (quadril.affine_inverse() * v).y > 0.3:
 						pior = v.y - teto[-1.0 if ponto[0] else 1.0]
-						onde = anim
+						onde = "%s %d" % [anim, i]
 					for k in 2:
 						var coxa: Vector3 = joelhos[k] - coxas[k]
 						var meio: Vector3 = v - coxas[k].lerp(joelhos[k], 0.5)
 						if ponto[0] and absf(meio.x) < 0.1 and absf(meio.dot(coxa.normalized())) < 0.1:
 							coberta[k] = maxf(coberta[k], meio.dot(Vector3(0, -coxa.z, coxa.y).normalized()))
 				for k in 2:
-					if caso[2] in ["manto", "vestido"] and joelhos[k].z < coxas[k].z - 0.15:
+					if caso[2] in ["manto", "vestido"] and caso[3] == 0.5 and joelhos[k].z < coxas[k].z - 0.15:
 						nua = minf(nua, coberta[k])
 			await _arvore().process_frame
 		heroi.free()
 		print("pano ", caso, ": ", pior, " m acima da perna em ", onde, "; coxa a ", nua, " m do pano; barra a ", barra, "; ", pontos.size(), " pontos")
-		ok = ok and pontos.size() > 50 and pior < 0.3 and barra < 0.5 and nua > 0.05
+		ok = ok and pontos.size() > 50 and pior < 0.3 and barra < 0.1 and nua > 0.05
 	return ok
 
 
@@ -755,7 +769,7 @@ func test_pano_mede_a_roupa_trocada() -> bool:
 	return medidas[1] > medidas[0] + 0.2 and is_equal_approx(medidas[0], medidas[2])
 
 
-## Uns 250 pontos do pano que pende dos ossos dele: se são da frente, e [osso, peso, lugar no osso] de cada um.
+## Uns 120 pontos do pano que pende dos ossos dele: se são da frente, e [osso, peso, lugar no osso] de cada um.
 func _pontos_de_pano(e: Skeleton3D, peca: String) -> Array:
 	var saida := []
 	for m: MeshInstance3D in e.find_children(peca, "MeshInstance3D", false, false):
@@ -772,7 +786,7 @@ func _pontos_de_pano(e: Skeleton3D, peca: String) -> Array:
 						partes.append([e.find_bone(osso), peso, m.skin.get_bind_pose(v[Mesh.ARRAY_BONES][i * por + k]) * ponto])
 				if partes.reduce(func(soma: float, par: Array) -> float: return soma + par[1], 0.0) > 0.99:
 					saida.append([ponto.z < 0.0, partes])
-	var passo := maxi(1, saida.size() / 250)
+	var passo := maxi(1, saida.size() / 120)
 	return range(0, saida.size(), passo).map(func(i: int) -> Array: return saida[i])
 
 
