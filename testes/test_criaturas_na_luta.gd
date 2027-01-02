@@ -19,7 +19,7 @@ func _correr(pressa: int) -> void:
 	Engine.max_physics_steps_per_frame = 8 * pressa
 	Engine.time_scale = pressa
 
-func _preparar(arma: String, id: String, distancia: float) -> Criatura:
+func _preparar(arma: String, id: String, distancia: float) -> Monstro:
 	Jogo.nova(0)
 	Jogo.partida.personagem = {"arma": arma}
 	Jogo.partida.progressao.nivel = 5
@@ -32,7 +32,7 @@ func _preparar(arma: String, id: String, distancia: float) -> Criatura:
 	_jogador.teletransportar(Vector3(0.0, 0.05, 8.5))
 	_jogador._visual.basis = Basis()
 	await _tique(20) # a navegação da arena entra no mapa
-	var c: Criatura = Grupo.cena_de(id).instantiate()
+	var c: Monstro = Grupo.cena_de(id).instantiate()
 	c.position = Vector3(0.0, 0.05, 8.5 - distancia)
 	_arena.add_child(c)
 	await _tique(20)
@@ -159,22 +159,99 @@ func test_golpe_na_cabeca_da_serpente_vale_com_o_corpo_ao_lado() -> bool:
 	await _destruir()
 	return ok
 
-## Cortar o último slime não vence o grupo: os filhotes ainda estão de pé.
-func test_grupo_so_e_vencido_depois_dos_filhotes() -> bool:
-	var c := await _preparar("espada", "slime_verde", 6.0)
-	c.free()
+func _grupo(ids: Array, nome: String = "teste") -> Grupo:
+	(await _preparar("espada", "goblin", 6.0)).free()
 	var grupo := Grupo.new()
-	grupo.ids.assign(["slime_verde"])
+	grupo.ids.assign(ids)
+	grupo.nome_grupo = nome
 	_arena.add_child(grupo)
-	var vitorias := [0]
-	grupo.vencido.connect(func(_nome: String) -> void: vitorias[0] += 1)
-	grupo._vivos[0].receber_golpe(9999, _jogador, true)
+	return grupo
+
+func _cortar(monstro: Monstro) -> void:
+	_jogador.ferir(monstro, 9999, true, Color.WHITE, 1.0, true)
+
+func _vitorias() -> int:
+	return Jogo.partida.feitos.contar("venceu_grupo", "teste")
+
+## Um só golpe derruba todos, em qualquer ordem: a vitória vem uma vez, e só depois dos filhotes.
+func test_grupo_so_e_vencido_depois_dos_filhotes() -> bool:
+	var ok := true
+	for ids: Array in [["slime_verde"], ["slime_verde", "goblin"], ["goblin", "slime_verde"], ["slime_verde", "slime_verde"]]:
+		var grupo := await _grupo(ids)
+		for monstro: Monstro in grupo._vivos.duplicate():
+			_cortar(monstro)
+		var cedo := _vitorias()
+		await _tique(5)
+		cedo += _vitorias()
+		var filhotes := grupo._vivos.duplicate()
+		var certos: bool = filhotes.size() == 2 * ids.count("slime_verde") and filhotes.all(func(f: Monstro) -> bool: return f.find_children("*", "MeshInstance3D", true, false)[0].visibility_range_end == Grupo.ALCANCE_VISIVEL)
+		for filhote: Monstro in filhotes:
+			_cortar(filhote)
+		await _tique(5)
+		if cedo != 0 or not certos or _vitorias() != 1:
+			print("  ", ids, " cedo ", cedo, " filhotes ", filhotes.size(), " vitórias ", _vitorias())
+			ok = false
+		await _destruir()
+	return ok
+
+## Um adulto morre no mesmo golpe que os filhotes do outro.
+func test_adulto_e_filhotes_no_mesmo_golpe_vencem_uma_vez() -> bool:
+	var grupo := await _grupo(["slime_verde", "slime_verde"])
+	var adulto: Monstro = grupo._vivos[1]
+	_cortar(grupo._vivos[0])
 	await _tique(5)
-	var filhotes := grupo._vivos.duplicate()
-	var ok: bool = vitorias[0] == 0 and filhotes.size() == 2
-	for filhote: Monstro in filhotes:
-		ok = ok and filhote.find_children("*", "MeshInstance3D", true, false)[0].visibility_range_end == Grupo.ALCANCE_VISIVEL
-		filhote.receber_golpe(9999, _jogador, true)
-	ok = ok and vitorias[0] == 1
+	_cortar(adulto)
+	for m: Monstro in grupo._vivos.duplicate():
+		if m.estado != "morto":
+			_cortar(m)
+	await _tique(5)
+	var ok := _vitorias() == 0 and grupo._vivos.size() == 2
+	for m: Monstro in grupo._vivos.duplicate():
+		_cortar(m)
+	ok = ok and _vitorias() == 1
 	await _destruir()
+	return ok
+
+## Comido pela serpente o último coelho, o grupo volta a nascer, mas a missão não anda.
+func test_coelho_comido_nao_e_vitoria_do_heroi() -> bool:
+	var ok := true
+	for comido: bool in [true, false]:
+		var grupo := await _grupo(["coelho"])
+		var serpente: Serpente = Grupo.CENAS["serpente"].instantiate()
+		serpente.position = Vector3(20.0, 0.05, 0.0)
+		_arena.add_child(serpente)
+		grupo._vivos[0].receber_golpe(9999, serpente if comido else _jogador, true)
+		ok = ok and _vitorias() == (0 if comido else 1) and grupo._tempo_desde_morte >= 0.0
+		await _destruir()
+	return ok
+
+## O herói foge: o reforço vai embora sem ser visto e o bando volta ao que era, podendo uivar de novo. Se algum
+## reforço morreu, não uiva mais.
+func test_reforco_vai_embora_quando_o_heroi_foge() -> bool:
+	var ok := true
+	for mata_um: bool in [false, true]:
+		var grupo := await _grupo(["packhound"])
+		var dono: Packhound = grupo._vivos[0]
+		dono.acordar()
+		for i in 240:
+			await _tique()
+			_jogador.vida = _jogador.vida_maxima
+			if grupo._vivos.size() == 4:
+				break
+		var vieram := grupo._vivos.size()
+		if mata_um:
+			_cortar(grupo._vivos[3])
+		_jogador.teletransportar(Vector3(0.0, 0.05, 60.0))
+		_jogador.set_physics_process(false)
+		_jogador._pivot.rotation = Vector3(0.0, PI, 0.0) # de costas para o bando
+		for m: Monstro in grupo._vivos:
+			m.estado = "voltando"
+		await _tique(120)
+		var certo: bool = vieram == 4 and grupo._vivos == [dono] and dono.ja_uivou == mata_um and _vitorias() == 0
+		_cortar(dono)
+		certo = certo and _vitorias() == 1
+		if not certo:
+			print("  matou ", mata_um, " vieram ", vieram, " ficaram ", grupo._vivos.size(), " uivou ", dono.ja_uivou, " vitórias ", _vitorias())
+		ok = ok and certo
+		await _destruir()
 	return ok

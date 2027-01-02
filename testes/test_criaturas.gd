@@ -182,6 +182,11 @@ func test_uivo_do_packhound_chama_a_matilha_uma_vez() -> bool:
 	var veio := await _ate(func() -> bool: return _matilha(cena["arena"]) == 4, 3.0)
 	await _avancar(3.0)
 	var so_uma := _matilha(cena["arena"]) == 4
+	for m: Node in cena["arena"].get_children(): # e quem veio nunca chama mais ninguém
+		if m is Packhound and m != c:
+			m.estado = "parado"
+			m.acordar()
+			so_uma = so_uma and m.estado == "perseguindo"
 	await _destruir(cena["arena"])
 	return uivou and ainda_so and veio and so_uma
 
@@ -299,14 +304,14 @@ func _slimes(arena: Node) -> Array:
 func test_slime_cortado_divide_se_uma_vez() -> bool:
 	var cena := await _preparar()
 	var c := _criar(cena["arena"], "slime_verde", Vector3(0, 0, 4)) as SlimeVerde
-	c.receber_golpe(9999, cena["jogador"], true)
+	cena["jogador"].ferir(c, 9999, true, Color.WHITE, 1.0, true)
 	await _avancar(0.2)
 	var menores := _slimes(cena["arena"])
 	var dois := menores.size() == 2 and menores.all(func(s: SlimeVerde) -> bool: return s.id == SlimeVerde.FILHOTE and s.vida < 30 and s.raio() < c.raio())
 	await _avancar(0.6)
 	var separados: bool = dois and menores[0].global_position.distance_to(menores[1].global_position) > 1.0
 	for s: SlimeVerde in menores:
-		s.receber_golpe(9999, cena["jogador"], true)
+		cena["jogador"].ferir(s, 9999, true, Color.WHITE, 1.0, true)
 	await _avancar(0.2)
 	var acabou := _slimes(cena["arena"]).is_empty()
 	await _destruir(cena["arena"])
@@ -314,14 +319,36 @@ func test_slime_cortado_divide_se_uma_vez() -> bool:
 		print([dois, separados, acabou])
 	return dois and separados and acabou
 
-func test_slime_sem_corte_nao_se_divide() -> bool:
+## Golpe de verdade com cada arma, e magia com a espada na mão: só a lâmina que toca o corpo divide.
+func test_so_lamina_divide_o_slime() -> bool:
+	var ok := true
+	for caso: Array in [["espada", "perto", 2], ["laminas", "perto", 2], ["espada_longa", "perto", 2], ["machado", "perto", 2], ["lanca", "perto", 0], ["punhos", "perto", 0], ["arco", "longe", 0], ["cajado", "longe", 0], ["espada", "magia", 0]]:
+		var cena := await _preparar()
+		var jogador: Jogador = cena["jogador"]
+		var c := _criar(cena["arena"], "slime_verde", Vector3(0, 0, 4)) as SlimeVerde
+		c.vida = 1
+		jogador._arma = caso[0]
+		if caso[1] == "magia":
+			jogador.ferir(c, 50, true)
+		else:
+			jogador.acertar_monstro(jogador._golpes.leve1, 0.0, c, Vector3.BACK, c.global_position, caso[1] == "perto")
+		await _avancar(0.2)
+		var menores := _slimes(cena["arena"]).size()
+		if menores != caso[2] or c.estado != "morto":
+			print(caso, " filhotes: ", menores, " ", c.estado)
+			ok = false
+		await _destruir(cena["arena"])
+	return ok
+
+func test_borda_da_poca_do_slime_some() -> bool:
 	var cena := await _preparar()
 	var c := _criar(cena["arena"], "slime_verde", Vector3(0, 0, 4)) as SlimeVerde
-	c.receber_golpe(9999, c, true) # quem bate não tem lâmina
-	await _avancar(0.2)
-	var inteiro := _slimes(cena["arena"]).is_empty()
+	var antes: float = c._gel.get_shader_parameter("contorno")
+	c.receber_golpe(9999, cena["jogador"], true)
+	await _arvore().create_timer(0.8).timeout
+	var depois: float = c._gel.get_shader_parameter("contorno")
 	await _destruir(cena["arena"])
-	return inteiro
+	return antes == 1.0 and depois == 0.0
 
 func test_mantis_finge_ser_planta_ate_chegarem_perto() -> bool:
 	for como: String in ["perto", "golpe"]:

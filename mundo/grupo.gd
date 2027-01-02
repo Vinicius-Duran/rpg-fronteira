@@ -57,6 +57,7 @@ func _receber(no: Node) -> void:
 		return
 	_vivos.append(monstro)
 	monstro.morreu.connect(_ao_morrer)
+	monstro.partiu.connect(_sair)
 	monstro.ferido.connect(_acordar)
 	if not monstro.is_node_ready():
 		await monstro.ready
@@ -81,10 +82,16 @@ func _acordar() -> void:
 ## em preparando/atacando a cada quadro — ver Monstro._vaga_de_ataque_livre); aqui só cuida do
 ## grupo como um todo: quando o último cai, começa a contagem para reaparecer.
 func _ao_morrer(monstro: Monstro) -> void:
+	if not (monstro is SlimeVerde and monstro.se_divide): # este só sai quando os filhotes já entraram
+		_sair(monstro)
+
+func _sair(monstro: Monstro) -> void:
 	_vivos.erase(monstro)
-	if not _vivos.is_empty() or (monstro is SlimeVerde and monstro.se_divide):
+	if not _vivos.is_empty():
 		return
 	_tempo_desde_morte = 0.0
+	if monstro.morto_por is Monstro: # o último foi caçado: reaparecem, mas a vitória não é do herói
+		return
 	# Registra a cada vitória, não só na primeira: code review do ciclo 1, achado 5 — uma missão
 	# que peça `quantidade > 1` de "venceu_grupo" (ver Missoes.pronta) nunca completaria se o grupo
 	# só contasse na primeira vez, e o grupo foi desenhado para ser vencido de novo após reaparecer.

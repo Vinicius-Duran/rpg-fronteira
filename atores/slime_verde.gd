@@ -6,7 +6,6 @@ extends Criatura
 const GEL := preload("res://mundo/aparencia/gel.gdshader")
 const FILHOTE := "slime_verde_menor"
 const TAMANHO_DO_FILHOTE := 0.62
-const ARMAS_SEM_FIO := ["arco", "punhos", "cajado", "lanca"]
 const MOLA := 90.0
 const FREIO := 7.0
 
@@ -14,12 +13,14 @@ var _gel: ShaderMaterial
 var _inercia := Vector3.ZERO
 var _balanco := Vector3.ZERO
 var _velocidade_antes := Vector3.ZERO
+var se_divide := false # morto, ainda vai virar dois: só depois deixa o grupo
 
 
 func _montar_aparencia() -> void:
 	super()
 	_gel = ShaderMaterial.new()
 	_gel.shader = GEL
+	_gel.set_shader_parameter("contorno", 1.0) # o Tween só anima parâmetro que o material já tem
 	for malha: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
 		_gel.set_shader_parameter("textura_albedo", (malha.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
 		malha.set_surface_override_material(2, _gel)
@@ -31,9 +32,6 @@ func _montar_aparencia() -> void:
 		capsula.height *= TAMANHO_DO_FILHOTE
 		_colisao.shape = capsula
 		_colisao.position *= TAMANHO_DO_FILHOTE
-
-
-var se_divide := false # o grupo só conta como vencido depois dos filhotes
 
 
 func _process(delta: float) -> void:
@@ -50,7 +48,7 @@ func _process(delta: float) -> void:
 func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
-	se_divide = id != FILHOTE and corta(origem)
+	se_divide = id != FILHOTE and cortado
 	super(dano, origem, interrompe)
 	var de := (global_position - origem.global_position) if origem else Vector3.ZERO
 	_balanco += global_basis.inverse() * Vector3(de.x, 0.0, de.z).normalized() * 2.6
@@ -59,11 +57,6 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		create_tween().tween_property(_gel, "shader_parameter/contorno", 0.0, 0.5)
 		if se_divide:
 			_dividir.call_deferred(de)
-
-
-## A arma de quem bateu tem fio?
-static func corta(origem: Node3D) -> bool:
-	return origem is Jogador and not origem._arma in ARMAS_SEM_FIO
 
 
 func _dividir(de: Vector3) -> void:
@@ -83,3 +76,4 @@ func _dividir(de: Vector3) -> void:
 		filhote.empurrar(corte * lado * 5.0)
 		filhote.estado = "ferido"
 		filhote._tocar_animacao("Hit_A")
+	partiu.emit(self)

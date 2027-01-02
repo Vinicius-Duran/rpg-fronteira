@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 signal morreu(monstro: Monstro)
 signal ferido
+signal partiu(monstro: Monstro) ## deixa o grupo: reforço que foi embora, slime que acabou de virar dois
 
 const CAMINHO_DADOS := "res://dados/monstros.json"
 const PERCEPCAO := 12.0
@@ -184,6 +185,9 @@ func _process(delta: float) -> void:
 func flash() -> void:
 	_tempo_flash = DURACAO_FLASH
 
+var cortado := false # o golpe que chega é de lâmina; Jogador.ferir o define antes de bater
+var morto_por: Node3D
+
 func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
@@ -193,6 +197,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if vida == 0:
 		_acabar_atordoamento()
 		estado = "morto"
+		morto_por = origem
 		velocity = Vector3.ZERO
 		_colisao.disabled = true
 		# Morrer ainda congelado por um golpe anterior não pode deixar Death_A pausada para

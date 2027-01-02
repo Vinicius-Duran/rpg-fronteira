@@ -8,9 +8,28 @@ const ENTRE_ONDAS := 0.45
 
 ## Cada um uiva uma vez só; quem veio pelo chamado já ouviu.
 var ja_uivou := false
+var reforco := false
 
+var _chamado_por: Packhound # só em reforço
+var _chamados := 0
 var _voz: Node
 var _proxima_onda := 0.0
+
+
+## Quem veio pelo uivo não mora ali: desistindo do herói, some assim que ele não está vendo. Se todos foram
+## embora vivos, quem os chamou pode uivar de novo; morto algum, não, para o bando não render sem fim.
+func _process(delta: float) -> void:
+	super(delta)
+	if not estado in ["voltando", "parado"] or not reforco or _jogador == null:
+		return
+	if global_position.distance_to(_jogador.global_position) <= PERCEPCAO or (_jogador as Jogador).camera_ve(global_position + Vector3.UP * 0.6):
+		return
+	if is_instance_valid(_chamado_por):
+		_chamado_por._chamados -= 1
+		if _chamado_por._chamados == 0:
+			_chamado_por.ja_uivou = false
+	partiu.emit(self)
+	queue_free()
 
 
 func _processar_parado() -> void:
@@ -102,9 +121,12 @@ func _chamar() -> void:
 		if usados.any(func(u: Vector3) -> bool: return u.distance_to(ponto) < 2.0):
 			continue
 		usados.append(ponto)
-		var reforco: Packhound = (load(scene_file_path) as PackedScene).instantiate()
-		reforco.ja_uivou = true
-		reforco.position = (get_parent() as Node3D).to_local(ponto + Vector3.UP * 0.1)
-		get_parent().add_child(reforco)
-		reforco._origem = _origem # desistem e voltam para o mesmo lugar que ele
-		reforco.estado = "perseguindo"
+		var novo: Packhound = (load(scene_file_path) as PackedScene).instantiate()
+		novo.ja_uivou = true
+		novo.reforco = true
+		novo._chamado_por = self
+		_chamados += 1
+		novo.position = (get_parent() as Node3D).to_local(ponto + Vector3.UP * 0.1)
+		get_parent().add_child(novo)
+		novo._origem = _origem # desistem e voltam para o mesmo lugar que ele
+		novo.estado = "perseguindo"
