@@ -7,12 +7,14 @@ const CENA_GOBLIN := preload("res://atores/monstro.tscn")
 const COR_REI := Color(1.0, 0.72, 0.25)
 # Os reforços surgem dos dois lados do rei, fora do alcance imediato do jogador.
 const DISTANCIA_REFORCO := 6.0
+const INTERVALO_DO_AVISO := 6.0 # quem insiste de longe não enche a tela
 
 var estado: String = "esperando"
 var luta: LutaChefe = LutaChefe.new()
 
 var _reforcos: Array[Monstro] = []
 var _apresentado: bool = false
+var _espera_do_aviso: float = 0.0
 
 @onready var _rei: ReiGoblin = $ReiGoblin
 
@@ -22,17 +24,19 @@ func _ready() -> void:
 	_rei.add_collision_exception_with(_rei.trono)
 	_rei.morreu.connect(_ao_vencer)
 	_rei.rugiu.connect(_ao_rugir)
+	_rei.provocado.connect(_ao_provocar, CONNECT_DEFERRED) # a cena corta o golpe do herói: só depois de ele acabar de acertar
 	if _jogador:
 		_jogador.caiu.connect(_ao_cair)
 		_jogador.pocao_usada.connect(luta.pocao_usada)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _jogador == null:
 		return
+	_espera_do_aviso = maxf(_espera_do_aviso - delta, 0.0)
 	var dormiu := _dormiu()
 	match estado:
 		"esperando":
-			if _jogador.estado != "caido" and (_distancia_do_jogador() <= _medida("raio_entrada") or _rei.provocado):
+			if _jogador.estado != "caido" and _distancia_do_jogador() <= _medida("raio_entrada"):
 				_comecar()
 		"lutando":
 			if _distancia_do_jogador() > _medida("raio_fuga"):
@@ -41,6 +45,16 @@ func _physics_process(_delta: float) -> void:
 			if dormiu:
 				estado = "esperando"
 				_rei.recomecar()
+
+## Flecha no trono. Começa a luta só de mais perto do que a distância em que ela se perde, com folga.
+func _ao_provocar() -> void:
+	if estado != "esperando" or _jogador == null or _jogador.estado == "caido":
+		return
+	if _distancia_do_jogador() <= _medida("raio_provocacao"):
+		_comecar()
+	elif _espera_do_aviso == 0.0:
+		_espera_do_aviso = INTERVALO_DO_AVISO
+		_chamar_hud("avisar", [Conversa.TEXTOS.avisos.chefe_longe, Conversa.TEXTOS.avisos.chefe_longe_texto % _rei._dados["nome"]])
 
 func _medida(nome: String) -> float:
 	return float(_rei._dados[nome])
@@ -54,8 +68,8 @@ func _comecar() -> void:
 		_rei.rugir()
 		_mostrar_barra()
 		return
-	_apresentado = true
 	await _apresentar()
+	_apresentado = estado == "lutando" # interrompida, ela volta na próxima
 	await _fechar_cena()
 	if estado == "lutando": # o próprio rugido termina em _rei.lutar()
 		_mostrar_barra()

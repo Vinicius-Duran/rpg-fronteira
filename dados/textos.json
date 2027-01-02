@@ -99,6 +99,8 @@
 		"nivel_texto": "+1 ponto de habilidade (K)   +%d pontos de atributo (C)",
 		"caiu": "Você caiu",
 		"caiu_texto": "Trouxeram você para a pousada. Um décimo do ouro ficou pelo caminho.",
+		"chefe_longe": "Longe demais",
+		"chefe_longe_texto": "O %s nem se mexe. Chegue mais perto para desafiá-lo.",
 		"sem_espaco": "Partida sem registro",
 		"sem_espaco_texto": "Os três espaços estão ocupados. Este progresso não será guardado."
 	},

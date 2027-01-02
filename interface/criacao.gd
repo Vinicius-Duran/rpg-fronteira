@@ -23,7 +23,13 @@ const COR_DA_PELE := Color(0.95, 0.82, 0.72) # a da textura, que o tom escolhido
 const CORPO := [Vector3(-0.19, 0.8, 4.9), 28.0]
 const AO_LADO := [Vector3(-0.42, 0.8, 4.9), 28.0] # no meio do vão entre a lista larga e a ficha
 const CURTAS := ["espada", "punhos"] # as outras armas pedem a câmera mais aberta
-const ABERTURA_COM_ARMA := 35.0
+const ABERTURA_COM_ARMA := 36.0
+## Câmera ao lado da lista de classes, nos outros passos, e altura dela: no balanço inteiro da espera a arma
+## fica a 15 pontos ou mais dos painéis e da trilha.
+const COM_ARMA := {
+	"espada_longa": [-0.50, -0.18, 1.24], "machado": [-0.63, -0.23, 0.84], "lanca": [-0.28, -0.16, 0.84],
+	"laminas": [-0.36, -0.18, 0.84], "arco": [-0.36, -0.18, 0.84], "cajado": [-0.38, -0.18, 1.06],
+}
 const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0] # à vontade ele fica mais alto, e a galhada precisa caber
 const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0]
 const DO_CORPO := ["roupa", "altura"] # o resto da aparência se vê de perto
@@ -164,7 +170,8 @@ func _plano_do_passo() -> Array:
 	var plano: Array = AO_LADO if passo == "classe" else CORPO
 	if _vista.arma in CURTAS:
 		return plano
-	return [Vector3(plano[0].x + 0.08, 1.1 if _vista.arma == "cajado" else 0.88, plano[0].z), ABERTURA_COM_ARMA * maxf(AparenciaHeroi.altura(_vista), 1.0)]
+	var lugar: Array = COM_ARMA[_vista.arma]
+	return [Vector3(lugar[0 if passo == "classe" else 1], lugar[2], plano[0].z), ABERTURA_COM_ARMA * maxf(AparenciaHeroi.altura(_vista), 1.0)]
 
 
 func _enquadrar(plano: Array) -> void:
@@ -343,7 +350,7 @@ func _posar(a_vontade: bool) -> void:
 func _mostrar(p: Dictionary) -> void:
 	_vista = p
 	if _vista.arma != _arma_montada:
-		if (_vista.arma in TelaInventario.COMPRIDAS) != (_arma_montada in TelaInventario.COMPRIDAS):
+		if _vista.arma in TelaInventario.COMPRIDAS or _arma_montada in TelaInventario.COMPRIDAS:
 			_giro = TelaInventario.giro_de_vitrine(_vista.arma, _giro_do_passo)
 		_arma_montada = _vista.arma
 		var novo := TelaInventario.heroi_de_vitrine(_vista, 1)

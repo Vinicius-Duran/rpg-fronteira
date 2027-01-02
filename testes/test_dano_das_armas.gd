@@ -1,12 +1,13 @@
 extends RefCounted
 # Quanto cada arma tira do Rei Goblin por segundo, apertando o botão de verdade e em cada jeito de lutar:
-# sequência inteira, carga depois de cada leve (solta logo ou cheia), e mergulho. Ver issue 54.
+# sequência inteira, carga depois de cada leve (solta logo ou cheia), e mergulhos seguidos. Ver issue 54.
 
 const TODAS := ["espada", "laminas", "espada_longa", "machado", "lanca", "arco", "cajado", "punhos"]
 const DE_LONGE := ["arco", "cajado"]
 const PRESSA := 12 # passos da física continuam de 1/60 s, só que doze vezes mais por segundo real
 const FOLGA := 0.15
 const TETO_EM_GRUPO := 1.5
+const MERGULHOS := 6 # seguidos: o que um deixa no alvo (o atordoamento) conta no próximo
 
 var _cena: Node3D
 var _jogador: Jogador
@@ -21,7 +22,7 @@ func _correr(pressa: int) -> void:
 	Engine.time_scale = pressa
 
 ## Diante do Rei Goblin, ou com um goblin em cada ângulo de `roda` (graus) a `raio` metros do herói.
-func _preparar(arma: String, roda: Array = [], raio: float = 0.0) -> void:
+func _preparar(arma: String, roda: Array = [], raio: float = 0.0, vivos: bool = false) -> void:
 	_correr(PRESSA) # a cada vez: o herói que sai da cena devolve o tempo ao normal
 	Jogo.nova(0)
 	Jogo.partida.personagem = {"arma": arma}
@@ -36,6 +37,13 @@ func _preparar(arma: String, roda: Array = [], raio: float = 0.0) -> void:
 	colisao.position.y = -0.5
 	chao.add_child(colisao)
 	_cena.add_child(chao)
+	if vivos: # sem por onde andar, os goblins de mentira não saem do lugar antes da medida
+		var malha := NavigationMesh.new()
+		malha.vertices = PackedVector3Array([Vector3(-90.0, 0.0, -90.0), Vector3(90.0, 0.0, -90.0), Vector3(90.0, 0.0, 90.0), Vector3(-90.0, 0.0, 90.0)])
+		malha.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+		var regiao := NavigationRegion3D.new()
+		regiao.navigation_mesh = malha
+		_cena.add_child(regiao)
 	_jogador = load("res://atores/jogador.tscn").instantiate()
 	_jogador.position.z = 7.0
 	_cena.add_child(_jogador)
@@ -52,7 +60,7 @@ func _preparar(arma: String, roda: Array = [], raio: float = 0.0) -> void:
 	for alvo in _alvos:
 		alvo.estado = "perseguindo"
 		alvo.vida = 10000000
-		alvo.set_physics_process(false) # é só o alvo: não anda, não bate e não cai
+		alvo.set_physics_process(vivos) # é só o alvo: não anda, não bate e não cai
 		if alvo is ReiGoblin:
 			alvo.fase = 2 # nada de virada no meio da conta
 	await _tique(20)
@@ -61,7 +69,7 @@ func _tique(quantos: int = 1) -> void:
 	for i in quantos:
 		await _arvore().physics_frame
 		for alvo in _alvos:
-			if alvo.estado == "atordoado": # o atordoamento que o machado dá também acaba
+			if alvo.estado == "atordoado" and not alvo.is_physics_processing(): # o atordoamento que o machado dá também acaba
 				alvo._processar_atordoado(1.0 / 60.0)
 
 func _vida() -> int:
@@ -124,19 +132,27 @@ func _medir(distancia: float, leves: int, carga: String) -> float:
 	await _tique(45) # o que ainda voa
 	return (vida - _vida()) * 60.0 / tempo
 
-## Pular e mergulhar sem parar.
+## Pular e mergulhar sem parar. Com `distancia` negativa o herói fica onde a luta o deixar.
 func _medir_mergulho(distancia: float) -> float:
-	_posicionar(distancia)
+	_posicionar(absf(distancia))
 	await _tique(3)
 	var vida := _vida()
 	var tempo := 0
-	_jogador.pular()
-	await _tique(18)
-	tempo += 18
-	_jogador.atacar("pesado")
-	while (_jogador.estado != "livre" or not _jogador.is_on_floor()) and tempo < 600:
-		await _tique()
-		tempo += 1
+	for n in MERGULHOS:
+		if n > 0 and distancia > 0.0:
+			_posicionar(distancia)
+		if distancia < 0.0:
+			_jogador.vida = _jogador.vida_maxima
+			_jogador.folego.atual = _jogador.folego.maximo
+		while not _jogador.pular() and tempo < 1800: # ferido, espera
+			await _tique()
+			tempo += 1
+		await _tique(18)
+		tempo += 18
+		_jogador.atacar("pesado")
+		while (_jogador.estado != "livre" or not _jogador.is_on_floor()) and tempo < 1800:
+			await _tique()
+			tempo += 1
 	await _tique(45)
 	return (vida - _vida()) * 60.0 / tempo
 
@@ -201,6 +217,27 @@ func test_machado_contra_grupo_fica_perto_da_espada() -> bool:
 					print("  falhou: ", arma)
 					ok = false
 				await _destruir()
+	_correr(1)
+	Engine.max_physics_steps_per_frame = 8
+	return ok
+
+
+## O mesmo com os goblins lutando: andam, cercam, batem e são jogados longe. Média de três lutas.
+func test_mergulhos_seguidos_contra_grupo_vivo() -> bool:
+	var ok := true
+	for quantos: int in [3, 5]:
+		var media := {}
+		for arma: String in ["espada", "machado"]:
+			media[arma] = 0.0
+			for luta in 3:
+				seed(luta + 7)
+				await _preparar(arma, range(quantos).map(func(i: int) -> float: return (i - quantos / 2) * 30.0), 1.8, true)
+				media[arma] += await _medir_mergulho(-2.0) / 3.0
+				await _destruir()
+		print("  %d goblins vivos, mergulhos seguidos: machado %.1f, espada %.1f, %.2f" % [quantos, media.machado, media.espada, media.machado / media.espada])
+		if media.machado > media.espada * TETO_EM_GRUPO or media.espada == 0.0:
+			print("  falhou")
+			ok = false
 	_correr(1)
 	Engine.max_physics_steps_per_frame = 8
 	return ok

@@ -1124,9 +1124,15 @@ func _tentar_acertar(golpe: Dictionary) -> void:
 ## Pública para o projétil: dano, empurrão e efeitos de um golpe que encontrou `monstro` em `ponto`. De
 ## perto o herói também sente a pausa do impacto.
 func acertar_monstro(golpe: Dictionary, carga: float, monstro: Monstro, direcao: Vector3, ponto: Vector3, de_perto: bool) -> void:
+	if monstro.intocavel():
+		monstro.receber_golpe(0, self, false)
+		EfeitosCombate.faiscas(get_tree().root, ponto, direcao + Vector3.UP * 0.4, 8, Espada.COR_LEVE)
+		return
 	var interrompe: bool = golpe.get("interrompe", false)
 	var mult := float(golpe["mult"]) * (1.0 + carga * float(COMBATE.bonus_carga))
-	var critico: bool = golpe.get("pesado", false) and monstro.aproveitar_atordoado()
+	# Mergulhar sem parar não pode atordoar e dobrar o dano do seguinte: quem abre a guarda assim tem de variar o golpe.
+	var mergulho: bool = golpe == _golpes.mergulho
+	var critico: bool = golpe.get("pesado", false) and not (mergulho and monstro.atordoado_por_mergulho) and monstro.aproveitar_atordoado()
 	if critico:
 		mult *= float(COMBATE.dano_em_atordoado)
 	direcao = _no_plano(direcao).normalized()
@@ -1136,6 +1142,7 @@ func acertar_monstro(golpe: Dictionary, carga: float, monstro: Monstro, direcao:
 	ferir(monstro, calcular_dano(mult), interrompe or (de_perto and _golpe_aereo), cor if forte else Color.WHITE, 1.8 if critico else 1.0)
 	if golpe.has("quebra") and not critico and monstro.interrompivel():
 		monstro.atordoar(float(golpe.quebra))
+		monstro.atordoado_por_mergulho = mergulho
 	if not interrompe:
 		energia.repor(BONUS_ENERGIA_LEVE_ACERTADO)
 	var duracao := float(golpe.get("pausa", DURACAO_CONGELAMENTO_PESADO if forte else DURACAO_CONGELAMENTO))
@@ -1160,6 +1167,9 @@ func calcular_dano_de_habilidade(mult: float) -> int:
 ## mostra o número, conta o golpe e registra o abate.
 func ferir(monstro: Monstro, dano: int, interrompe: bool = false, cor: Color = Color.WHITE, escala_numero: float = 1.0) -> void:
 	if monstro.estado == "morto":
+		return
+	if monstro.intocavel():
+		monstro.receber_golpe(0, self, false)
 		return
 	var critico: bool = float(_atributos.sorte) > 0.0 and sorteio.call() < float(_atributos.sorte)
 	if critico:

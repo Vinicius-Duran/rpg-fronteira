@@ -5,11 +5,12 @@ extends Tela
 const LADO := 140.0
 const COLUNAS := 7
 const LADO_LUGAR := 108.0
-const COMPRIDAS := ["espada_longa", "machado", "lanca"] # seguradas de lado, à frente do corpo
+## Giro em graus do herói que segura arma comprida: com outro, ela sairia do quadro ou sumiria de ponta.
+const COMPRIDAS := {"espada_longa": 152.0, "machado": 168.0, "lanca": 176.0}
 ## Abertura, lado e altura da câmera: o herói mais alto e a arma do último nível cabem inteiros.
 const QUADRO := {
-	"espada": [30.0, -0.42, 0.92], "laminas": [28.0, -0.18, 0.92], "espada_longa": [33.0, 0.1, 0.92], "machado": [33.0, 0.1, 0.92],
-	"lanca": [33.0, 0.1, 0.92], "arco": [28.0, 0.0, 0.92], "cajado": [34.0, -0.2, 1.1], "punhos": [26.0, -0.2, 0.92],
+	"espada": [30.0, -0.42, 0.92], "laminas": [28.0, -0.18, 0.92], "espada_longa": [38.0, -0.1, 1.38], "machado": [34.0, -0.33, 1.05],
+	"lanca": [32.0, 0.05, 0.9], "arco": [28.0, 0.0, 0.92], "cajado": [34.0, -0.2, 1.1], "punhos": [26.0, -0.2, 0.92],
 }
 
 var _textos: Dictionary = Conversa.TEXTOS.inventario
@@ -86,9 +87,8 @@ func barra_cor(nome: String) -> Color:
 	return _grade.get_theme_color(nome, "Cores")
 
 
-## Giro do herói em graus numa tela estreita: de lado, a arma comprida sairia do quadro.
 static func giro_de_vitrine(arma: String, normal: float) -> float:
-	return 152.0 if arma in COMPRIDAS else normal
+	return COMPRIDAS.get(arma, normal)
 
 
 ## O herói como imagem, com a aparência e a arma dele; a criação de personagem usa o mesmo.
@@ -101,7 +101,7 @@ static func heroi_de_vitrine(personagem: Dictionary, nivel_arma: int) -> Node3D:
 	var arma := Personagem.arma(personagem)
 	anim.play(Jogador.espera_de(arma))
 	Jogador.montar_arma(heroi, arma, nivel_arma)
-	heroi.rotation_degrees.y = 180.0 + (-15.0 if arma in COMPRIDAS else 50.0) # o modelo olha para -Z
+	heroi.rotation_degrees.y = giro_de_vitrine(arma, 230.0) # o modelo olha para -Z
 	return heroi
 
 

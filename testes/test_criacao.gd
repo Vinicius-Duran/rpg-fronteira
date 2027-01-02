@@ -291,7 +291,7 @@ func test_vestir_de_novo_nao_acumula_pecas() -> bool:
 	return vestido and limpo
 
 
-## Da ponta ao cabo, a arma cabe entre os dois painéis e abaixo da trilha de passos.
+## Da ponta ao cabo, a arma cabe entre os dois painéis e abaixo da trilha de passos, em todo o balanço da espera.
 func test_arma_inteira_fora_dos_paineis() -> bool:
 	await _arvore().process_frame
 	var tela := SubViewport.new()
@@ -308,19 +308,25 @@ func test_arma_inteira_fora_dos_paineis() -> bool:
 				criacao.personagem.aparencia.altura = altura
 				criacao.ir_para(passo)
 				criacao._tween_camera.custom_step(1.0)
+				var tocador: AnimationPlayer = criacao._heroi.find_children("*", "AnimationPlayer", false, false)[0]
 				for i in 4:
 					await _arvore().process_frame
 				var livre := Rect2(criacao._conteudo.get_parent().get_global_rect().end.x, criacao._trilha.get_global_rect().end.y, 0.0, 0.0)
 				livre.end = Vector2(criacao._ficha.get_global_rect().position.x, 1080.0)
-				for malha: MeshInstance3D in criacao._heroi.find_children("*", "MeshInstance3D", true, false):
-					if not _da_arma(malha) or malha.top_level or not malha.mesh or not malha.is_visible_in_tree():
-						continue
-					for v: Vector3 in malha.mesh.get_faces():
-						var ponto := criacao._camera.unproject_position(malha.global_transform * v)
-						if not livre.has_point(ponto):
-							print("  falhou: %s, altura %.2f, passo %d: %s fora de %s" % [opcao[2], altura, passo, ponto, livre])
-							ok = false
-							break
+				for momento in 8:
+					tocador.play(tocador.current_animation, 0.0)
+					tocador.seek(tocador.current_animation_length * momento / 8.0, true)
+					await _arvore().process_frame
+					await _arvore().process_frame
+					for malha: MeshInstance3D in criacao._heroi.find_children("*", "MeshInstance3D", true, false):
+						if not _da_arma(malha) or malha.top_level or not malha.mesh or not malha.is_visible_in_tree():
+							continue
+						for v: Vector3 in malha.mesh.get_faces():
+							var ponto := criacao._camera.unproject_position(malha.global_transform * v)
+							if not livre.has_point(ponto):
+								print("  falhou: %s, altura %.2f, passo %d, momento %d: %s fora de %s" % [opcao[2], altura, passo, momento, ponto, livre])
+								ok = false
+								break
 	tela.free()
 	return ok
 
