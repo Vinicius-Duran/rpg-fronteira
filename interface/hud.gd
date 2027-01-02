@@ -15,6 +15,7 @@ const VIDA_POR_SEGMENTO := 25.0
 const TELAS := {
 	"arvore": "res://interface/arvore.tscn",
 	"inventario": "res://interface/inventario.tscn",
+	"mapa": "res://interface/mapa.tscn",
 	"ficha": "res://interface/ficha.tscn",
 	"pausa": "res://interface/pausa.tscn",
 }

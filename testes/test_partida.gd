@@ -8,6 +8,7 @@ func test_salva_e_volta_igual() -> bool:
 	p.arvore.comprar("shunpo", 5)
 	p.equipar(2, "shunpo")
 	p.feitos.registrar("sobreviveu", "lycaon", "fundo", 3)
+	p.descobertos = ["firstia", "campos", "borda", "fundo"]
 	p.equipar_suprema("vazio_ilimitado")
 	p.inventario.ouro = 77
 	p.inventario.adicionar("pocao", 2)
