@@ -561,9 +561,9 @@ class Alfaiate:
         base = np.linalg.norm(f[:, [0, 2]] - eixo, axis=1).max()
         ang = np.linspace(0, 2 * np.pi, n, endpoint=False)
         pts = []
-        sobe = np.r_[-1.0, np.linspace(0, 1, 5)]  # a primeira volta entra no casaco, e o pé da gola anda com ele
+        sobe = np.r_[-1.8, np.linspace(0, 1, 5)]  # a primeira volta entra fundo no casaco: na corrida ele desce da nuca
         for s in sobe:
-            r = base + folga + 0.022 * min(1 - s, 1) ** 2 + abre * max(s, 0) ** 2
+            r = base + folga + (0.022 * (1 - s) ** 2 + abre * s ** 2 if s >= 0 else -0.008)
             pts.append(np.stack([eixo[0] + np.sin(ang) * r, np.full(n, y + altura * s) + 0.018 * np.cos(ang) * (1 - s * 0.3), eixo[1] + np.cos(ang) * r * 1.02], -1))
         pts = np.array(pts)
         alto = np.clip(sobe, 0, 1)[:, None, None]
@@ -822,11 +822,11 @@ class Alfaiate:
         # Traje de monge: pano cruzado sem mangas e faixa larga.
         v = 0.1 if mulher else 0.17  # na mulher acaba acima do vão dos seios, onde o debrum dobraria
         gi = self.casca(0.019 if mulher else 0.014, 14, de=cin - 0.05, ate=aberto, decote=v, largura=0.085, manga=self.ombro + 0.03)
-        self.por("cima_cruzado", "linho", self.casca(0.007, 8, de=aberto - v - 0.002, ate=aberto - 0.01, decote=v - 0.07 if mulher else 0.09, largura=0.07, manga=self.ombro))
+        self.por("cima_cruzado", "linho", self.casca(0.007, 8, de=aberto - 0.172, ate=aberto - 0.01, decote=v - 0.07 if mulher else 0.09, largura=0.07, manga=self.ombro + (0.024 if mulher else 0)))  # na cava larga da mulher se veria o avesso do pano
         cava = self.barra(gi, self.ombro + 0.012, self.ombro + 0.03, 0.005, 0)
         ab = self.saia(cin - 0.02, q - 0.2, 0.027, 0.05, 6, 0.008, 0.3)
         self.por("cima_cruzado", "cor", self._decote(gi, aberto, v, 0.085, 0.03, True), ab)
-        self.por("cima_cruzado", "detalhe", self._decote(gi, aberto, v, 0.085, 0.03), cava.recortar(cava.pos[:, 1] - self.y_braco + 0.035), self.cinto(cin, 0.11, 0.024, 0.008), self.barra(ab, q - 0.2, q - 0.175), self._pontas(ab, cin - 0.055, q - 0.19))
+        self.por("cima_cruzado", "detalhe", self._decote(gi, aberto, v, 0.085, 0.03), cava.recortar(cava.pos[:, 1] - self.y_braco + (0.015 if mulher else 0.035)), self.cinto(cin, 0.11, 0.024, 0.008), self.barra(ab, q - 0.2, q - 0.175), self._pontas(ab, cin - 0.055, q - 0.19))
 
         if mulher:
             # Corpete sobre blusa de ombro de fora.
