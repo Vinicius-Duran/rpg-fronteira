@@ -253,3 +253,45 @@ func test_vestir_de_novo_nao_acumula_pecas() -> bool:
 	var limpo := cabeca.get_child_count() == 0
 	heroi.free()
 	return vestido and limpo
+
+
+## Da ponta ao cabo, a arma cabe entre os dois painéis e abaixo da trilha de passos.
+func test_arma_inteira_fora_dos_paineis() -> bool:
+	await _arvore().process_frame
+	var tela := SubViewport.new()
+	tela.size = Vector2i(1920, 1080)
+	_arvore().root.add_child(tela)
+	var criacao := Criacao.new()
+	criacao.theme = load("res://interface/tema.tres")
+	tela.add_child(criacao)
+	var ok := true
+	for opcao: Array in [["cavaleiro", "espada_longa", "espada_longa"], ["guerreiro", "barbaro", "machado"], ["lanceiro", "dragoeiro", "lanca"], ["mago", "feiticeiro", "cajado"], ["ladrao", "assassino", "laminas"], ["arqueiro", "cacador", "arco"]]:
+		for altura: float in Personagem.DADOS.aparencia.altura:
+			for passo in [0, 1, 2, 4]:
+				criacao.personagem.merge({"classe": opcao[0], "subclasse": opcao[1], "arma": opcao[2]}, true)
+				criacao.personagem.aparencia.altura = altura
+				criacao.ir_para(passo)
+				criacao._tween_camera.custom_step(1.0)
+				for i in 4:
+					await _arvore().process_frame
+				var livre := Rect2(criacao._conteudo.get_parent().get_global_rect().end.x, criacao._trilha.get_global_rect().end.y, 0.0, 0.0)
+				livre.end = Vector2(criacao._ficha.get_global_rect().position.x, 1080.0)
+				for malha: MeshInstance3D in criacao._heroi.find_children("*", "MeshInstance3D", true, false):
+					if not _da_arma(malha) or malha.top_level or not malha.mesh or not malha.is_visible_in_tree():
+						continue
+					for v: Vector3 in malha.mesh.get_faces():
+						var ponto := criacao._camera.unproject_position(malha.global_transform * v)
+						if not livre.has_point(ponto):
+							print("  falhou: %s, altura %.2f, passo %d: %s fora de %s" % [opcao[2], altura, passo, ponto, livre])
+							ok = false
+							break
+	tela.free()
+	return ok
+
+
+func _da_arma(no: Node) -> bool:
+	while no:
+		if no.has_meta(Arsenal.MARCA):
+			return true
+		no = no.get_parent()
+	return false

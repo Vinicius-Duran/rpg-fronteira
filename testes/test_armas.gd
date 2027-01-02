@@ -153,8 +153,9 @@ func test_aparar_e_esquivar_com_cada_arma() -> bool:
 		await _destruir()
 	return ok
 
-## Dano por segundo da sequência, pelos dados: nenhuma arma some nem domina diante da espada.
-func test_armas_ficam_perto_da_espada_em_dano() -> bool:
+## Só no clique, pelos dados: nenhuma arma some nem domina diante da espada. As outras formas de lutar
+## estão em test_dano_das_armas.gd.
+func test_so_no_clique_as_armas_ficam_perto_da_espada() -> bool:
 	var ok := true
 	var da_espada := _por_segundo("espada")
 	for arma: String in OUTRAS:
@@ -170,7 +171,8 @@ func _por_segundo(arma: String) -> float:
 	var tempo := 0.0
 	for n in range(1, quantos + 1):
 		var g: Dictionary = golpes["leve%d" % n]
-		mult += float(g.mult) * int(g.get("acertos", 1)) * int(g.get("projetil", {}).get("leque", 1))
+		var regra: Dictionary = g.get("projetil", {})
+		mult += float(g.mult) * int(g.get("acertos", 1)) * (1.0 + (int(regra.get("leque", 1)) - 1) * float(regra.get("repetido", 0.0)))
 		tempo += (float(g.livre) - float(g.inicio)) / float(g.get("ritmo", 1.0))
 	return mult / tempo
 

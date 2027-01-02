@@ -2,6 +2,7 @@ class_name Monstro
 extends CharacterBody3D
 
 signal morreu(monstro: Monstro)
+signal ferido
 
 const CAMINHO_DADOS := "res://dados/monstros.json"
 const PERCEPCAO := 12.0
@@ -187,6 +188,7 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 	if estado == "morto":
 		return
 	vida = maxi(vida - dano, 0)
+	ferido.emit()
 	Som.tocar(id + ("_morte" if vida == 0 else "_dor"), global_position)
 	if vida == 0:
 		_acabar_atordoamento()
@@ -210,9 +212,18 @@ func receber_golpe(dano: int, origem: Node3D, interrompe: bool) -> void:
 		estado = "ferido"
 		_tempo_estado = 0.0
 		_tocar_animacao("Hit_A")
+	elif estado == "parado":
+		acordar()
 	elif estado == "voltando":
 		# Quem não é interrompido (bruto, golpe leve) também revida; se ainda estiver além de
 		# DESISTENCIA, _processar_perseguindo o manda de volta.
+		estado = "perseguindo"
+
+## Apanhou, ou viu o companheiro de grupo apanhar, sem ter percebido o herói: vem atrás dele.
+func acordar() -> void:
+	if estado == "parado":
+		if _anim:
+			_animar(true)
 		estado = "perseguindo"
 
 ## Quem morre erguido no ar desce até o chão: a física já foi desligada, então a queda é por conta própria.

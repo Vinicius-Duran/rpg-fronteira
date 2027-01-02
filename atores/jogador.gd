@@ -132,6 +132,7 @@ var _tempo_estado: float = 0.0
 var _direcao_esquiva: Vector3 = Vector3.ZERO
 var _combo: int = 0 # golpes leves já dados na sequência
 var _tempo_sem_atacar: float = 0.0
+var _decidindo: bool = false # o botão que começou este golpe ainda não disse se é clique ou carga
 var _segurando: float = -1.0 # há quanto tempo o botão de ataque está apertado; negativo: solto
 var _carga: float = 0.0
 var _pos_golpe: float = 0.0 # instante da animação original em que o golpe está
@@ -293,6 +294,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pivot.rotation.y -= event.screen_relative.x * SENSIBILIDADE_MOUSE * Config.sensibilidade
 	if event.is_action_pressed("leve"):
 		_segurando = 0.0
+		_decidindo = false # outro aperto: não é mais o que começou o golpe em curso
 		atacar("leve")
 	elif event.is_action_pressed("aparar"):
 		aparar(_direcao_entrada())
@@ -320,7 +322,8 @@ func _physics_process(delta: float) -> void:
 		if _tempo_congelado == 0.0:
 			_anim.speed_scale = _velocidade_anim_salva
 		return
-	if _tempo_clique_guardado > 0.0:
+	# Ataque guardado com o botão ainda apertado não vence: é uma carga à espera do fim do golpe.
+	if _tempo_clique_guardado > 0.0 and not (_clique_guardado == "leve" and _segurando >= 0.0):
 		_tempo_clique_guardado = maxf(_tempo_clique_guardado - delta, 0.0)
 		if _tempo_clique_guardado == 0.0:
 			_clique_guardado = ""
@@ -583,6 +586,8 @@ func _pode_atacar_no_ar() -> bool:
 
 ## Cai de lâmina à frente sobre o inimigo mais próximo e abre uma onda ao tocar o chão.
 func _iniciar_mergulho() -> bool:
+	if _golpes_no_ar >= ESGOTADO:
+		return false
 	if not folego.gastar(float(COMBATE.ar.mergulho.custo_folego)):
 		return false
 	if _golpes.mergulho.has("projetil"): # quem luta de longe fica no alto e atira para baixo
@@ -781,6 +786,7 @@ func _iniciar_golpe(chave: String, carga: float = 0.0) -> void:
 	_encerrar_golpe()
 	estado = "atacando"
 	_golpe_atual = golpe
+	_decidindo = _segurando >= 0.0
 	_golpe_aereo = _pode_atacar_no_ar()
 	# O contragolpe e o mergulho param onde estão: o embalo levaria o herói para longe de quem aparou.
 	_embalo = Vector3.ZERO if chave in ["aparo", "mergulho"] else _no_plano(velocity)
@@ -817,7 +823,8 @@ func _processar_ataque(delta: float) -> void:
 	var janela_de := float(golpe["janela_de"])
 	var janela_ate := float(golpe["janela_ate"])
 	var freio := 1.0
-	if _segurando > TEMPO_CLIQUE_CURTO and _pos_golpe < janela_de and not golpe.get("pesado", false) and (is_on_floor() or _golpe_aereo):
+	var vira_carga: bool = not golpe.get("pesado", false) and (is_on_floor() or _golpe_aereo)
+	if _segurando > TEMPO_CLIQUE_CURTO and _pos_golpe < janela_de and vira_carga:
 		if _segurando >= float(COMBATE.segurar) and golpe != _golpes.aparo:
 			if is_on_floor():
 				_combo = posmod(_combo - 1, _finalizadores().size()) # o leve que virou carga não conta na sequência
@@ -830,9 +837,14 @@ func _processar_ataque(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
 		velocity.y = maxf(velocity.y, -float(COMBATE.ar.ataque.queda))
-	_anim.speed_scale = freio
 	var antes := _pos_golpe
 	_pos_golpe += delta * float(golpe.get("ritmo", 1.0)) * freio
+	# Arma ligeira chega ao acerto antes de se saber se é clique ou carga: espera ali, com o braço armado.
+	if _decidindo and vira_carga and antes < janela_de and _segurando >= 0.0 and _segurando < float(COMBATE.segurar) and _pos_golpe >= janela_de:
+		_pos_golpe = maxf(antes, janela_de - 0.001)
+		freio = 0.0
+	if golpe["anim"] != "": # sem animação própria, quem toca são as pernas do arqueiro
+		_anim.speed_scale = freio
 	# Do começo do golpe ao fim da janela: o corpo avança, gira e salta junto com a lâmina.
 	var inicio := float(golpe.get("pose", golpe["inicio"]))
 	var disparo := maxf(janela_de - 0.07, inicio)
@@ -892,9 +904,10 @@ func _atirar(golpe: Dictionary) -> void:
 	if not Monstro.raio_no_cenario(self, peito, de).is_empty():
 		de = peito
 	var leque := int(regra.get("leque", 1))
+	var feridos: Array[Monstro] = []
 	for i in leque:
 		var desvio := deg_to_rad(float(regra.get("abertura", 0.0))) * (i / (leque - 1.0) - 0.5) if leque > 1 else 0.0
-		Projetil.soltar(self, golpe, _carga, de, ate, desvio, Jogo.partida.inventario.espada)
+		Projetil.soltar(self, golpe, _carga, de, ate, desvio, Jogo.partida.inventario.espada)._feridos_no_leque = feridos
 	Som.tocar(regra.som, de)
 	EfeitosCombate.clarao(get_tree().root, de, 1.3 if golpe.get("forte", false) else 0.7, Espada.COR_FORTE if regra.tipo == "flecha" and golpe.get("forte", false) else (Espada.COR_LEVE if regra.tipo == "flecha" else Forja.LUZ_CAJADO[Jogo.partida.inventario.espada - 1]), 0.18)
 	_tremor = maxf(_tremor, 1.2 if golpe.get("forte", false) else 0.4)

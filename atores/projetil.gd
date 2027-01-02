@@ -23,6 +23,7 @@ var _carga: float
 var _velocidade: Vector3
 var _andou: float = 0.0
 var _atingidos: Array[Monstro] = []
+var _feridos_no_leque: Array[Monstro] = [] # a mesma lista em todos os que saíram juntos
 var _cor: Color
 var _parado: float = -1.0
 var _rastro: Node3D
@@ -146,7 +147,12 @@ func _acertar(de: Vector3, ate: Vector3) -> bool:
 			global_position = perto[0]
 			_explodir()
 			return true
-		_heroi.acertar_monstro(_golpe, _carga, monstro, _velocidade, perto[0], false)
+		var golpe := _golpe
+		if monstro in _feridos_no_leque: # o leque é para o grupo: no mesmo alvo só o primeiro dói inteiro
+			golpe = _golpe.duplicate()
+			golpe.mult = float(_golpe.mult) * float(_regra.repetido)
+		_feridos_no_leque.append(monstro)
+		_heroi.acertar_monstro(golpe, _carga, monstro, _velocidade, perto[0], false)
 		if _atingidos.size() > int(_regra.get("atravessa", 0)):
 			global_position = perto[0]
 			_terminar()
@@ -156,6 +162,7 @@ func _acertar(de: Vector3, ate: Vector3) -> bool:
 func _bater(normal: Vector3) -> void:
 	EfeitosCombate.faiscas(get_tree().root, global_position, normal, 8, _cor, 5.0)
 	if _regra.has("explosao"):
+		global_position += normal * 0.1 # do lado de cá da parede
 		_explodir()
 	elif _regra.tipo == "flecha":
 		_parado = 0.0
@@ -179,7 +186,7 @@ func _explodir() -> void:
 	Som.tocar("magia_explosao", global_position)
 	for monstro: Monstro in get_tree().get_nodes_in_group("monstros"):
 		var ate := monstro.ponto_perto(global_position) + Vector3.UP * minf(monstro.altura() / 2.0, 1.5) - global_position
-		if monstro.estado != "morto" and ate.length() <= raio + monstro.raio():
+		if monstro.estado != "morto" and ate.length() <= raio + monstro.raio() and Monstro.raio_no_cenario(self, global_position, global_position + ate).is_empty():
 			_heroi.acertar_monstro(_golpe, _carga, monstro, ate if ate.length() > 0.2 else _velocidade, monstro.ponto_perto(global_position) + Vector3.UP * minf(1.1, monstro.altura() * 0.6), false)
 	queue_free()
 
