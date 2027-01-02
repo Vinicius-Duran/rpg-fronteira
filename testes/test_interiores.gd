@@ -132,6 +132,12 @@ func test_todo_ponto_e_morador_de_casa_se_alcanca_do_chao() -> bool:
 			alvos += firstia.get_node("Dentro" + ficha["nome"]).get_children().filter(func(no: Node) -> bool: return no is QuadroMissoes)
 		for alvo: Node3D in alvos:
 			quantos += 1
+			if alvo is Morador and alvo.dados.get("espera", "") == "sentado":
+				var quadril := alvo.global_transform * Vector3(0.0, 1.3, 0.3)
+				var assento := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(quadril, quadril + Vector3.DOWN * 0.9, corpo.collision_mask, [jogador.get_rid(), alvo.get_rid()]))
+				if assento.is_empty():
+					print("    %s: %s está sentado no ar" % [ficha["nome"], alvo.dados.nome])
+					tudo = false
 			var achou := false
 			var centro := casa.affine_inverse() * alvo.global_position
 			for i in 625:
