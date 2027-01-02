@@ -18,7 +18,7 @@ const PONTO_CLAREIRA := Vector3(0.0, 0.0, 437.0)
 
 # Onde cada começo de Personagem.origem(p).inicio acorda, na primeira vez. Os dois olham para a cidade.
 const NASCIMENTOS := {
-	"floresta": Vector3(-5.4, 0.0, 177.0), # à beira da trilha, a mais de 40 m do primeiro goblin
+	"floresta": Vector3(-2.0, 0.0, 168.5), # na trilha, onde o chão é plano para quem acorda deitado, longe do primeiro goblin
 	"estrada": Vector3(0.0, 0.0, 52.0), # diante do portão, do lado de fora
 }
 

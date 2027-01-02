@@ -22,10 +22,12 @@ const TOPO := 124.0
 const MARGEM := 64.0
 const GIRO_INICIAL := 215.0
 const GIRO_DO_ROSTO := 192.0
+const GIRO_DA_LISTA := 255.0 # a arma aponta para a câmera: de lado, a lista larga a cobriria
 const GIRO_POR_SEGUNDO := 170.0
 const ALTURA_DO_MODELO := 1.74 # metros, do chão ao alto da testa
 # Câmera do palco: posição e abertura.
 const CORPO := [Vector3(-0.19, 0.8, 4.9), 28.0]
+const AO_LADO := [Vector3(-0.42, 0.8, 4.9), 28.0] # no meio do vão entre a lista larga e a ficha
 const EM_PE := [Vector3(-0.2, 0.9, 4.9), 31.0] # à vontade ele fica mais alto, e a galhada precisa caber
 const ROSTO := [Vector3(-0.2, 1.53, 2.6), 17.0]
 const INTEIRO := [Vector3(-0.2, 1.03, 4.9), 33.0] # não acompanha a altura: o anão fica baixo na tela
@@ -241,6 +243,8 @@ func _montar_ficha() -> void:
 	var topo := Tela.coluna_em(coluna, 0)
 	_ficha_nome = Tela.rotulo(topo, "", "Titulo")
 	_ficha_resumo = Tela.rotulo(topo, "", "Fraco")
+	for r: Label in [_ficha_nome, _ficha_resumo]:
+		r.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS # nome largo não alarga a ficha
 	_ficha_texto = Tela.paragrafo(coluna, "", "", largura)
 	_ficha_texto.custom_minimum_size.y = 62.0 # duas linhas: a ficha não pula de uma opção para outra
 	_forcas = _lista(coluna, _textos.forcas)
@@ -377,8 +381,8 @@ func ir_para(passo: int) -> void:
 	_ficha.visible = nome != "aparencia"
 	_ficha.reset_size()
 	var de_perto := nome == "aparencia" and _aba != "roupa"
-	_enquadrar(INTEIRO if nome == "raca" else (ROSTO if de_perto else (EM_PE if nome == "aparencia" else CORPO)))
-	_giro = GIRO_DO_ROSTO if de_perto else GIRO_INICIAL
+	_enquadrar(ROSTO if de_perto else {"raca": INTEIRO, "classe": AO_LADO, "atributos": AO_LADO, "aparencia": EM_PE}.get(nome, CORPO))
+	_giro = GIRO_DO_ROSTO if de_perto else (GIRO_DA_LISTA if nome in ["classe", "origem", "atributos"] else GIRO_INICIAL)
 	_posar(nome in ["raca", "aparencia"])
 
 
@@ -558,7 +562,7 @@ func _passo_classe() -> void:
 		nome.custom_minimum_size.x = 156.0
 		var subclasses: Dictionary = _dados.classes[c].subclasses
 		for s: String in subclasses:
-			var armas: String = " ou ".join(subclasses[s].armas.map(func(a: String) -> String: return _dados.armas[a].to_lower().get_slice(" de ", 0))) # "machado de guerra" não cabe
+			var armas: String = _textos.ou.join(subclasses[s].armas.map(func(a: String) -> String: return _textos.armas_curtas.get(a, _dados.armas[a]).to_lower()))
 			var b := _cartao(linha, subclasses[s].nome, armas[0].to_upper() + armas.substr(1), {"classe": c, "subclasse": s})
 			b.custom_minimum_size = Vector2((LARGURAS.classe - 64.0 - 156.0 - 20.0) / 2.0, 62.0)
 	_focar(_cartoes[0])
@@ -781,7 +785,8 @@ func _passo_nome() -> void:
 		_erro.text = _textos.nome_ajuda % Personagem.NOME_MAXIMO
 		_erro.remove_theme_color_override("font_color"))
 	_campo.text_submitted.connect(func(_t: String) -> void: _terminar())
-	_botao_seguir(_conteudo, _textos.comecar, _terminar)
+	# Sem foco: bastava o mouse encostar nele para a letra E, no meio do nome, começar a partida.
+	_botao_seguir(_conteudo, _textos.comecar, _terminar).focus_mode = Control.FOCUS_NONE
 	_focar(_campo)
 
 

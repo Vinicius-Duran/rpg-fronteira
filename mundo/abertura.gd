@@ -26,6 +26,7 @@ var _ponto: Vector3
 var _na_mata: bool = false
 var _de_pe: bool = false
 var _ceu: Ceu
+var _uivo: Node
 var _textos: Dictionary = Conversa.TEXTOS.abertura
 var _quem: Label
 var _texto: Label
@@ -145,7 +146,7 @@ func _comecar_vista() -> void:
 	if _vista < VISTAS.size():
 		_texto.text = _textos.cenas[VISTAS[_vista].texto]
 		if VISTAS[_vista].texto == "uivo":
-			Som.tocar("lycaon_uivo")
+			_uivo = Som.tocar("lycaon_uivo")
 		return
 	_quem.text = Jogo.partida.personagem.nome
 	_texto.text = _textos.falas[Jogo.partida.personagem.origem]
@@ -189,6 +190,8 @@ func _physics_process(_delta: float) -> void:
 
 func _terminar(duracao_da_volta: float) -> void:
 	_acabando = true
+	if is_instance_valid(_uivo):
+		_uivo.queue_free()
 	_jogador.global_position = _ponto
 	_jogador.velocity = Vector3.ZERO
 	if not _de_pe:

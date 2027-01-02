@@ -152,7 +152,7 @@ static func botao(pai: Node, texto: String, acao: Callable) -> Button:
 ## conta, senão a tela abriria com o foco onde o ponteiro calhou de estar.
 static func seguir_mouse(b: Control) -> Control:
 	b.gui_input.connect(func(evento: InputEvent) -> void:
-		if evento is InputEventMouseMotion and evento.relative != Vector2.ZERO and not b.has_focus():
+		if evento is InputEventMouseMotion and evento.relative != Vector2.ZERO and b.focus_mode != Control.FOCUS_NONE and not b.has_focus():
 			b.grab_focus())
 	b.focus_entered.connect(som.bind("menu_mover"))
 	if b is Button:
