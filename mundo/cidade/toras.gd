@@ -60,6 +60,19 @@ static func malha(nome: String) -> ArrayMesh:
 
 
 func fechar(feito_de: Material) -> ArrayMesh:
+	# O lado de fora de cada triângulo é o da normal: virado ao contrário, o motor inverte a luz.
+	var partes := _forma.commit_to_arrays()
+	var onde: PackedVector3Array = partes[Mesh.ARRAY_VERTEX]
+	var normais: PackedVector3Array = partes[Mesh.ARRAY_NORMAL]
+	var indices := PackedInt32Array(range(onde.size()))
+	for i in range(0, onde.size(), 3):
+		if (onde[i + 1] - onde[i]).cross(onde[i + 2] - onde[i]).dot(normais[i]) > 0.0:
+			indices[i + 1] = i + 2
+			indices[i + 2] = i + 1
+	partes[Mesh.ARRAY_INDEX] = indices
+	_forma.clear()
+	_forma.create_from_arrays(partes)
+	_forma.deindex()
 	_forma.index()
 	var pronta := _forma.commit()
 	pronta.surface_set_material(0, feito_de)
@@ -72,7 +85,7 @@ static func material_osso() -> StandardMaterial3D:
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
 		m.roughness = 0.75
-		m.albedo_color = Color(0.86, 0.82, 0.72)
+		m.albedo_color = Color(1.0, 0.93, 0.78)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_materiais["osso"] = m
 	return _materiais["osso"]
@@ -106,8 +119,10 @@ func _ponto(onde: Vector3, normal: Vector3, uv: Vector2, cor: Color) -> void:
 	_forma.add_vertex(onde)
 
 
-## Tora entre dois pontos. `bico` termina em ponta, em metros além de `b`.
-func tora(a: Vector3, b: Vector3, ra: float, rb: float, cor: Color, pontas := true, bico := 0.0, lados := LADOS) -> void:
+## Tora entre dois pontos. `bico` termina em ponta, em metros além de `b`; `fim` é a cor em `b`, se for outra.
+func tora(a: Vector3, b: Vector3, ra: float, rb: float, cor: Color, pontas := true, bico := 0.0, lados := LADOS, fim := Color.TRANSPARENT) -> void:
+	if fim.a == 0.0:
+		fim = cor
 	var eixo := (b - a).normalized()
 	var x := eixo.cross(Vector3.FORWARD if absf(eixo.z) < 0.9 else Vector3.RIGHT).normalized()
 	var z := x.cross(eixo)
@@ -119,7 +134,7 @@ func tora(a: Vector3, b: Vector3, ra: float, rb: float, cor: Color, pontas := tr
 		var u := [float(i) / lados + vira, float(i + 1) / lados + vira]
 		for k in [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]:
 			var normal: Vector3 = n[k[0]]
-			_ponto((b if k[1] else a) + normal * (rb if k[1] else ra), normal, Vector2(u[k[0]], k[1] * comprido * 0.5), cor)
+			_ponto((b if k[1] else a) + normal * (rb if k[1] else ra), normal, Vector2(u[k[0]], k[1] * comprido * 0.5), fim if k[1] else cor)
 		if pontas:
 			for k in [1, 0, 2]:
 				_ponto(a if k == 2 else a + n[k] * ra, -eixo, Vector2(0.5, 0.5), miolo)
@@ -316,9 +331,9 @@ func _osso(pontos: Array, grosso: float, fino: float) -> void:
 	var passos := 16
 	for i in passos:
 		var t := [float(i) / passos, float(i + 1) / passos]
-		var cor := Color("7d6b47").lerp(Color("e6dbbd"), smoothstep(0.0, 5.0, i)).darkened(0.05 * (i % 2))
+		var cor := [Color("9c8a63").lerp(Color("e6dbbd"), smoothstep(0.0, 6.0, i)), Color("9c8a63").lerp(Color("e6dbbd"), smoothstep(0.0, 6.0, i + 1))]
 		tora(curva.sample_baked(t[0] * curva.get_baked_length()), curva.sample_baked(t[1] * curva.get_baked_length()),
-			lerpf(grosso, fino, t[0] * t[0]), lerpf(grosso, fino, t[1] * t[1]), cor, false, 0.3 if i == passos - 1 else 0.0, 9)
+			lerpf(grosso, fino, t[0] * t[0]), lerpf(grosso, fino, t[1] * t[1]), cor[0], false, 0.3 if i == passos - 1 else 0.0, 9, cor[1])
 
 
 ## Crânio de fera com 3 m do cocuruto ao focinho, virado para +Z: anéis ovais ao longo do osso, com

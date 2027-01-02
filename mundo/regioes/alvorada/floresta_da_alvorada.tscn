@@ -1,6 +1,202 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://mundo/regioes/alvorada/alvorada.gd" id="1"]
+[ext_resource type="Script" path="res://mundo/grupo.gd" id="2"]
+[ext_resource type="PackedScene" path="res://mundo/bau.tscn" id="3"]
+[ext_resource type="Script" path="res://mundo/carroca.gd" id="4"]
+[ext_resource type="PackedScene" path="res://modelos/objetos/Bag.gltf" id="5"]
+
+[sub_resource type="BoxShape3D" id="achado"]
+size = Vector3(9, 4, 9)
 
 [node name="Alvorada" type="Node3D"]
 script = ExtResource("1")
+
+[node name="GrupoCoelhosDaLagoa" type="Node3D" parent="."]
+position = Vector3(-36, 0, -40)
+script = ExtResource("2")
+ids = Array[String](["coelho", "coelho", "coelho", "coelho"])
+nome_grupo = "coelhos_alvorada"
+raio = 4.0
+
+[node name="GrupoCoelhosDaCampina" type="Node3D" parent="."]
+position = Vector3(-46, 0, -8)
+script = ExtResource("2")
+ids = Array[String](["coelho", "coelho", "coelho"])
+nome_grupo = "coelhos_campina"
+raio = 3.0
+
+[node name="GrupoSerpenteDaLagoa" type="Node3D" parent="."]
+position = Vector3(-44, 0, -24)
+script = ExtResource("2")
+ids = Array[String](["serpente"])
+nome_grupo = "serpente_da_lagoa"
+raio = 0.0
+
+[node name="GrupoSlimesDaCampina" type="Node3D" parent="."]
+position = Vector3(6, 0, -40)
+script = ExtResource("2")
+ids = Array[String](["slime_verde", "slime_verde"])
+nome_grupo = "slimes_campina"
+raio = 2.5
+
+[node name="GrupoLobosJovens" type="Node3D" parent="."]
+position = Vector3(36, 0, 8)
+script = ExtResource("2")
+ids = Array[String](["lobo_jovem", "lobo_jovem", "lobo_jovem"])
+nome_grupo = "lobos_jovens"
+raio = 3.0
+
+[node name="GrupoJavalisDoBosque" type="Node3D" parent="."]
+position = Vector3(-10, 0, 30)
+script = ExtResource("2")
+ids = Array[String](["javali", "javali"])
+nome_grupo = "javalis_bosque"
+raio = 3.0
+
+[node name="GrupoJavalisDaTrilha" type="Node3D" parent="."]
+position = Vector3(34, 0, 46)
+script = ExtResource("2")
+ids = Array[String](["javali", "javali"])
+nome_grupo = "javalis_trilha"
+raio = 3.0
+
+[node name="GrupoSlimesDosCogumelos" type="Node3D" parent="."]
+position = Vector3(-66, 0, 104)
+script = ExtResource("2")
+ids = Array[String](["slime_verde", "slime_verde", "slime_verde"])
+nome_grupo = "slimes_cogumelos"
+raio = 4.0
+
+[node name="GrupoPatrulhaDosBarretes" type="Node3D" parent="."]
+position = Vector3(50, 0, 82)
+script = ExtResource("2")
+ids = Array[String](["redcap", "redcap"])
+nome_grupo = "barretes_patrulha"
+raio = 2.0
+
+[node name="GrupoBarretes" type="Node3D" parent="."]
+position = Vector3(64, 0, 113)
+script = ExtResource("2")
+ids = Array[String](["redcap", "redcap", "redcap", "redcap", "redcap"])
+nome_grupo = "barretes"
+raio = 5.0
+
+[node name="GrupoMatilhaDoBarranco" type="Node3D" parent="."]
+position = Vector3(-30, 0, 136)
+script = ExtResource("2")
+ids = Array[String](["packhound", "packhound", "packhound", "packhound"])
+nome_grupo = "matilha_barranco"
+raio = 3.5
+
+[node name="GrupoPanteraDaSombra" type="Node3D" parent="."]
+position = Vector3(-20, 0, 202)
+script = ExtResource("2")
+ids = Array[String](["pantera"])
+nome_grupo = "pantera_sombra"
+raio = 0.0
+
+[node name="GrupoLouvaDeusDaCascata" type="Node3D" parent="."]
+position = Vector3(-50, 0, 236)
+script = ExtResource("2")
+ids = Array[String](["mantis"])
+nome_grupo = "mantis_cascata"
+raio = 0.0
+
+[node name="GrupoLouvaDeusDaTrilha" type="Node3D" parent="."]
+position = Vector3(20, 0, 256)
+script = ExtResource("2")
+ids = Array[String](["mantis"])
+nome_grupo = "mantis_trilha"
+raio = 0.0
+
+[node name="GrupoTigreDaToca" type="Node3D" parent="."]
+position = Vector3(60, 0, 218)
+script = ExtResource("2")
+ids = Array[String](["tigre"])
+nome_grupo = "tigre_da_toca"
+raio = 0.0
+
+[node name="GrupoLobosDaTrilhaAlta" type="Node3D" parent="."]
+position = Vector3(-18, 0, 272)
+script = ExtResource("2")
+ids = Array[String](["lobo_jovem", "lobo_jovem", "lobo_jovem", "lobo_jovem"])
+nome_grupo = "lobos_trilha_alta"
+raio = 3.5
+
+[node name="GrupoMatilhaDoPinhal" type="Node3D" parent="."]
+position = Vector3(26, 0, 330)
+script = ExtResource("2")
+ids = Array[String](["packhound", "packhound", "packhound"])
+nome_grupo = "matilha_pinhal"
+raio = 3.0
+
+[node name="BauDaOca" parent="." instance=ExtResource("3")]
+position = Vector3(-4.6, 0, 76.6)
+rotation = Vector3(0, 0.5236, 0)
+id = "alvorada_oca"
+ouro = 50
+pocoes = 1
+
+[node name="BauDosCogumelos" parent="." instance=ExtResource("3")]
+position = Vector3(-71, 0, 100)
+rotation = Vector3(0, 1.0472, 0)
+id = "alvorada_cogumelos"
+ouro = 60
+pocoes = 1
+
+[node name="BauDoForte" parent="." instance=ExtResource("3")]
+position = Vector3(77, 0, 118)
+rotation = Vector3(0, -2.0944, 0)
+id = "alvorada_forte"
+ouro = 110
+pocoes = 2
+
+[node name="BauDaCascata" parent="." instance=ExtResource("3")]
+position = Vector3(-60, 0, 228)
+rotation = Vector3(0, -1.0472, 0)
+id = "alvorada_cascata"
+ouro = 90
+pocoes = 2
+
+[node name="BauDaToca" parent="." instance=ExtResource("3")]
+position = Vector3(70, 0, 213)
+rotation = Vector3(0, -1.5708, 0)
+id = "alvorada_toca"
+ouro = 140
+pocoes = 3
+
+[node name="BauDoMirante" parent="." instance=ExtResource("3")]
+position = Vector3(-30, 0, 50)
+rotation = Vector3(0, 0.0000, 0)
+id = "alvorada_mirante"
+ouro = 40
+pocoes = 1
+
+[node name="Batedor" type="Node3D" parent="."]
+position = Vector3(-31, 0, 188)
+script = ExtResource("4")
+id = "batedor"
+
+[node name="Area3D" type="Area3D" parent="Batedor"]
+position = Vector3(0, 1, 0)
+
+[node name="Forma" type="CollisionShape3D" parent="Batedor/Area3D"]
+shape = SubResource("achado")
+
+[node name="Mochila" parent="Batedor" instance=ExtResource("5")]
+position = Vector3(1.1, 0, 0.4)
+
+[node name="PostosGuarda" type="Node3D" parent="."]
+
+[node name="solveig" type="Marker3D" parent="PostosGuarda"]
+position = Vector3(-5, 0, -79)
+rotation = Vector3(0, -0.3491, 0)
+
+[node name="knut" type="Marker3D" parent="PostosGuarda"]
+position = Vector3(27.6, 0, 302)
+rotation = Vector3(0, -2.2689, 0)
+
+[node name="bjarn" type="Marker3D" parent="PostosGuarda"]
+position = Vector3(-31, 0, 188)
+rotation = Vector3(0, -2.0944, 0)

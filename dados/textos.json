@@ -61,6 +61,11 @@
 		"aceita": "Carimbado. Volte aqui para receber."
 	},
 	"casas": {
+		"PostoDaGuilda": {"nome": "Livro do posto", "oficio": "Cópia fiel, com comentários", "rotulo": "Ler o livro do posto", "altura": 1.35, "texto": "A letra é de Ulla. Os mesmos nomes do livro de Firstia, e ao lado de cada um a hora em que passou pelo portão. Quem chegou ganha um risco. Quem não chegou ganha uma vela desenhada, pequena, na margem."},
+		"Pousada": {"nome": "Livro de hóspedes", "oficio": "Pousada Javali Manco", "rotulo": "Ler os hóspedes", "altura": 1.1, "texto": "Aldo, mascate: 'três noites'. Bjarn, batedor: 'volto hoje ainda'. A cama dele está arrumada desde então. Alguém escreveu embaixo, com outra tinta: 'não cobrar'."},
+		"Loja": {"nome": "Lista de fiado", "oficio": "Mercado da Trilha", "rotulo": "Ler a lista", "altura": 1.1, "texto": "Torvald: cebola, sal, um dedo de conversa. Hedda: carvão, pago. Bodo: sabão, sabão, sabão. Mestre Leif: nada, mas ele sempre pergunta o preço da corda azul. Guardar a corda azul."},
+		"Curtume": {"nome": "Receita na parede", "oficio": "Manchada de tudo", "rotulo": "Ler a receita", "altura": 1.0, "texto": "CASCA DE CARVALHO, duas medidas. CAL, uma. PACIÊNCIA, o resto. Não lavar a mão antes: adianta nada. Não lavar depois: adianta menos. Embaixo, outra letra: 'Bodo, a gente te ama, mas coma lá fora.'"},
+		"CasaDosVeteranos": {"nome": "Diário de caça", "oficio": "Duas letras na mesma página", "rotulo": "Ler o diário", "altura": 0.95, "texto": "'Hoje matei o javali grande.' Riscado. 'Hoje MATAMOS o javali grande.' Riscado. 'Hoje o javali grande tropeçou e caiu em cima da lança de nós dois.' Essa ficou, com duas assinaturas."},
 		"SalaoDaGuilda": {"nome": "Livro dos desbravadores", "oficio": "Aberto na página de ontem", "rotulo": "Ler o livro da guilda", "altura": 1.35, "texto": "Cada linha é alguém que saiu pelo portão. Nome, arma, o que foi buscar. Na última coluna, a data da volta. Há mais nomes que datas. Alguém passou os dedos tantas vezes pelas linhas vazias que o papel ficou liso."},
 		"Padaria": {"nome": "Receita pregada na mesa", "oficio": "Farinha até na letra", "rotulo": "Ler a receita", "altura": 0.95, "texto": "PÃO DA AURORA. Acordar antes do galo. Acordar o galo. Sovar até o braço reclamar, depois sovar o braço. Um pão por dia para a guarda do portão, sem cobrar: eles acham que é erro na conta. Não corrigir."},
 		"BancoDeFirstia": {"nome": "Livro-caixa", "oficio": "Casa da Moeda de Firstia", "rotulo": "Ler o livro-caixa", "altura": 0.95, "texto": "Entradas: taxas do portão, aluguel do moinho, uma moeda achada no sapato. Saídas: 'empréstimo ao senhor Orin, para recuperar uma carroça'. Ao lado, em vermelho: 'De novo?'"},
@@ -109,7 +114,11 @@
 		"campos": ["Campos de Firstia", "Terra dos coelhos vorpais"],
 		"borda": ["Borda da floresta", "A guarda não passa daqui"],
 		"fundo": ["Fundo da floresta", "Território goblin"],
-		"clareira": ["Clareira do Rei", "Ninguém volta para contar"]
+		"clareira": ["Clareira do Rei", "Ninguém volta para contar"],
+		"campina_alvorada": ["Campina da Alvorada", "Onde o sol chega primeiro"],
+		"bosque_alvorada": ["Bosque da Árvore Oca", "Há barretes vermelhos entre as raízes"],
+		"trilha_alta": ["Trilha Alta", "Aqui a mata olha de volta"],
+		"secondil": ["Secondil", "Vila de caçadores"]
 	},
 	"hud": {
 		"nivel": "Nv",

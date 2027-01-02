@@ -4,5 +4,13 @@
 	{"id": "trilha", "nome": "Ronda na trilha", "feito": ["venceu_grupo", "trilha"], "quantidade": 1, "xp": 120, "ouro": 60,
 		"pedido": "Um bando de goblins ronda a trilha da mata. Enquanto ele andar por lá, ninguém passa. Acabe com o bando inteiro.", "objetivo": "Bando da trilha derrotado"},
 	{"id": "carroca", "nome": "A carroça perdida", "feito": ["achou", "carroca"], "quantidade": 1, "xp": 200, "ouro": 100,
-		"pedido": "Uma carroça de mantimentos sumiu no fundo da floresta. Ache o que sobrou dela e volte para contar.", "objetivo": "Carroça encontrada"}
+		"pedido": "Uma carroça de mantimentos sumiu no fundo da floresta. Ache o que sobrou dela e volte para contar.", "objetivo": "Carroça encontrada"},
+	{"id": "javalis", "nome": "Passagem para as carroças", "feito": ["matou", "javali"], "quantidade": 4, "xp": 280, "ouro": 130,
+		"pedido": "Secondil, a vila de caçadores do outro lado da mata, pediu reforço. Javalis selvagens estouram as carroças na Floresta da Alvorada. Abata quatro. O posto da guilda em Secondil também recebe e paga.", "objetivo": "Javalis selvagens abatidos"},
+	{"id": "barretes", "nome": "Gorros vermelhos", "feito": ["venceu_grupo", "barretes"], "quantidade": 1, "xp": 360, "ouro": 170,
+		"pedido": "Os barretes vermelhos ergueram um forte a leste da árvore oca. Cada um que cai deixa os outros mais rápidos. Limpe o forte inteiro.", "objetivo": "Forte dos barretes derrotado"},
+	{"id": "batedor", "nome": "Décimo segundo poste", "feito": ["achou", "batedor"], "quantidade": 1, "xp": 450, "ouro": 220,
+		"pedido": "Bjarn, batedor de Secondil, foi acender as lanternas depois da ponte e não voltou. Ali a mata fecha e há uma pantera. Ache Bjarn, ou o que houver dele.", "objetivo": "Batedor encontrado"},
+	{"id": "tigre", "nome": "Duas cabeças", "feito": ["venceu_grupo", "tigre_da_toca"], "quantidade": 1, "xp": 600, "ouro": 300,
+		"pedido": "O tigre de duas cabeças mora na toca a leste da Trilha Alta. As cabeças atacam em tempos diferentes: escapar de uma não é escapar da outra. Traga o fim dessa história.", "objetivo": "Tigre da toca derrotado"}
 ]

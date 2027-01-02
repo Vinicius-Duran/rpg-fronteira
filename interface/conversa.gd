@@ -368,7 +368,7 @@ func _dormir(periodo: String) -> void:
 
 ## Primeira conversa na guilda: o herói diz quem é, entra no livro e já ouve a primeira missão.
 func _apresentar() -> void:
-	falar(TEXTOS.guilda.boas_vindas)
+	falar(_quem.dados.get("boas_vindas", TEXTOS.guilda.boas_vindas))
 	_mostrar([[TEXTOS.guilda.apresentar % Jogo.partida.personagem.nome, func() -> void:
 		QuadroMissoes.combinar("falou", "guilda")
 		Som.tocar("missao_cumprida")

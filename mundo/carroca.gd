@@ -1,8 +1,10 @@
 class_name Carroca
 extends Node3D
 
-## A carroça perdida que a missão "carroca" (dados/missoes.json) pede para encontrar: registra o
-## feito "achou"/"carroca" só de o jogador chegar perto, uma vez só.
+## O que uma missão pede para encontrar (dados/missoes.json): registra o feito "achou"/`id` só de o
+## jogador chegar perto, uma vez só. A carroça perdida é a primeira; o batedor da Alvorada usa o mesmo.
+
+@export var id: String = "carroca"
 
 var _achada: bool = false
 
@@ -11,7 +13,7 @@ var _achada: bool = false
 
 func _ready() -> void:
 	add_to_group("carrocas")
-	if Jogo.partida and Jogo.partida.feitos.contar("achou", "carroca") > 0:
+	if Jogo.partida and Jogo.partida.feitos.contar("achou", id) > 0:
 		_achada = true
 	_area.body_entered.connect(_ao_entrar)
 
@@ -22,4 +24,4 @@ func _ao_entrar(corpo: Node3D) -> void:
 	_achada = true
 	var mundo := get_tree().get_first_node_in_group("mundo")
 	var local: String = mundo.local_de(global_position) if mundo else "fundo"
-	Jogo.partida.feitos.registrar("achou", "carroca", local, Jogo.partida.relogio.dia)
+	Jogo.partida.feitos.registrar("achou", id, local, Jogo.partida.relogio.dia)

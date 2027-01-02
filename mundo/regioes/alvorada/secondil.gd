@@ -34,6 +34,7 @@ func _ready() -> void:
 	madeira.montar(self, 0.0, true, ["/"])
 	_montar_predios()
 	_montar_ruas()
+	_marcar_gente()
 	_atualizar_noite()
 
 
@@ -53,6 +54,31 @@ func superficie_em(ponto: Vector3) -> String:
 		if Rect2(faixa[0], faixa[1], faixa[2] - faixa[0], faixa[3] - faixa[1]).has_point(Vector2(ponto.x, ponto.z)):
 			return "madeira"
 	return "terra"
+
+
+## Quem fica na rua ([x, z, giro]) e quem passeia (circuito fechado de [x, z]); `Moradores` lê as marcas.
+func _marcar_gente() -> void:
+	for id: String in dados["postos"]:
+		var posto := Marker3D.new()
+		posto.name = id
+		posto.position = _alto(Vector2(dados["postos"][id][0], dados["postos"][id][1]), 0.0)
+		posto.position.y = chao(Vector2(posto.position.x, posto.position.z))
+		posto.rotation_degrees.y = dados["postos"][id][2]
+		$Postos.add_child(posto)
+	for id: String in dados["rotas"]:
+		var pontos: Array = dados["rotas"][id]
+		var circuito := Path3D.new()
+		circuito.name = id
+		circuito.curve = Curve3D.new()
+		for i in pontos.size():
+			var de := Vector2(pontos[i][0], pontos[i][1])
+			var ate := Vector2(pontos[(i + 1) % pontos.size()][0], pontos[(i + 1) % pontos.size()][1])
+			var passos := ceili(de.distance_to(ate) / 2.0) # curtos, para seguir a ladeira
+			for k in passos:
+				var p := de.lerp(ate, float(k) / passos)
+				circuito.curve.add_point(_alto(p, chao(p)))
+		circuito.curve.add_point(circuito.curve.get_point_position(0))
+		$Rotas.add_child(circuito)
 
 
 # --- Paliçada ---

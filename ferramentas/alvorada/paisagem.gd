@@ -4,8 +4,8 @@ extends "res://ferramentas/mundo/paisagem.gd"
 const ARVORE_OCA := Vector2(-3, 75)
 ## Copas que saem de dentro do tronco oco: espécie, x, z, escala, quanto afunda.
 const COPA_OCA := [
-	["CommonTree_5@sol", -3, 75, 3.6, 3.0], ["CommonTree_3@sol", -6, 73, 3.0, 2.0], ["CommonTree_1@sol", 0, 77, 3.1, 2.5],
-	["CommonTree_4@sol", -4, 79, 2.9, 2.0], ["CommonTree_2@sol", -3, 71.5, 2.8, 1.5],
+	["CommonTree_5@sol", -3, 75, 3.0, -7.5], ["CommonTree_3@sol", -5, 74, 2.6, -8.0], ["CommonTree_1@sol", -1, 76, 2.7, -7.8],
+	["CommonTree_4@sol", -4, 77, 2.5, -8.0], ["CommonTree_2@sol", -3, 73, 2.5, -8.0],
 ]
 const FORTE := Vector2(68, 112)
 const TOCA := Vector2(62, 218)
@@ -88,6 +88,13 @@ func _arvore_oca() -> Node3D:
 func _roda_de_cogumelos() -> Node3D:
 	var o := Obra.new()
 	var luzes := []
+	var modelo: Node = load("res://modelos/natureza/Mushroom_Common.gltf").instantiate()
+	var cogumelo: Array = Mundo.primeira_malha(modelo)
+	modelo.free()
+	var chapeus := [Color(1.0, 0.55, 0.42), Color(1.0, 0.74, 0.40), Color(0.96, 0.48, 0.56)].map(func(cor: Color) -> Material:
+		var m := (cogumelo[0] as Mesh).surface_get_material(0).duplicate() as BaseMaterial3D
+		m.albedo_color = cor
+		return m)
 	for i in 13:
 		var a := TAU * i / 13.0
 		if i in [0, 9]: # por onde a trilha entra e sai
@@ -98,13 +105,13 @@ func _roda_de_cogumelos() -> Node3D:
 			continue
 		var tam := _rng.randf_range(5.0, 9.5)
 		var base := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, _rng.randf_range(-0.09, 0.09)) * Basis.from_scale(Vector3(tam, tam * 1.35, tam)), chao(p.x, p.y) + Vector3.DOWN * 0.15)
-		o.peca("natureza/Mushroom_Common", base)
+		o.malha(cogumelo[0], base * cogumelo[1], chapeus[i % 3])
 		o.solido(Transform3D(Basis.IDENTITY, base.origin + Vector3.UP * 1.3), Vector3(1.0, 2.6, 1.0))
 		if i % 3 == 1:
 			luzes.append(base.origin + Vector3.UP * 1.6)
 	for i in 40:
 		var p := RODA + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(8.5, 14.0)
-		o.peca("natureza/Mushroom_Common", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * _rng.randf_range(1.0, 3.0)), chao(p.x, p.y)))
+		o.malha(cogumelo[0], Transform3D(Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * _rng.randf_range(1.0, 3.0)), chao(p.x, p.y)) * cogumelo[1], chapeus[i % 3])
 	var no := o.fechar("RodaDeCogumelos")
 	for onde in luzes:
 		var luz := OmniLight3D.new()

@@ -26,6 +26,7 @@ const SOMBRIAS := {"Pine_1@sombra": 3, "Pine_2@sombra": 3, "Pine_4@sombra": 3, "
 const PINHAL := {"Pine_1": 3, "Pine_2": 3, "Pine_3": 2, "Pine_5": 3, "CommonTree_2@betula": 1, "DeadTree_1": 0.6}
 
 var _vale: Vale
+var _vila: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dados/secondil.json"))
 
 
 func _ready() -> void:
@@ -43,7 +44,7 @@ func _ready() -> void:
 	_vale.calcular()
 	var imagem := Image.create_from_data(Mundo.COLUNAS_TERRENO, Mundo.LINHAS_TERRENO, false, Image.FORMAT_RF, _vale.alturas.to_byte_array())
 	ResourceSaver.save(imagem, SAIDA + "alturas.res")
-	Mundo._alturas = _vale.alturas
+	Mundo.terreno_de_firstia().alturas = _vale.alturas # sem região aberta, é por ele que `altura_em` responde
 	print("relevo ", Time.get_ticks_msec() - inicio, " ms")
 	_raiz = Node3D.new()
 	_raiz.name = "Cenario"
@@ -287,7 +288,9 @@ func _capim(p: Vector2) -> void:
 	var mancha := _mancha.get_noise_2dv(p * 1.7)
 	var chance := 0.80 * smoothstep(-0.6, -0.1, mancha)
 	chance *= 1.0 - 0.6 * _perto_de(p, -18, 190, 26, 42)
-	if cidade < 2.0: # as casas ocupam o resto: ver Secondil._tirar_mato
+	if cidade < 2.0:
+		if _coberto(p):
+			return
 		chance = 0.34
 	for o: Vector3 in LIVRES:
 		if p.distance_to(Vector2(o.x, o.y)) < o.z * 0.6:
@@ -298,6 +301,15 @@ func _capim(p: Vector2) -> void:
 		_plantar("Grass_Wispy_Tall@sol", _em_pe(p, _rng.randf_range(0.6, 1.0), 0.03), 24.0)
 	else:
 		_plantar("Grass_Common_Short@sol", _em_pe(p, _rng.randf_range(0.9, 1.5), 0.03, _rng.randf_range(0.34, 0.6)), 24.0)
+
+
+## Debaixo de casa ou de assoalho da vila.
+func _coberto(p: Vector2) -> bool:
+	for ficha: Dictionary in _vila["predios"]:
+		var q := (p - Vector2(ficha["x"], ficha["z"])).rotated(deg_to_rad(ficha["giro"]))
+		if absf(q.x) < ficha["larg"] / 2.0 + 0.5 and absf(q.y) < ficha["comp"] / 2.0 + 0.5:
+			return true
+	return _vila["assoalhos"].any(func(f: Array) -> bool: return Rect2(f[0], f[1], f[2] - f[0], f[3] - f[1]).has_point(p))
 
 
 func _troncos_caidos() -> void:

@@ -22,7 +22,7 @@
 			"id": "floresta_desenfreada", "nome": "Floresta Desenfreada", "nome_original": "The Rampant Forest",
 			"liga": ["firstia", "secondil"], "bioma": "floresta", "nivel": [1, 10], "pos": [0.880, 0.633],
 			"area": [[0.86, 0.5, 0.042], [0.825, 0.53, 0.05], [0.815, 0.455, 0.042], [0.84, 0.6, 0.04]],
-			"locais": ["borda", "fundo", "clareira"],
+			"locais": ["borda", "fundo", "clareira", "campina_alvorada", "bosque_alvorada", "trilha_alta"],
 			"monstros": ["Vorpal Bunny", "Goblin", "Goblin Berserker", "Redcap Goblin", "Packhound", "Executor Panther", "Twinhead Tiger", "Mimic Mantis", "Blue Bunny-Eating Serpent", "Lobo Jovem", "Javali Selvagem", "Slime Verde"],
 			"chefe": "", "chefe_texto": "Nenhum fixo. À noite, algo enorme ronda.",
 			"subareas": ["Floresta da Alvorada"],
@@ -240,6 +240,34 @@
 			],
 			"guilda": [-9, -26.7],
 			"missoes": {"coelhos": [-3, 132, 42], "trilha": [11, 215, 15], "carroca": [5, 312, 34]}
+		},
+		"alvorada": {
+			"nome": "Floresta da Alvorada",
+			"imagem": "alvorada",
+			"no_continente": {"liga": ["firstia", "secondil"], "de": [-120, 0.5], "ate": [440, 0.9]},
+			"oeste_em_z": 510,
+			"norte_em_x": -200,
+			"metros": [640, 400],
+			"zonas": [
+				{"id": "campina_alvorada", "de": -400, "ate": 34, "pos": [-20, -34], "texto": "Flores, lagoa e coelhos. A cobra azul mora na água e almoça na margem."},
+				{"id": "bosque_alvorada", "de": 34, "ate": 160, "pos": [-2, 112], "texto": "A árvore oca marca o meio do caminho: roda de cogumelos de um lado, forte dos barretes do outro."},
+				{"id": "trilha_alta", "de": 160, "ate": 370, "pos": [2, 252], "texto": "Depois da ponte a mata fecha, e o que mora nela enxerga melhor que você."},
+				{"id": "secondil", "de": 370, "ate": 900, "pos": [0, 428], "texto": "Vila de paliçada e torres. Curtume embaixo, mercado e pousada no meio, posto da guilda no alto."}
+			],
+			"marcos": [
+				{"nome": "Portal de raízes", "pos": [0, -86], "local": "campina_alvorada"},
+				{"nome": "Lagoa", "pos": [-64, -36], "local": "campina_alvorada"},
+				{"nome": "Árvore oca", "pos": [-3, 75], "local": "bosque_alvorada"},
+				{"nome": "Roda de cogumelos", "pos": [-66, 104], "local": "bosque_alvorada"},
+				{"nome": "Forte dos barretes", "pos": [68, 112], "local": "bosque_alvorada"},
+				{"nome": "Ponte do barranco", "pos": [0, 166], "local": "trilha_alta"},
+				{"nome": "Cascata", "pos": [-72, 226], "local": "trilha_alta"},
+				{"nome": "Toca do tigre", "pos": [66, 218], "local": "trilha_alta"},
+				{"nome": "Acampamento", "pos": [30, 300], "local": "trilha_alta"},
+				{"nome": "Portão", "pos": [0, 374], "local": "secondil"}
+			],
+			"guilda": [0, 467],
+			"missoes": {"javalis": [10, 40, 46], "barretes": [68, 112, 20], "batedor": [-18, 192, 30], "tigre": [60, 218, 18]}
 		}
 	},
 	"caminhos": [
