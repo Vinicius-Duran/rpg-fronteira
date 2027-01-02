@@ -220,6 +220,7 @@
 			"nome": "Firstia e arredores",
 			"imagem": "firstia",
 			"no_continente": {"liga": ["firstia", "secondil"], "de": [0, 0.2], "ate": [470, 0.5]},
+			"carrega": ["res://modelos/moradores/", "res://modelos/cidade/", "res://modelos/vila/", "res://modelos/natureza/", "res://modelos/animacoes/", "res://mundo/terreno/", "res://atores/"],
 			"oeste_em_z": 510, "norte_em_x": -200, "metros": [640, 400],
 			"zonas": [
 				{"id": "firstia", "de": -400, "ate": 40, "pos": [-70, -10], "texto": "Muralha alta, praça com chafariz e a Guilda dos Caçadores. O portão dá para oeste."},
@@ -236,7 +237,8 @@
 				{"nome": "Posto da guarda", "pos": [14, 152], "local": "campos"},
 				{"nome": "Ruína", "pos": [-39, 240], "local": "borda"},
 				{"nome": "Mirante", "pos": [38, 212], "local": "borda"},
-				{"nome": "Acampamento", "pos": [36, 302], "local": "fundo"}
+				{"nome": "Acampamento", "pos": [36, 302], "local": "fundo"},
+				{"nome": "Desfiladeiro", "pos": [83, 356], "local": "fundo"}
 			],
 			"guilda": [-9, -26.7],
 			"missoes": {"coelhos": [-3, 132, 42], "trilha": [11, 215, 15], "carroca": [5, 312, 34]}

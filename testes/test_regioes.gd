@@ -294,6 +294,9 @@ func test_regioes_do_jogo_sao_coerentes() -> bool:
 			continue
 		var regiao: Regiao = load(Regiao.cena_de(id)).instantiate()
 		var fim := -INF
+		for caminho: String in TelaMapa.DADOS.mapas[id].get("carrega", []):
+			var tem := not ResourceLoader.list_directory(caminho).is_empty() if caminho.ends_with("/") else ResourceLoader.exists(caminho)
+			ok = _confere({caminho + " existe": tem}) and ok
 		for zona: Dictionary in TelaMapa.DADOS.mapas[id].zonas:
 			var donos: Array = (TelaMapa.DADOS.cidades + TelaMapa.DADOS.regioes).filter(func(l: Dictionary) -> bool: return zona.id == l.id or zona.id in l.get("locais", []))
 			ok = _confere({
@@ -316,3 +319,46 @@ func test_regioes_do_jogo_sao_coerentes() -> bool:
 	# As faixas de Firstia são as mesmas que o código usa.
 	var z: Array = TelaMapa.DADOS.mapas.firstia.zonas.map(func(f: Dictionary) -> float: return f.ate)
 	return ok and z.slice(0, 4) == [Mundo.Z_PORTAO, Mundo.Z_FLORESTA, Mundo.Z_FUNDO, Mundo.Z_CLAREIRA]
+
+
+## Da trilha do fundo à boca do túnel, a pé, sem chegar perto da clareira do rei. A passagem leva e traz.
+func test_saida_da_mata_a_pe_sem_o_rei() -> bool:
+	var jogador := await _abrir()
+	var mundo := _cena()
+	for no in mundo.get_node("Floresta").get_children():
+		if no is Grupo:
+			no.queue_free()
+	var passagem: Passagem = mundo.get_node("Floresta/PassagemAlvorada")
+	var alvo := Vector3(passagem.global_position.x, 0, passagem.global_position.z)
+	alvo.y = Mundo.altura_em(alvo.x, alvo.z)
+	var mapa := jogador.get_world_3d().get_navigation_map()
+	var inicio := Vector3(10, Mundo.altura_em(10, 332), 332)
+	await _ate(func() -> bool: return NavigationServer3D.map_get_closest_point(mapa, inicio).distance_to(inicio) < 2.0)
+	var caminho := NavigationServer3D.map_get_path(mapa, inicio, Vector3(80, Mundo.altura_em(80, 356), 356), true, Floresta.NAVEGACAO_FLORESTA)
+	caminho.append(alvo)
+	var longe_do_rei := Array(caminho).all(func(p: Vector3) -> bool: return p.z < Mundo.Z_CLAREIRA - 20.0)
+	passagem.destino = "teste"
+	passagem.chegada = "entrada"
+	passagem._ready()
+	jogador.teletransportar(inicio + Vector3.UP * 0.2)
+	Input.action_press("frente")
+	Input.action_press("correr")
+	var carregou_antes := false
+	var fim := Time.get_ticks_msec() + 60000
+	for ponto in caminho:
+		while not Travessia.em_curso and Vector2(jogador.global_position.x - ponto.x, jogador.global_position.z - ponto.z).length() > 0.8 and Time.get_ticks_msec() < fim:
+			jogador._pivot.rotation.y = atan2(jogador.global_position.x - ponto.x, jogador.global_position.z - ponto.z)
+			carregou_antes = carregou_antes or (not Travessia.em_curso and Travessia._reservas.has("teste") and Travessia.preparar("teste"))
+			await _arvore().physics_frame
+	Input.action_release("frente")
+	Input.action_release("correr")
+	var parou := jogador.global_position
+	await _ate(func() -> bool: return not Travessia.em_curso)
+	var chegou: bool = _cena().id == "teste"
+	# De volta, sai do túnel de costas para ele e não é levado outra vez.
+	Travessia.ir(_cena(), "firstia", "da_alvorada")
+	await _ate(func() -> bool: return not Travessia.em_curso)
+	await _avancar(0.5)
+	var voltou := _cena() is Mundo and jogador.is_on_floor() and jogador.global_position.distance_to(Vector3(76, 1.05, 356)) < 0.5 and jogador.direcao_frente().dot(Vector3.LEFT) > 0.99
+	await _fechar()
+	return _confere({"longe do rei": longe_do_rei, "carregou antes de chegar": carregou_antes, "atravessou (parou em %s)" % parou: chegou, "voltou pela boca": voltou})

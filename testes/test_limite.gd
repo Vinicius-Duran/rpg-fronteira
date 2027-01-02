@@ -52,6 +52,9 @@ func _fora(relevo: Relevo, p: Vector3) -> String:
 		return "atrás da muralha"
 	# Na área de Lycaon o pé do paredão recua até 38 m do centro.
 	var alem := minf(relevo.limite(plano), plano.distance_to(Relevo.LYCAON) - 38.0)
+	# O desfiladeiro da saída é chão de andar até o breu do túnel.
+	if plano.x < Relevo.BOCA.x + 8.0:
+		alem = minf(alem, relevo.desfiladeiro(plano) - 3.6)
 	return "no paredão" if alem > FOLGA_PAREDAO else ""
 
 ## Quatro segundos empurrando para `graus` (0 = norte, 90 = leste); devolve o motivo de ter saído.
@@ -135,3 +138,10 @@ func test_beirada_da_clareira_segura() -> bool:
 		if d.y > -0.9: # a entrada fica ao norte
 			casos.append([d.x * 31.0, 437.0 + d.y * 31.0, rad_to_deg(atan2(d.x, -d.y))])
 	return await _tentar(casos)
+
+func test_desfiladeiro_seguro() -> bool:
+	var casos := []
+	for x: float in [62.0, 68.0, 74.0, 80.0, 86.0]:
+		for graus: float in [0.0, 60.0, 90.0, 120.0, 180.0]:
+			casos.append([x, 352.0 if x < 66.0 else 355.0, graus])
+	return await _tentar(casos, true)

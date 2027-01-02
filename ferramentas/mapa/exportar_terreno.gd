@@ -12,6 +12,8 @@ func _ready() -> void:
 	# O covil não aparece no mapa: sai a trilha até ele, e as alturas são as de antes de nivelar a área.
 	relevo._caminhos.remove_at(TRILHA_DE_LYCAON)
 	relevo.calcular()
+	for k in relevo.d_caminho.size(): # a saída para Alvorada se desenha como mais uma trilha
+		relevo.d_caminho[k] = minf(relevo.d_caminho[k], relevo.d_desfiladeiro[k])
 	var plantas := []
 	var cenario: Node = load("res://mundo/terreno/cenario.scn").instantiate()
 	for lote: MultiMeshInstance3D in cenario.get_node("Vegetacao").get_children():
