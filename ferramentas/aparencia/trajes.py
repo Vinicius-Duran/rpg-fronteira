@@ -778,7 +778,7 @@ class Alfaiate:
         self.por_manga("cima_gibao", "linho", baixo)
         self.por("cima_gibao", "cor", gib, aba)
         cava = self.barra(gib, self.ombro - 0.014, self.ombro + 0.012, 0.004, 0)
-        self.por("cima_gibao", "detalhe", cava.recortar(cava.pos[:, 1] - self.y_braco + 0.085), self.barra(aba, q - 0.13, q - 0.108, 0.003))
+        self.por("cima_gibao", "detalhe", cava.recortar(np.abs(cava.pos[:, 0]) - self.ombro - 0.011 + 0.025 * suave(self.y_braco - 0.07, self.y_braco + 0.02, cava.pos[:, 1])), self.barra(aba, q - 0.13, q - 0.108, 0.003))
         alturas = (0.045, 0.077) if mulher else (0.048, 0.084)
         cinto, correias = self.cinto(cin - 0.03, 0.05, 0.03), [self.correia(gib, cin + y) for y in alturas]
         self.por("cima_gibao", "couro", cinto, *correias)
