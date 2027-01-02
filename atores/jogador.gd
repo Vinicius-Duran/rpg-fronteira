@@ -849,14 +849,14 @@ func _inimigo_mais_perto(alcance: float) -> Monstro:
 
 func _processar_aparo(delta: float) -> void:
 	_tempo_estado += delta
+	# Na janela o passo é constante: adiantá-lo afastaria do alcance o golpe que segue o aparo.
 	if _direcao_passo == Vector3.ZERO:
 		_parar_no_chao(delta)
+	elif _tempo_estado >= float(COMBATE.aparo.duracao_passo):
+		_parar_no_chao(delta * 4.0) # assenta em três quadros, em vez de estancar
 	elif is_on_floor():
-		# Mesma distância de um passo de velocidade constante, mas que assenta em vez de estancar.
-		var t := minf(_tempo_estado / float(COMBATE.aparo.duracao_passo), 1.0)
-		var ritmo := float(COMBATE.aparo.velocidade_passo) * 1.5 * (1.0 - t * t)
-		velocity.x = _direcao_passo.x * ritmo
-		velocity.z = _direcao_passo.z * ritmo
+		velocity.x = _direcao_passo.x * float(COMBATE.aparo.velocidade_passo)
+		velocity.z = _direcao_passo.z * float(COMBATE.aparo.velocidade_passo)
 	if _tempo_estado >= float(COMBATE.aparo.duracao):
 		_liberar()
 

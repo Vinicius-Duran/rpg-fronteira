@@ -63,17 +63,22 @@ func test_corpo_gira_sem_saltar_e_a_frente_do_golpe_e_imediata() -> bool:
 	await _avancar(0.3)
 	Input.action_release("frente")
 	Input.action_press("tras")
+	# Passo fixo: com a máquina ocupada, um quadro de tela demorado pareceria um salto do corpo.
+	_jogador.set_process(false)
+	_jogador._anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	var antes := _rosto()
 	var maior := 0.0
 	var olhou := 0
 	for i in 24:
 		await _arvore().physics_frame
-		await _arvore().process_frame
+		_jogador._process(1.0 / 60.0)
 		if olhou == 0 and _jogador.direcao_frente().dot(Vector3.BACK) > 0.99:
 			olhou = i + 1
 		maior = maxf(maior, antes.angle_to(_rosto()))
 		antes = _rosto()
 	var resultado := olhou in [1, 2] and maior < deg_to_rad(75.0) and _rosto().dot(Vector3.BACK) > 0.95
+	if not resultado:
+		print("  olhou ", olhou, ", maior giro ", rad_to_deg(maior), ", final ", _rosto())
 	await _destruir()
 	return resultado
 
@@ -219,6 +224,19 @@ func test_contragolpe_nao_herda_o_passo_do_aparo() -> bool:
 			resultado = false
 		await _destruir()
 	return resultado
+
+func test_passo_do_aparo_nao_adianta_na_janela() -> bool:
+	# Chegar antes a metade do caminho deixaria o goblin fora do alcance do leve que segue o aparo.
+	await _preparar()
+	var de := _jogador.global_position
+	_jogador.aparar(Vector3.RIGHT)
+	await _avancar(0.1)
+	var andou := de.distance_to(_jogador.global_position)
+	var previsto: float = float(Jogador.COMBATE.aparo.velocidade_passo) * _jogador._tempo_estado
+	await _destruir()
+	if absf(andou - previsto) > 0.2:
+		print("  aparo andou ", andou, ", previsto ", previsto)
+	return absf(andou - previsto) <= 0.2
 
 func test_esquivar_depois_de_sair_andando_nao_atrasa_o_golpe() -> bool:
 	await _preparar()
