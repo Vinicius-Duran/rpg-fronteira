@@ -74,12 +74,12 @@ void vertex() {
 }
 
 // As texturas trazem o corado de uma pele clara. Em pele azul, rosa ou verde ele viraria outra cor: aí da
-// textura só fica o claro e escuro, abrandado.
+// textura só fica o claro e escuro, abrandado. No rosto sobra `calor`, que é a boca, o nariz e as faces.
 const vec3 TOM_DA_PELE = vec3(0.905, 0.730, 0.577);
 const vec3 BRILHO = vec3(0.2126, 0.7152, 0.0722);
-vec3 tingir_pele(vec3 textura) {
+vec3 tingir_pele(vec3 textura, float calor) {
 	vec3 cor = cor_albedo.rgb;
-	float corada = smoothstep(0.0, 0.08, min(cor.r - cor.g, cor.g - cor.b) / max(cor.r, 0.001));
+	float corada = max(calor, smoothstep(0.0, 0.08, min(cor.r - cor.g, cor.g - cor.b) / max(cor.r, 0.001)));
 	float claro = dot(textura, BRILHO) / dot(TOM_DA_PELE, BRILHO);
 	claro = claro < 0.25 ? claro : mix(claro, 1.0, 0.6);
 	return cor * mix(TOM_DA_PELE * claro, textura, corada);
@@ -97,7 +97,7 @@ vec4 rosto_pintado(vec2 uv) {
 	vec4 cor = texture(textura_albedo, uv);
 	float claro = dot(cor.rgb, vec3(0.3, 0.59, 0.11));
 	if (uv.y < 0.5) {
-		return pele_marcada(vec4(tingir_pele(cor.rgb), cor.a), uv * vec2(1.0, 2.0));
+		return pele_marcada(vec4(tingir_pele(cor.rgb, 0.6), cor.a), uv * vec2(1.0, 2.0));
 	}
 	if (uv.y < 0.625 && uv.x >= 0.5) {
 		cor.rgb = cor_olhos.rgb * (0.12 + claro * 3.2);
@@ -119,7 +119,7 @@ void fragment() {
 	if (zona == 1) {
 		amostra = rosto_pintado(UV);
 	} else if (zona == 2) {
-		amostra = pele_marcada(vec4(tingir_pele(texture(textura_albedo, UV).rgb), amostra.a), UV);
+		amostra = pele_marcada(vec4(tingir_pele(texture(textura_albedo, UV).rgb, 0.0), amostra.a), UV);
 	}
 	if (cor_do_vertice) {
 		amostra.rgb *= COLOR.rgb;
