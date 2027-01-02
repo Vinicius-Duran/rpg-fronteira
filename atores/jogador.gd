@@ -154,6 +154,7 @@ var _embalo: Vector3 = Vector3.ZERO # velocidade trazida da corrida para dentro 
 var _rumo_anterior: float = 0.0
 var _giro_resto: float = 0.0 # quanto o corpo ainda tem de girar até onde o herói olha
 var _inclinacao: float = 0.0
+var _apoio := Vector3.UP
 var _escala_corpo: Vector3 = Vector3.ONE
 var _fora_do_chao: float = 0.0
 var _altura_do_chao: float = 0.0
@@ -409,6 +410,8 @@ func _girar_corpo(delta: float) -> void:
 	var rumo := base.get_euler().y
 	_giro_resto = wrapf(_giro_resto - angle_difference(_rumo_anterior, rumo), -PI, PI) * exp(-RITMO_GIRO * delta)
 	_rumo_anterior = rumo
+	var chao := _visual.global_basis.inverse() * get_floor_normal() if estado == "caido" and is_on_floor() else Vector3.UP
+	_apoio = _apoio.lerp(chao.normalized(), 1.0 - exp(-3.0 * delta))
 	_ajustar_corpo()
 
 func _mover_camera(delta: float) -> void:
@@ -568,7 +571,8 @@ func _inclinar_corpo(angulo: float) -> void:
 func _ajustar_corpo() -> void:
 	var quadril := Vector3.UP * ALTURA_QUADRIL
 	var tombo := Basis(Vector3.BACK, _giro_resto * INCLINACAO_NA_CURVA if estado == "livre" else 0.0) # para dentro da curva
-	_esqueleto.transform = Transform3D(Basis(Vector3.UP, _giro_resto) * tombo, Vector3.ZERO) * Transform3D(Basis.IDENTITY, quadril) \
+	var declive := Basis(Quaternion(Vector3.UP, _apoio.normalized())) # caído, o corpo acompanha a ladeira
+	_esqueleto.transform = Transform3D(declive * Basis(Vector3.UP, _giro_resto) * tombo, Vector3.ZERO) * Transform3D(Basis.IDENTITY, quadril) \
 		* Transform3D(Basis(Vector3.RIGHT, _inclinacao), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -quadril) * Transform3D(Basis.from_scale(_escala_corpo), Vector3.ZERO)
 
 ## Segurar o pulo durante a queda.

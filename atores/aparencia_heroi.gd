@@ -213,9 +213,10 @@ static func _marcar(malha: MeshInstance3D, valores: Dictionary) -> void:
 
 ## Roupa e armadura de quem cai: a barra fica estendida no chão, e não dentro dele.
 static func deitar_no_chao(malha: MeshInstance3D) -> void:
-	_marcar(malha, {"deita_no_chao": true})
+	var rente := 0.02 if "__linho" in malha.name else 0.012
+	_marcar(malha, {"rente": rente})
 	for i in malha.get_surface_override_material_count():
-		malha.get_surface_override_material(i).next_pass.set_shader_parameter("deita_no_chao", true)
+		malha.get_surface_override_material(i).next_pass.set_shader_parameter("rente", rente)
 
 
 static func _couro(couro: String, onde: String) -> Dictionary:

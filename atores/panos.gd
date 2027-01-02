@@ -10,6 +10,7 @@ const LIMITE := 2.5
 const SENTIDOS := {"PanoFrente": -1.0, "PanoAtras": 1.0} # a frente do modelo é -Z
 const GROSSURA := {"PanoFrente": 0.1, "PanoAtras": 0.2} # do osso da coxa até a pele, com a folga do pano
 const SOLA := 0.6 # em radianos, com a canela a meio caminho
+const CALCANHAR := 0.2 # do tornozelo ao fim do sapato, com a folga do pano
 const FOLGA := 0.08 # a barra é mais rodada que o osso
 const LADOS := {"L": -1.0, "R": 1.0}
 ## Na malha de armadura que tem pano comprido: a peça de roupa que ela faz as vezes, "cima" ou "extra".
@@ -47,11 +48,16 @@ func _process_modification_with_delta(delta: float) -> void:
 		coxas[lado] = coxa.length()
 		var junta := maxf(fecha, smoothstep(0.8, 1.6, absf(atan2(coxa.z, -coxa.y)))) # a roda da saia fecha em volta da coxa erguida
 		abertura[lado] = clampf(maxf(atan2(coxa.x * LADOS[lado], Vector2(coxa.y, coxa.z).length()), 0.0) - aberta.PanoFrente * 0.6 * junta, -0.4, 0.9)
+		abertura[lado] += 0.15 * smoothstep(0.0, 0.3, coxa.z / coxa.length()) # a perna de apoio, no chute, sairia pelo lado
 		var largura := absf(pontos[0].x)
 		cruza[lado] = Vector2(smoothstep(largura, 0.0, pontos[1].x * LADOS[lado]), smoothstep(largura, 0.0, pontos[2].x * LADOS[lado]))
 		for parte: String in SENTIDOS:
 			var s: float = SENTIDOS[parte]
 			var cima := clampf(atan2(coxa.z * s, -coxa.y) - aberta[parte], -aberta[parte] * fecha * 0.3, LIMITE)
+			if s > 0.0: # pé recolhido sob o corpo, no salto: acima da dobra, é a parte de cima do pano que ele empurra
+				var pe: Vector3 = pontos[2] - pontos[0]
+				var empurra: float = atan2(pe.z + CALCANHAR - GROSSURA[parte], maxf(-pe.y, 0.05)) - aberta[parte]
+				cima = maxf(cima, clampf(empurra, 0.0, 1.2) * smoothstep(-0.05, 0.1, pe.y + coxa.length()))
 			var dobra: Vector3 = pontos[0] + Vector3(coxa.x, -cos(cima) * coxa.length(), sin(cima) * s * coxa.length())
 			# Só o quanto o pé sai para fora empurra a barra: recolhido, mais alto que a dobra, ele já está dentro do pano.
 			var canela: Vector3 = pontos[2] - dobra
@@ -93,9 +99,12 @@ func _medir(e: Skeleton3D) -> void:
 	_barra = 0.05
 	var coxa := e.get_bone_global_rest(e.find_bone("J_Bip_L_UpperLeg")).origin
 	var joelho := e.get_bone_global_rest(e.find_bone("J_Bip_L_LowerLeg")).origin
-	var medidas := {"PanoFrente": INF, "PanoAtras": INF}
+	# Só a frente: atrás, a roda do meio das costas não vale para os lados, onde a perna sairia pelo pano.
+	var medida := INF
 	for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", false, false):
 		var peca: String = m.get_meta(VALE_POR, String(m.name).get_slice("_", 0))
+		if m.mesh == null: # já descartada, sai no fim do quadro
+			continue
 		if not peca in ["cima", "extra"] and not String(m.name).begins_with("baixo_saia__cor"):
 			continue
 		var caixa := m.mesh.get_aabb()
@@ -103,11 +112,9 @@ func _medir(e: Skeleton3D) -> void:
 		var desce := coxa.y - caixa.position.y
 		if desce < 0.1: # não passa do quadril
 			continue
-		medidas.PanoAtras = minf(medidas.PanoAtras, atan2(caixa.end.z - coxa.z - GROSSURA.PanoAtras, desce))
 		if peca != "extra": # a capa só tem costas
-			medidas.PanoFrente = minf(medidas.PanoFrente, atan2(coxa.z - caixa.position.z - GROSSURA.PanoFrente, desce))
-	for parte: String in medidas:
-		aberta[parte] = maxf(medidas[parte], 0.0) if medidas[parte] < INF else 0.0
+			medida = minf(medida, atan2(coxa.z - caixa.position.z - GROSSURA.PanoFrente, desce))
+	aberta.PanoFrente = maxf(medida, 0.0) if medida < INF else 0.0
 
 
 ## Para onde aponta, no quadril, um pano caído que subiu `cima` e abriu `lado`.

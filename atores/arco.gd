@@ -117,7 +117,8 @@ func _segurar() -> void:
 	var t := smoothstep(0.0, 1.0, _mira)
 	var frente := Vector3(0.0, sin(inclinacao), -cos(inclinacao))
 	var de_pe := Basis.looking_at(frente, Vector3.UP) * Basis(Vector3.BACK, deg_to_rad(-12.0))
-	var pendente := Basis.looking_at(Vector3(-0.15, -0.75, -0.65), Vector3(-0.1, 0.65, -0.75))
+	# A ponta de baixo sai para o lado: para trás, ela atravessaria a saia e a capa.
+	var pendente := Basis.looking_at(Vector3(-0.5, -0.5, -0.7), Vector3(0.45, 0.6, -0.66))
 	var palma := esquerda * Vector3(-0.065, -0.012, 0.0)
 	var aqui := Transform3D(pendente.slerp(de_pe, t), palma)
 	transform = esquerda.affine_inverse() * aqui

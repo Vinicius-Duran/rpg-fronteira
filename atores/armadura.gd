@@ -300,7 +300,11 @@ static func _recortar(malha: MeshInstance3D, esqueleto: Skeleton3D, vestidas: Ar
 	# Sem esqueleto próprio é coisa presa num osso. Na cabeça é penteado, e o elmo mexe nele; na mão, é arma.
 	var ate_cabeca := Transform3D.IDENTITY
 	var centro := esqueleto.get_bone_global_rest(esqueleto.find_bone(OSSO_CABECA)).origin
-	if malha.skin == null:
+	if malha.skin: # o cabelo do modelo está na altura do corpo de homem, qualquer que seja o escolhido
+		for i in malha.skin.get_bind_count():
+			if malha.skin.get_bind_name(i) == OSSO_CABECA:
+				centro = malha.skin.get_bind_pose(i).affine_inverse().origin
+	else:
 		var no: Node = malha
 		while no != esqueleto:
 			if no is BoneAttachment3D:

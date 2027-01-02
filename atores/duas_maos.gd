@@ -20,6 +20,7 @@ const MAOS_JUNTAS := 0.12
 const FRENTE_DO_PEITO := 0.55 # a mão esquerda nunca fica mais perto do meio dos ombros que isto
 const PARA_O_OUTRO_LADO := 0.25 # nem mais para a direita: esticado, o braço entraria no peito
 const OMBREIRA := 0.36 # do ombro direito até onde a haste da lança passa por fora dele, com armadura
+const SAIA_NO_JOELHO := Vector3(0.0, 0.2, -0.08)
 const ROLO_DO_BRACO := deg_to_rad(45.0) # sem ele a pele do ombro fura a roupa
 const ESTICADO := 0.97
 
@@ -76,6 +77,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	mao.origin = outro_ombro + (mao.origin + livre - cabo - outro_ombro).limit_length(braco * ESTICADO)
 	if _qual == "lanca":
 		mao.basis = _desviar_do_ombro(mao, outro_ombro, tronco.basis.x, OMBREIRA * braco) * mao.basis
+	elif _qual == "cajado": # os golpes dele são magia: a haste mais alta não muda quem é atingido
+		mao.basis = _passar_dos_joelhos(esqueleto, mao) * mao.basis
 	_alcancar(esqueleto, esqueleto.find_bone("J_Bip_R_UpperArm"), mao.origin, tronco.basis * Vector3(1.0, -0.8, 0.0))
 	_rolar(esqueleto, esqueleto.find_bone("J_Bip_R_UpperArm"), ROLO_DO_BRACO)
 	esqueleto.set_bone_global_pose(direita, Transform3D(mao.basis, esqueleto.get_bone_global_pose(direita).origin))
@@ -95,6 +98,19 @@ func _desviar_do_ombro(mao: Transform3D, ombro: Vector3, para_fora: Vector3, fol
 		return Basis()
 	var fora := (para_tras.slide(ate_o_ombro.normalized()) + para_fora.slide(ate_o_ombro.normalized()) * 0.5).normalized()
 	return Basis(Quaternion(para_tras, ate_o_ombro.normalized() * cos(minimo) + fora * sin(minimo)))
+
+## Giro da mão que levanta por cima dos joelhos a ponta do cristal: no golpe agachado ela entraria na saia.
+func _passar_dos_joelhos(esqueleto: Skeleton3D, mao: Transform3D) -> Basis:
+	var haste := (mao.basis * _arma.basis.y).normalized()
+	var rumo := (haste.slide(Vector3.UP) + Vector3.FORWARD * 0.3).normalized()
+	var falta := 0.0
+	for lado: String in ["L", "R"]:
+		var joelho := esqueleto.get_bone_global_pose(esqueleto.find_bone("J_Bip_%s_LowerLeg" % lado)).origin + SAIA_NO_JOELHO - mao * _arma.position
+		var longe := joelho.dot(rumo)
+		var ao_lado := (joelho.slide(Vector3.UP) - rumo * longe).length()
+		var subida := atan2(joelho.y, longe) - asin(clampf(haste.y, -1.0, 1.0))
+		falta = maxf(falta, subida * smoothstep(0.0, 0.15, longe) * smoothstep(0.5, 0.3, ao_lado))
+	return Basis(rumo.cross(Vector3.UP), minf(falta, PI / 2.0))
 
 ## Gira o osso em torno de si mesmo sem levar junto o que vem depois dele.
 func _rolar(esqueleto: Skeleton3D, i: int, angulo: float) -> void:
